@@ -19,7 +19,7 @@
   --sidebar-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --sidebar-speed: 0.34s;
 
-  width: 310px;
+  width: 240px;
   height: 100vh;
   height: 100dvh;
   position: sticky;

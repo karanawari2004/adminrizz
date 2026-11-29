@@ -1,5 +1,60 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import "./SalesReportForm.css";
+
+/* =====================================================
+   METALS
+   Five-stop gradients: highlight → body → shadow → bounce → deep.
+   Used for SVG strokes (donuts) and CSS fills (bars, legend).
+   ===================================================== */
+const METAL = {
+  sapphire: ["#7fa6e8", "#4f7bc4", "#2a4f93", "#3f69b0", "#182f5c"],
+  emerald: ["#6fd3bd", "#2f9a86", "#17695b", "#2b9482", "#0c3d34"],
+  gold: ["#f6dc8c", "#dcae42", "#a47a1e", "#cfa23c", "#68490d"],
+  amethyst: ["#ad94f2", "#7a5bd6", "#4b3398", "#6d4fc4", "#2a1a5e"],
+  bronze: ["#e6a468", "#c9803f", "#8a4d1c", "#b97330", "#523010"],
+  /* fresh channel palette */
+  ocean: ["#7ee3f5", "#26b5d8", "#0e7fa3", "#1fa2c4", "#074b66"],
+  mint: ["#c4f27a", "#8fd43c", "#5a9f1c", "#7fc22f", "#35630d"],
+  coral: ["#ffb199", "#ff7a5c", "#d94a30", "#f2643f", "#8f2410"],
+  orchid: ["#f0a0f5", "#d45fe0", "#9b2fae", "#c24bd0", "#5c1269"],
+};
+
+const metalStops = (key) => METAL[key] || METAL.sapphire;
+
+const metalCss = (key) => {
+  const s = metalStops(key);
+  return `linear-gradient(135deg, ${s[0]} 0%, ${s[1]} 30%, ${s[2]} 62%, ${s[3]} 84%, ${s[4]} 100%)`;
+};
+
+/* cylinder look for bars: dark edge → bright core → dark edge */
+const metalBarCss = (key) => {
+  const s = metalStops(key);
+  return `linear-gradient(90deg, ${s[4]} 0%, ${s[0]} 28%, ${s[1]} 52%, ${s[3]} 78%, ${s[4]} 100%)`;
+};
+
+function MetalDefs({ prefix }) {
+  return (
+    <>
+      {Object.entries(METAL).map(([key, s]) => (
+        <linearGradient key={key} id={`${prefix}-${key}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={s[0]} />
+          <stop offset="30%" stopColor={s[1]} />
+          <stop offset="62%" stopColor={s[2]} />
+          <stop offset="84%" stopColor={s[3]} />
+          <stop offset="100%" stopColor={s[4]} />
+        </linearGradient>
+      ))}
+    </>
+  );
+}
+
+/* channel → fresh metal */
+const CHANNEL_METAL = {
+  online: "ocean",
+  offline: "mint",
+  ground: "coral",
+  guestlist: "orchid",
+};
 
 /* =====================================================
    DATA
@@ -42,36 +97,9 @@ const salesData = {
   ],
 
   categories: [
-    {
-      name: "GA",
-      sold: 6,
-      capacity: 100,
-      revenue: 0,
-      price: 0,
-      online: 6,
-      offline: 10,
-      guestlist: 0,
-    },
-    {
-      name: "VVIP",
-      sold: 17,
-      capacity: 100,
-      revenue: 6000,
-      price: 1000,
-      online: 6,
-      offline: 20,
-      guestlist: 5,
-    },
-    {
-      name: "Couple Entry",
-      sold: 6,
-      capacity: 100,
-      revenue: 8000,
-      price: 2000,
-      online: 4,
-      offline: 15,
-      guestlist: 0,
-    },
+    { name: "GA", sold: 6, capacity: 100, revenue: 0, price: 0, online: 6, offline: 10, guestlist: 0 },
+    { name: "VVIP", sold: 17, capacity: 100, revenue: 6000, price: 1000, online: 6, offline: 20, guestlist: 5 },
+    { name: "Couple Entry", sold: 6, capacity: 100, revenue: 8000, price: 2000, online: 4, offline: 15, guestlist: 0 },
   ],
 
   staff: [
@@ -88,7 +116,6 @@ const salesData = {
 
 /* =====================================================
    YEARLY SALES TREND DATA
-   Sample data for chart demonstration
    ===================================================== */
 const yearlySalesData = [
   { month: "Jan", sales: 18000, online: 12000, offline: 3000, onGround: 2000, guestlist: 1000 },
@@ -109,38 +136,38 @@ const yearlySalesData = [
    FILTER OPTIONS
    ===================================================== */
 const CLUB_OPTIONS = [
-  { value: "All Partners", desc: "Every club", initials: "AP", tone: "blue" },
-  { value: "Thalaasa", desc: "12 events", initials: "TH", tone: "teal" },
-  { value: "Goa Club", desc: "8 events", initials: "GC", tone: "amber" },
-  { value: "Rizztixx", desc: "5 events", initials: "RZ", tone: "violet" },
+  { value: "All Partners", desc: "Every club", initials: "AP", tone: "sapphire" },
+  { value: "Thalaasa", desc: "12 events", initials: "TH", tone: "emerald" },
+  { value: "Goa Club", desc: "8 events", initials: "GC", tone: "bronze" },
+  { value: "Rizztixx", desc: "5 events", initials: "RZ", tone: "amethyst" },
 ];
 
 const EVENT_TYPE_OPTIONS = [
   { value: "All Types", dot: "#9aa4b5" },
-  { value: "Ongoing", dot: "#14a38b" },
-  { value: "Upcoming", dot: "#4f7cff" },
-  { value: "Past", dot: "#e8a23a" },
+  { value: "Ongoing", dot: "#2f9a86" },
+  { value: "Upcoming", dot: "#4f7bc4" },
+  { value: "Past", dot: "#dcae42" },
 ];
 
 const EVENT_OPTIONS = [
   { value: "GOA SUNSPLASH", desc: "Ended · 17 Nov", dot: "#9aa4b5" },
-  { value: "Starly", desc: "Upcoming", dot: "#4f7cff" },
-  { value: "After Dark", desc: "Ongoing", dot: "#14a38b" },
+  { value: "Starly", desc: "Upcoming", dot: "#4f7bc4" },
+  { value: "After Dark", desc: "Ongoing", dot: "#2f9a86" },
 ];
 
 const CHANNEL_OPTIONS = [
   { value: "All Channels", dot: "#9aa4b5" },
-  { value: "Online", dot: "#4f7cff" },
-  { value: "Offline", dot: "#14a38b" },
-  { value: "On Ground", dot: "#e8a23a" },
-  { value: "Guestlist", dot: "#8b6cf0" },
+  { value: "Online", dot: "#26b5d8" },
+  { value: "Offline", dot: "#8fd43c" },
+  { value: "On Ground", dot: "#ff7a5c" },
+  { value: "Guestlist", dot: "#d45fe0" },
 ];
 
 const EMPLOYEE_OPTIONS = [
-  { value: "All Employees", desc: "Everyone", initials: "AE", tone: "blue" },
-  { value: "System Admin", desc: "Admin", initials: "SA", tone: "violet" },
-  { value: "Thalaasa Employee", desc: "THEM1594", initials: "TE", tone: "teal" },
-  { value: "Box Office", desc: "Counter sales", initials: "BO", tone: "amber" },
+  { value: "All Employees", desc: "Everyone", initials: "AE", tone: "sapphire" },
+  { value: "System Admin", desc: "Admin", initials: "SA", tone: "amethyst" },
+  { value: "Thalaasa Employee", desc: "THEM1594", initials: "TE", tone: "emerald" },
+  { value: "Box Office", desc: "Counter sales", initials: "BO", tone: "bronze" },
 ];
 
 const DEFAULTS = {
@@ -166,13 +193,6 @@ const formatFixedCurrency = (amount) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
-
-const formatCompact = (n) => {
-  if (n >= 10000000) return `₹${+(n / 10000000).toFixed(1)}Cr`;
-  if (n >= 100000) return `₹${+(n / 100000).toFixed(1)}L`;
-  if (n >= 1000) return `₹${+(n / 1000).toFixed(1)}K`;
-  return `₹${n}`;
-};
 
 const fmtDate = (d) => d.split("-").reverse().join("-");
 
@@ -219,12 +239,7 @@ const prefersReduced = () =>
 /* =====================================================
    THEME DETECTION
    ===================================================== */
-const THEME_ATTRS = [
-  "data-theme",
-  "data-bs-theme",
-  "data-mode",
-  "data-color-scheme",
-];
+const THEME_ATTRS = ["data-theme", "data-bs-theme", "data-mode", "data-color-scheme"];
 
 const detectDark = (startEl) => {
   if (typeof document === "undefined") return false;
@@ -253,16 +268,11 @@ const detectDark = (startEl) => {
 
     const cls = typeof el.className === "string" ? el.className : "";
 
-    if (/(^|\s)(dark|dark-mode|dark-theme|theme-dark)(\s|$)/i.test(cls))
-      return true;
-
-    if (/(^|\s)(light|light-mode|light-theme|theme-light)(\s|$)/i.test(cls))
-      return false;
+    if (/(^|\s)(dark|dark-mode|dark-theme|theme-dark)(\s|$)/i.test(cls)) return true;
+    if (/(^|\s)(light|light-mode|light-theme|theme-light)(\s|$)/i.test(cls)) return false;
   }
 
-  const rgb = (getComputedStyle(document.body).color || "").match(
-    /\d+(\.\d+)?/g
-  );
+  const rgb = (getComputedStyle(document.body).color || "").match(/\d+(\.\d+)?/g);
 
   if (rgb && rgb.length >= 3) {
     const [r, g, b] = rgb.slice(0, 3).map(Number);
@@ -296,9 +306,7 @@ function useDarkMode(theme, rootRef) {
       }
     });
 
-    const mq = window.matchMedia
-      ? window.matchMedia("(prefers-color-scheme: dark)")
-      : null;
+    const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
     if (mq && mq.addEventListener) mq.addEventListener("change", update);
 
@@ -379,6 +387,25 @@ const ICONS = {
     </>
   ),
   chart: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
+  eye: (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 5.1A10.4 10.4 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1M6.5 6.6A17 17 0 002 12s3.6 7 10 7a10 10 0 004.3-.9" />
+      <path d="M9.9 9.9a3 3 0 004.2 4.2" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 3l9 5-9 5-9-5 9-5z" />
+      <path d="M3 13l9 5 9-5" />
+    </>
+  ),
 };
 
 function Icon({ name, size = 16 }) {
@@ -401,36 +428,17 @@ function Icon({ name, size = 16 }) {
 }
 
 /* =====================================================
-   DARK DATE PICKER (calendar card)
+   DATE PICKER (calendar card)
    Click once → start date, click again → end date.
    ===================================================== */
 const DP_WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const DP_WEEKDAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+const DP_WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DP_MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
-const dpStartOfDay = (d) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const dpStartOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 const dpSameDay = (a, b) =>
   !!a &&
@@ -448,24 +456,16 @@ const dpBuildGrid = (year, month) => {
   const gridStart = new Date(year, month, 1 - offset);
 
   return Array.from({ length: 42 }, (_, i) => {
-    const date = new Date(
-      gridStart.getFullYear(),
-      gridStart.getMonth(),
-      gridStart.getDate() + i
-    );
+    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
     return { date, outside: date.getMonth() !== month };
   });
 };
 
 const dpFormatLong = (d) =>
-  `${DP_WEEKDAY_NAMES[d.getDay()]}, ${
-    DP_MONTH_NAMES[d.getMonth()]
-  } ${d.getDate()}, ${d.getFullYear()}`;
+  `${DP_WEEKDAY_NAMES[d.getDay()]}, ${DP_MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 
 const dpFormatShort = (d) =>
-  `${DP_WEEKDAY_NAMES[d.getDay()].slice(0, 3)}, ${DP_MONTH_NAMES[
-    d.getMonth()
-  ].slice(0, 3)} ${d.getDate()}`;
+  `${DP_WEEKDAY_NAMES[d.getDay()].slice(0, 3)}, ${DP_MONTH_NAMES[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
 
 function DatePicker({ initialStart, initialEnd, onChange }) {
   const [viewDate, setViewDate] = useState(
@@ -515,12 +515,7 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
       <p className="dp-eyebrow">Select Dates</p>
 
       <div className="dp-header">
-        <button
-          type="button"
-          className="dp-nav"
-          onClick={() => goToMonth(-1)}
-          aria-label="Previous month"
-        >
+        <button type="button" className="dp-nav" onClick={() => goToMonth(-1)} aria-label="Previous month">
           <Icon name="chevronLeft" size={18} />
         </button>
 
@@ -528,12 +523,7 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
           {DP_MONTH_NAMES[month]} {year}
         </h2>
 
-        <button
-          type="button"
-          className="dp-nav"
-          onClick={() => goToMonth(1)}
-          aria-label="Next month"
-        >
+        <button type="button" className="dp-nav" onClick={() => goToMonth(1)} aria-label="Next month">
           <Icon name="chevronRight" size={18} />
         </button>
       </div>
@@ -585,18 +575,23 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
 }
 
 /* =====================================================
-   DATE RANGE FIELD (button + dark calendar popover)
+   DATE RANGE FIELD (button + animated calendar popover)
    ===================================================== */
 function DateRangeField({ label, from, to, onChange }) {
   const [open, setOpen] = useState(false);
+  const [session, setSession] = useState(0);
   const rootRef = useRef(null);
+
+  const toggle = () => {
+    if (!open) setSession((s) => s + 1); // fresh picker each time it opens
+    setOpen((o) => !o);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
 
     const onDown = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target))
-        setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     };
 
     const onKey = (e) => {
@@ -613,7 +608,7 @@ function DateRangeField({ label, from, to, onChange }) {
   }, [open]);
 
   return (
-    <div className="sr-field" ref={rootRef}>
+    <div className={`sr-field${open ? " is-open" : ""}`} ref={rootRef}>
       <span className="sr-field-label">{label}</span>
 
       <div className="sr-dd">
@@ -623,7 +618,7 @@ function DateRangeField({ label, from, to, onChange }) {
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`${label}: ${fmtDate(from)} to ${fmtDate(to)}`}
-          onClick={() => setOpen((o) => !o)}
+          onClick={toggle}
         >
           <span className="sr-dd-icon">
             <Icon name="calendar" size={15} />
@@ -638,47 +633,40 @@ function DateRangeField({ label, from, to, onChange }) {
           </span>
         </button>
 
-        {open && (
-          <div className="sr-range-pop">
-            <DatePicker
-              initialStart={parseISO(from)}
-              initialEnd={parseISO(to)}
-              onChange={({ start, end }) => {
-                if (start && end) {
-                  onChange(toISO(start), toISO(end));
-                  setOpen(false);
-                }
-              }}
-            />
-          </div>
-        )}
+        <div className={`sr-range-pop${open ? " is-open" : ""}`} aria-hidden={!open}>
+          <DatePicker
+            key={session}
+            initialStart={parseISO(from)}
+            initialEnd={parseISO(to)}
+            onChange={({ start, end }) => {
+              if (start && end) {
+                onChange(toISO(start), toISO(end));
+                setOpen(false);
+              }
+            }}
+          />
+        </div>
       </div>
     </div>
   );
 }
 
 /* =====================================================
-   PREMIUM DROPDOWN
+   ANIMATED METAL DROPDOWN (used by the filters)
    ===================================================== */
-function Dropdown({
-  label,
-  icon,
-  value,
-  onChange,
-  options,
-  searchable = false,
-}) {
+function Dropdown({ label, icon, value, onChange, options, searchable = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
   const searchRef = useRef(null);
+  const clearTimer = useRef(0);
+  const menuId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
 
     const onDown = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target))
-        setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     };
 
     const onKey = (e) => {
@@ -695,9 +683,19 @@ function Dropdown({
   }, [open]);
 
   useEffect(() => {
-    if (open && searchable && searchRef.current) searchRef.current.focus();
-    if (!open) setQuery("");
+    if (open) {
+      clearTimeout(clearTimer.current);
+      if (!searchable) return undefined;
+      const raf = requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
+      return () => cancelAnimationFrame(raf);
+    }
+
+    // wait for the close animation before resetting the search text
+    clearTimer.current = setTimeout(() => setQuery(""), 600);
+    return undefined;
   }, [open, searchable]);
+
+  useEffect(() => () => clearTimeout(clearTimer.current), []);
 
   const visible = options.filter((o) =>
     o.value.toLowerCase().includes(query.trim().toLowerCase())
@@ -709,7 +707,7 @@ function Dropdown({
   };
 
   return (
-    <div className="sr-field" ref={rootRef}>
+    <div className={`sr-field${open ? " is-open" : ""}`} ref={rootRef}>
       <span className="sr-field-label">{label}</span>
 
       <div className="sr-dd">
@@ -718,6 +716,7 @@ function Dropdown({
           className={`sr-dd-btn${open ? " open" : ""}`}
           aria-haspopup="listbox"
           aria-expanded={open}
+          aria-controls={menuId}
           aria-label={`${label}: ${value}`}
           onClick={() => setOpen((o) => !o)}
         >
@@ -732,60 +731,59 @@ function Dropdown({
           </span>
         </button>
 
-        {open && (
-          <div className="sr-dd-menu" role="listbox">
-            {searchable && (
-              <div className="sr-dd-search">
-                <Icon name="search" size={14} />
-                <input
-                  ref={searchRef}
-                  type="text"
-                  placeholder="Search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
+        <div
+          id={menuId}
+          className={`sr-dd-menu${open ? " is-open" : ""}`}
+          role="listbox"
+          aria-hidden={!open}
+        >
+          {searchable && (
+            <div className="sr-dd-search">
+              <Icon name="search" size={14} />
+              <input
+                ref={searchRef}
+                type="text"
+                placeholder="Search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
+
+          {visible.length === 0 && <div className="sr-dd-empty">No results</div>}
+
+          {visible.map((o, i) => {
+            const selected = o.value === value;
+
+            return (
+              <div
+                key={o.value}
+                role="option"
+                aria-selected={selected}
+                className={`sr-dd-option${selected ? " selected" : ""}`}
+                style={{ "--i": Math.min(i, 8) }}
+                onClick={() => choose(o.value)}
+              >
+                {o.initials ? (
+                  <span className="sr-dd-avatar" style={{ background: metalCss(o.tone) }}>
+                    {o.initials}
+                  </span>
+                ) : (
+                  <span className="sr-dd-dot" style={{ background: o.dot }} />
+                )}
+
+                <span className="sr-dd-text">
+                  <b>{o.value}</b>
+                  {o.desc && <span>{o.desc}</span>}
+                </span>
+
+                <span className="sr-dd-check">
+                  <Icon name="check" size={15} />
+                </span>
               </div>
-            )}
-
-            {visible.length === 0 && (
-              <div className="sr-dd-empty">No results</div>
-            )}
-
-            {visible.map((o) => {
-              const selected = o.value === value;
-
-              return (
-                <div
-                  key={o.value}
-                  role="option"
-                  aria-selected={selected}
-                  className={`sr-dd-option${selected ? " selected" : ""}`}
-                  onClick={() => choose(o.value)}
-                >
-                  {o.initials ? (
-                    <span className={`sr-dd-avatar sr-tone-${o.tone}`}>
-                      {o.initials}
-                    </span>
-                  ) : (
-                    <span
-                      className="sr-dd-dot"
-                      style={{ background: o.dot }}
-                    />
-                  )}
-
-                  <span className="sr-dd-text">
-                    <b>{o.value}</b>
-                    {o.desc && <span>{o.desc}</span>}
-                  </span>
-
-                  <span className="sr-dd-check">
-                    <Icon name="check" size={15} />
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -794,13 +792,7 @@ function Dropdown({
 /* =====================================================
    ANIMATION COMPONENTS
    ===================================================== */
-function CountUp({
-  to,
-  prefix = "",
-  decimals = 0,
-  duration = 1900,
-  delay = 400,
-}) {
+function CountUp({ to, prefix = "", decimals = 0, duration = 1900, delay = 400 }) {
   const [val, setVal] = useState(prefersReduced() ? to : 0);
 
   useEffect(() => {
@@ -852,7 +844,7 @@ function DonutChart({ channels, total }) {
   const [ready, setReady] = useState(prefersReduced());
 
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 900);
+    const t = setTimeout(() => setReady(true), 500);
     return () => clearTimeout(t);
   }, []);
 
@@ -870,6 +862,10 @@ function DonutChart({ channels, total }) {
     <div className="sr-donut-wrap">
       <div className="sr-donut-box">
         <svg className="sr-donut" viewBox="0 0 120 120">
+          <defs>
+            <MetalDefs prefix="dn" />
+          </defs>
+
           <circle className="sr-donut-bg" cx="60" cy="60" r="48" />
 
           {segments.map(
@@ -877,14 +873,13 @@ function DonutChart({ channels, total }) {
               s.len > 0 && (
                 <circle
                   key={s.name}
-                  className={`sr-donut-seg ${s.color}`}
+                  className="sr-donut-seg"
                   cx="60"
                   cy="60"
                   r="48"
                   style={{
-                    strokeDasharray: ready
-                      ? `${Math.max(s.len - 6, 0.1)} ${C}`
-                      : `0 ${C}`,
+                    stroke: `url(#dn-${CHANNEL_METAL[s.color]})`,
+                    strokeDasharray: ready ? `${Math.max(s.len - 6, 0.1)} ${C}` : `0 ${C}`,
                     strokeDashoffset: s.offset,
                   }}
                 />
@@ -903,7 +898,7 @@ function DonutChart({ channels, total }) {
       <div className="sr-legend">
         {channels.map((ch) => (
           <div key={ch.name}>
-            <i className={ch.color} />
+            <i style={{ background: metalCss(CHANNEL_METAL[ch.color]) }} />
             {ch.name}
             <b>{ch.tickets}</b>
           </div>
@@ -914,12 +909,9 @@ function DonutChart({ channels, total }) {
 }
 
 function AddonsDonutChart({ data = [] }) {
-  const colors = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B"];
+  const keys = ["sapphire", "amethyst", "emerald", "gold"];
   const addons = Array.isArray(data) ? data : [];
-  const total = addons.reduce(
-    (sum, item) => sum + (Number(item.amount) || 0),
-    0
-  );
+  const total = addons.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const radius = 48;
   const circumference = 2 * Math.PI * radius;
   const segments = addons.reduce((result, item, index) => {
@@ -933,7 +925,7 @@ function AddonsDonutChart({ data = [] }) {
         ...item,
         amount,
         percentage,
-        color: colors[index % colors.length],
+        metal: keys[index % keys.length],
         dash: (percentage / 100) * circumference,
         offset: previous ? previous.offset + previous.dash : 0,
       },
@@ -943,13 +935,13 @@ function AddonsDonutChart({ data = [] }) {
   return (
     <div className="sr-addon-donut-layout">
       <div className="sr-donut-box">
-        <svg
-          className="sr-donut"
-          viewBox="0 0 120 120"
-          role="img"
-          aria-label="Add-on revenue breakdown"
-        >
+        <svg className="sr-donut" viewBox="0 0 120 120" role="img" aria-label="Add-on revenue breakdown">
+          <defs>
+            <MetalDefs prefix="ad" />
+          </defs>
+
           <circle className="sr-donut-bg" cx="60" cy="60" r={radius} />
+
           {segments.map(
             (item) =>
               item.dash > 0 && (
@@ -960,7 +952,7 @@ function AddonsDonutChart({ data = [] }) {
                   cy="60"
                   r={radius}
                   style={{
-                    stroke: item.color,
+                    stroke: `url(#ad-${item.metal})`,
                     strokeDasharray: `${item.dash} ${circumference - item.dash}`,
                     strokeDashoffset: -item.offset,
                     strokeLinecap: "butt",
@@ -981,10 +973,7 @@ function AddonsDonutChart({ data = [] }) {
       <div className="sr-addon-donut-legend">
         {segments.map((item) => (
           <div className="sr-addon-legend-item" key={item.name}>
-            <span
-              className="sr-addon-legend-dot"
-              style={{ backgroundColor: item.color }}
-            />
+            <span className="sr-addon-legend-dot" style={{ background: metalCss(item.metal) }} />
             <span className="sr-addon-legend-name">{item.name}</span>
             <span className="sr-addon-legend-value">
               <strong>{formatCurrency(item.amount)}</strong>
@@ -998,23 +987,23 @@ function AddonsDonutChart({ data = [] }) {
 }
 
 /* =====================================================
-   REVENUE BY CHANNEL BAR CHART
+   REVENUE BY CHANNEL BAR CHART (metal cylinders)
    ===================================================== */
 function BarChart({ data }) {
   const [ready, setReady] = useState(prefersReduced());
 
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 300);
+    const t = setTimeout(() => setReady(true), 250);
     return () => clearTimeout(t);
   }, []);
 
   const max = Math.max(...data.map((d) => Number(d.value) || 0), 1);
 
-  const barColors = {
-    Online: "#2563EB",
-    "Offline (Paid)": "#10B981",
-    "On Ground": "#F59E0B",
-    Guestlist: "#8B5CF6",
+  const barMetal = {
+    Online: "ocean",
+    "Offline (Paid)": "mint",
+    "On Ground": "coral",
+    Guestlist: "orchid",
   };
 
   return (
@@ -1030,7 +1019,6 @@ function BarChart({ data }) {
         {data.map((d) => {
           const value = Number(d.value) || 0;
           const barHeight = value > 0 ? (value / max) * 100 : 0;
-          const color = barColors[d.name] || "#3B82F6";
 
           return (
             <div
@@ -1038,16 +1026,14 @@ function BarChart({ data }) {
               key={d.name}
               title={`${d.name}: ${formatCurrency(value)}`}
             >
-              <strong className="sr-revenue-value">
-                {formatCurrency(value)}
-              </strong>
+              <strong className="sr-revenue-value">{formatCurrency(value)}</strong>
 
               <div className="sr-revenue-track">
                 <div
                   className="sr-revenue-fill"
                   style={{
                     height: ready ? `${barHeight}%` : "0%",
-                    backgroundColor: color,
+                    background: metalBarCss(barMetal[d.name] || "ocean"),
                   }}
                 />
               </div>
@@ -1068,23 +1054,21 @@ function YearlySalesTrendChart() {
   const [activeIndex, setActiveIndex] = useState(6);
 
   const width = 1000;
-  const height = 390;
+  const height = 360;
 
   const left = 78;
   const right = 35;
-  const top = 45;
-  const bottom = 65;
+  const top = 40;
+  const bottom = 58;
 
   const chartWidth = width - left - right;
   const chartHeight = height - top - bottom;
 
   const maxSales = 60000;
+  const GOLD = METAL.gold;
 
-  const x = (index) =>
-    left + (index / (yearlySalesData.length - 1)) * chartWidth;
-
-  const y = (value) =>
-    top + chartHeight - (value / maxSales) * chartHeight;
+  const x = (index) => left + (index / (yearlySalesData.length - 1)) * chartWidth;
+  const y = (value) => top + chartHeight - (value / maxSales) * chartHeight;
 
   const points = yearlySalesData.map((item, index) => ({
     x: x(index),
@@ -1092,7 +1076,6 @@ function YearlySalesTrendChart() {
     ...item,
   }));
 
-  // Smooth curve using cubic Bezier control points.
   const createSmoothPath = (data) => {
     if (!data.length) return "";
 
@@ -1101,7 +1084,6 @@ function YearlySalesTrendChart() {
     for (let i = 0; i < data.length - 1; i++) {
       const current = data[i];
       const next = data[i + 1];
-
       const controlX = (current.x + next.x) / 2;
 
       path += ` C ${controlX} ${current.y}, ${controlX} ${next.y}, ${next.x} ${next.y}`;
@@ -1112,434 +1094,240 @@ function YearlySalesTrendChart() {
 
   const linePath = createSmoothPath(points);
 
-  const areaPath = `${linePath} L ${points[points.length - 1].x} ${
-    top + chartHeight
-  } L ${points[0].x} ${top + chartHeight} Z`;
+  const areaPath = `${linePath} L ${points[points.length - 1].x} ${top + chartHeight} L ${
+    points[0].x
+  } ${top + chartHeight} Z`;
 
   const activePoint = points[activeIndex];
 
-  const formatTooltip = (value) =>
-    `₹${Number(value).toLocaleString("en-IN")}`;
+  const fmt = (value) => `₹${Number(value).toLocaleString("en-IN")}`;
 
-  const tooltipWidth = 220;
-  const tooltipHeight = 154;
+  const tipW = 220;
+  const tipH = 150;
 
-  const tooltipX = Math.min(
-    Math.max(activePoint.x - tooltipWidth / 2, left),
-    width - right - tooltipWidth
-  );
+  const tipX = Math.min(Math.max(activePoint.x - tipW / 2, left), width - right - tipW);
+  const tipY =
+    activePoint.y - tipH - 30 > top ? activePoint.y - tipH - 30 : activePoint.y + 30;
 
-  const tooltipY =
-    activePoint.y - tooltipHeight - 35 > top
-      ? activePoint.y - tooltipHeight - 35
-      : activePoint.y + 35;
+  const breakdown = [
+    { label: "Online", value: activePoint.online, color: METAL.ocean[1] },
+    { label: "Offline", value: activePoint.offline, color: METAL.mint[1] },
+    { label: "On Ground", value: activePoint.onGround, color: METAL.coral[1] },
+    { label: "Guestlist", value: activePoint.guestlist, color: METAL.orchid[1] },
+  ];
 
   return (
-    <div
-      style={{
-        width: "100%",
-        background: "#111827",
-        border: "1px solid #263244",
-        borderRadius: "18px",
-        padding: "26px 24px 18px",
-        color: "#E5E7EB",
-        boxSizing: "border-box",
-        overflow: "hidden",
-      }}
-    >
-      {/* CHART HEADER */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: "15px",
-          marginBottom: "12px",
-        }}
-      >
+    <div className="sr-trend">
+      <div className="sr-trend-head">
         <div>
-          <h3
-            style={{
-              margin: 0,
-              fontSize: "19px",
-              fontWeight: 700,
-              color: "#F9FAFB",
-              letterSpacing: "-0.4px",
-            }}
-          >
-            Yearly Sales Trends (2023)
-          </h3>
-
-          <p
-            style={{
-              margin: "7px 0 0",
-              fontSize: "13px",
-              color: "#94A3B8",
-            }}
-          >
-            Total Sales vs Time
-          </p>
+          <h3>Yearly Sales Trends (2023)</h3>
+          <p>Total Sales vs Time</p>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "#1E293B",
-            border: "1px solid #334155",
-            padding: "8px 13px",
-            borderRadius: "9px",
-            fontSize: "12px",
-            color: "#CBD5E1",
-          }}
-        >
-          <span
-            style={{
-              width: "8px",
-              height: "8px",
-              borderRadius: "50%",
-              background: "#F97316",
-              display: "inline-block",
-            }}
-          />
-          Total Sales
+        <div className="sr-trend-chip">
+          <i /> Total Sales
         </div>
       </div>
 
-      {/* SVG LINE CHART */}
-      <div style={{ width: "100%", position: "relative" }}>
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label="Yearly sales trends line chart for 2023"
-          style={{
-            width: "100%",
-            display: "block",
-            overflow: "visible",
-          }}
-        >
-          <defs>
-            <linearGradient
-              id="yearlySalesGradient"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
-              <stop
-                offset="0%"
-                stopColor="#F97316"
-                stopOpacity="0.35"
+      <svg
+        className="sr-trend-svg"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label="Yearly sales trends line chart for 2023"
+      >
+        <defs>
+          <linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={GOLD[1]} stopOpacity="0.4" />
+            <stop offset="65%" stopColor={GOLD[2]} stopOpacity="0.12" />
+            <stop offset="100%" stopColor={GOLD[2]} stopOpacity="0" />
+          </linearGradient>
+
+          <linearGradient id="trendLine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={GOLD[2]} />
+            <stop offset="35%" stopColor={GOLD[1]} />
+            <stop offset="70%" stopColor={GOLD[0]} />
+            <stop offset="100%" stopColor={GOLD[1]} />
+          </linearGradient>
+
+          <filter id="trendGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <text x="18" y="24" style={{ fill: "var(--chart-axis)" }} fontSize="12" fontWeight="600">
+          Sales
+        </text>
+
+        {[0, 10000, 20000, 30000, 40000, 50000, 60000].map((value) => {
+          const position = y(value);
+
+          return (
+            <g key={value}>
+              <line
+                x1={left}
+                y1={position}
+                x2={width - right}
+                y2={position}
+                style={{ stroke: "var(--chart-grid)" }}
+                strokeWidth="1"
+                strokeDasharray="3 6"
               />
-              <stop
-                offset="65%"
-                stopColor="#F97316"
-                stopOpacity="0.10"
-              />
-              <stop
-                offset="100%"
-                stopColor="#F97316"
-                stopOpacity="0.01"
-              />
-            </linearGradient>
 
-            <filter
-              id="yearlySalesGlow"
-              x="-50%"
-              y="-50%"
-              width="200%"
-              height="200%"
-            >
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
+              <text
+                x={left - 14}
+                y={position + 4}
+                style={{ fill: "var(--chart-axis)" }}
+                fontSize="12"
+                textAnchor="end"
+              >
+                {value === 0 ? "₹0" : `₹${value / 1000}k`}
+              </text>
+            </g>
+          );
+        })}
 
-          {/* Y AXIS LABEL */}
-          <text
-            x="18"
-            y="25"
-            fill="#94A3B8"
-            fontSize="12"
-            fontWeight="600"
-          >
-            Sales
-          </text>
-
-          {/* GRID AND Y LABELS */}
-          {[0, 10000, 20000, 30000, 40000, 50000, 60000].map(
-            (value) => {
-              const position = y(value);
-
-              return (
-                <g key={value}>
-                  <line
-                    x1={left}
-                    y1={position}
-                    x2={width - right}
-                    y2={position}
-                    stroke="#334155"
-                    strokeWidth="1"
-                    strokeDasharray="3 6"
-                    opacity="0.65"
-                  />
-
-                  <text
-                    x={left - 14}
-                    y={position + 4}
-                    fill="#94A3B8"
-                    fontSize="12"
-                    textAnchor="end"
-                  >
-                    {value === 0 ? "₹0" : `₹${value / 1000}k`}
-                  </text>
-                </g>
-              );
-            }
-          )}
-
-          {/* VERTICAL GRID */}
-          {points.map((point) => (
-            <line
-              key={`grid-${point.month}`}
-              x1={point.x}
-              y1={top}
-              x2={point.x}
-              y2={top + chartHeight}
-              stroke="#334155"
-              strokeWidth="1"
-              strokeDasharray="3 7"
-              opacity="0.28"
-            />
-          ))}
-
-          {/* AREA GRADIENT */}
-          <path
-            d={areaPath}
-            fill="url(#yearlySalesGradient)"
-          />
-
-          {/* ORANGE SALES LINE */}
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#F97316"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            filter="url(#yearlySalesGlow)"
-          />
-
-          {/* ACTIVE MONTH GUIDE */}
+        {points.map((point) => (
           <line
-            x1={activePoint.x}
-            y1={activePoint.y}
-            x2={activePoint.x}
+            key={`grid-${point.month}`}
+            x1={point.x}
+            y1={top}
+            x2={point.x}
             y2={top + chartHeight}
-            stroke="#F97316"
-            strokeWidth="1.2"
-            strokeDasharray="4 5"
-            opacity="0.75"
+            style={{ stroke: "var(--chart-grid)" }}
+            strokeWidth="1"
+            strokeDasharray="3 7"
+            opacity="0.45"
           />
+        ))}
 
-          {/* MONTH POINTS */}
-          {points.map((point, index) => (
-            <g
-              key={point.month}
-              onMouseEnter={() => setActiveIndex(index)}
-              onFocus={() => setActiveIndex(index)}
-              onClick={() => setActiveIndex(index)}
-              tabIndex={0}
-              role="button"
-              aria-label={`${point.month}: ${formatTooltip(point.sales)}`}
-              style={{ cursor: "pointer", outline: "none" }}
-            >
+        <path d={areaPath} fill="url(#trendArea)" />
+
+        <path
+          d={linePath}
+          fill="none"
+          stroke="url(#trendLine)"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          filter="url(#trendGlow)"
+        />
+
+        <line
+          x1={activePoint.x}
+          y1={activePoint.y}
+          x2={activePoint.x}
+          y2={top + chartHeight}
+          stroke={GOLD[1]}
+          strokeWidth="1.2"
+          strokeDasharray="4 5"
+          opacity="0.8"
+        />
+
+        {points.map((point, index) => (
+          <g
+            key={point.month}
+            onMouseEnter={() => setActiveIndex(index)}
+            onFocus={() => setActiveIndex(index)}
+            onClick={() => setActiveIndex(index)}
+            tabIndex={0}
+            role="button"
+            aria-label={`${point.month}: ${fmt(point.sales)}`}
+            style={{ cursor: "pointer", outline: "none" }}
+          >
+            <circle cx={point.x} cy={point.y} r="16" fill="transparent" />
+
+            {index === activeIndex ? (
+              <>
+                <circle cx={point.x} cy={point.y} r="14" fill={GOLD[1]} opacity="0.18" />
+                <circle cx={point.x} cy={point.y} r="7" style={{ fill: "var(--chart-dot)" }} />
+                <circle cx={point.x} cy={point.y} r="3.5" fill={GOLD[1]} />
+              </>
+            ) : (
               <circle
                 cx={point.x}
                 cy={point.y}
-                r={index === activeIndex ? 8 : 5}
-                fill={index === activeIndex ? "#F97316" : "#111827"}
-                stroke="#F97316"
-                strokeWidth={index === activeIndex ? 3 : 2}
+                r="4.5"
+                style={{ fill: "var(--chart-dot-bg)" }}
+                stroke={GOLD[1]}
+                strokeWidth="2"
               />
+            )}
+          </g>
+        ))}
 
-              {index === activeIndex && (
-                <>
-                  <circle
-                    cx={point.x}
-                    cy={point.y}
-                    r="13"
-                    fill="#F97316"
-                    opacity="0.16"
-                  />
+        {points.map((point, index) => (
+          <text
+            key={`month-${point.month}`}
+            x={point.x}
+            y={top + chartHeight + 30}
+            style={{ fill: index === activeIndex ? "var(--text)" : "var(--chart-axis)" }}
+            fontSize="12"
+            fontWeight={index === activeIndex ? "700" : "500"}
+            textAnchor="middle"
+          >
+            {point.month}
+          </text>
+        ))}
 
-                  <circle
-                    cx={point.x}
-                    cy={point.y}
-                    r="5"
-                    fill="#FB923C"
-                  />
+        {/* FLOATING TOOLTIP */}
+        <g transform={`translate(${tipX}, ${tipY})`} style={{ pointerEvents: "none" }}>
+          <rect
+            width={tipW}
+            height={tipH}
+            rx="12"
+            style={{ fill: "var(--tip-bg)", stroke: "var(--tip-line)" }}
+            strokeWidth="1"
+          />
 
-                  <text
-                    x={point.x}
-                    y={point.y - 17}
-                    fill="#FDBA74"
-                    fontSize="13"
-                    fontWeight="700"
-                    textAnchor="middle"
-                  >
-                    {formatTooltip(point.sales)}
-                  </text>
-                </>
-              )}
+          <text
+            x="15"
+            y="24"
+            fill={GOLD[0]}
+            fontSize="11"
+            fontWeight="700"
+            letterSpacing="1"
+          >
+            {activePoint.month.toUpperCase()} 2023
+          </text>
+
+          <text x="15" y="49" style={{ fill: "var(--tip-text)" }} fontSize="13" fontWeight="600">
+            Total Sales: {fmt(activePoint.sales)}
+          </text>
+
+          <line x1="15" y1="62" x2={tipW - 15} y2="62" style={{ stroke: "var(--tip-line)" }} />
+
+          {breakdown.map((item, index) => (
+            <g key={item.label} transform={`translate(0, ${81 + index * 17})`}>
+              <circle cx="19" cy="0" r="3.5" fill={item.color} />
+
+              <text x="29" y="4" style={{ fill: "var(--tip-muted)" }} fontSize="10.5">
+                {item.label}
+              </text>
+
+              <text
+                x={tipW - 15}
+                y="4"
+                style={{ fill: "var(--tip-text)" }}
+                fontSize="10.5"
+                fontWeight="600"
+                textAnchor="end"
+              >
+                {fmt(item.value)}
+              </text>
             </g>
           ))}
+        </g>
+      </svg>
 
-          {/* MONTH LABELS */}
-          {points.map((point, index) => (
-            <text
-              key={`month-${point.month}`}
-              x={point.x}
-              y={top + chartHeight + 32}
-              fill={index === activeIndex ? "#FDBA74" : "#94A3B8"}
-              fontSize="12"
-              fontWeight={index === activeIndex ? "700" : "500"}
-              textAnchor="middle"
-            >
-              {point.month}
-            </text>
-          ))}
-
-          {/* FLOATING TOOLTIP */}
-          <g
-            transform={`translate(${tooltipX}, ${tooltipY})`}
-            style={{ pointerEvents: "none" }}
-          >
-            <rect
-              width={tooltipWidth}
-              height={tooltipHeight}
-              rx="11"
-              fill="#1E293B"
-              stroke="#475569"
-              strokeWidth="1"
-              opacity="0.98"
-            />
-
-            <text
-              x="15"
-              y="23"
-              fill="#FB923C"
-              fontSize="11"
-              fontWeight="700"
-              letterSpacing="1"
-            >
-              {activePoint.month.toUpperCase()} 2023
-            </text>
-
-            <text
-              x="15"
-              y="48"
-              fill="#F8FAFC"
-              fontSize="13"
-              fontWeight="600"
-            >
-              Total Sales: {formatTooltip(activePoint.sales)}
-            </text>
-
-            <line
-              x1="15"
-              y1="61"
-              x2={tooltipWidth - 15}
-              y2="61"
-              stroke="#475569"
-            />
-
-            {[
-              {
-                label: "Online",
-                value: activePoint.online,
-                color: "#3B82F6",
-              },
-              {
-                label: "Offline",
-                value: activePoint.offline,
-                color: "#10B981",
-              },
-              {
-                label: "On Ground",
-                value: activePoint.onGround,
-                color: "#F59E0B",
-              },
-              {
-                label: "Guestlist",
-                value: activePoint.guestlist,
-                color: "#A78BFA",
-              },
-            ].map((item, index) => (
-              <g key={item.label} transform={`translate(0, ${79 + index * 17})`}>
-                <circle
-                  cx="19"
-                  cy="0"
-                  r="3.5"
-                  fill={item.color}
-                />
-
-                <text
-                  x="29"
-                  y="4"
-                  fill="#CBD5E1"
-                  fontSize="10.5"
-                >
-                  {item.label}
-                </text>
-
-                <text
-                  x={tooltipWidth - 15}
-                  y="4"
-                  fill="#F8FAFC"
-                  fontSize="10.5"
-                  fontWeight="600"
-                  textAnchor="end"
-                >
-                  {formatTooltip(item.value)}
-                </text>
-              </g>
-            ))}
-          </g>
-        </svg>
-      </div>
-
-      {/* CHART FOOTER */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "10px",
-          borderTop: "1px solid #263244",
-          paddingTop: "15px",
-          marginTop: "8px",
-        }}
-      >
-        <span style={{ fontSize: "12px", color: "#94A3B8" }}>
-          Hover over any month to view sales details
-        </span>
-
-        <span
-          style={{
-            fontSize: "12px",
-            color: "#FDBA74",
-            fontWeight: 600,
-          }}
-        >
-          Peak Month: {activePoint.month} · {formatTooltip(activePoint.sales)}
-        </span>
+      <div className="sr-trend-foot">
+        <span>Hover over any month to view sales details</span>
+        <b>
+          Selected: {activePoint.month} · {fmt(activePoint.sales)}
+        </b>
       </div>
     </div>
   );
@@ -1561,20 +1349,62 @@ function Section({ title, subtitle, children }) {
   );
 }
 
-function StatCard({
-  icon,
-  title,
-  value,
-  subtitle,
-  hero = false,
-  className = "",
-  delay = 0,
-}) {
+/* =====================================================
+   CHANNEL OVERVIEW
+   A prominent section header with a clear Show / Hide
+   toggle button beside it. Visible by default; the panel
+   folds and unfolds with an animation.
+   ===================================================== */
+function ChannelOverview({ title = "Channel Overview", defaultOpen = true, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const panelId = useId();
+
+  return (
+    <section className={`sr-channel${open ? " is-open" : ""}`}>
+      <div className="sr-channel-head">
+        <div className="sr-channel-title">
+          <span className="sr-channel-icon">
+            <Icon name="layers" size={24} />
+          </span>
+
+          <div>
+            <h3>{title}</h3>
+            <p>Tickets and revenue split across every sales channel.</p>
+          </div>
+        </div>
+
+        <div className="sr-channel-controls">
+          <span className="sr-channel-state">{open ? "Channel data visible" : "Channel data hidden"}</span>
+
+          <button
+            type="button"
+            className={`sr-channel-toggle${open ? "" : " is-hidden"}`}
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span className="sr-ico-swap">
+              <Icon name={open ? "eyeOff" : "eye"} size={18} />
+            </span>
+
+            {open ? "Hide channel data" : "Show channel data"}
+          </button>
+        </div>
+      </div>
+
+      <div id={panelId} className="sr-channel-panel" aria-hidden={!open}>
+        <div className="sr-channel-inner">
+          <div className="sr-channel-body">{children}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StatCard({ icon, title, value, subtitle, hero = false, className = "", delay = 0 }) {
   return (
     <Box
-      className={`sr-stat-card${hero ? " sr-hero" : ""}${
-        className ? ` ${className}` : ""
-      }`}
+      className={`sr-stat-card${hero ? " sr-hero" : ""}${className ? ` ${className}` : ""}`}
       delay={delay}
     >
       <span>
@@ -1590,17 +1420,13 @@ function StatCard({
 }
 
 /* =====================================================
-   TICKET SOLD LIQUID CONTAINER
+   TICKETS SOLD CARD
    ===================================================== */
 function TicketSoldCard({ sold, capacity, delay = 0 }) {
   const safeSold = Math.max(0, Number(sold) || 0);
   const safeCapacity = Math.max(0, Number(capacity) || 0);
 
-  const rawPercent =
-    safeCapacity > 0 ? (safeSold / safeCapacity) * 100 : 0;
-
-  const percentage =
-    safeCapacity > 0 ? Math.min(100, rawPercent) : 0;
+  const percentage = safeCapacity > 0 ? Math.min(100, (safeSold / safeCapacity) * 100) : 0;
 
   return (
     <Box
@@ -1629,6 +1455,7 @@ function TicketSoldCard({ sold, capacity, delay = 0 }) {
           <span>{Math.round(percentage)}%</span>
         </div>
       </div>
+
       <p className="sr-ticket-caption">{percentage.toFixed(1)}% filled</p>
     </Box>
   );
@@ -1636,11 +1463,16 @@ function TicketSoldCard({ sold, capacity, delay = 0 }) {
 
 /* =====================================================
    MAIN PAGE
+   Card colour map (every card has its own colour):
+   Tickets Sold ........ violet      Total Revenue ....... blue
+   Table Revenue ....... orange      Commission .......... teal
+   Total Bookings ...... rose        Guests .............. cyan
+   Revenue Collected ... lime        Min. Spend Total .... fuchsia
+   Guestlist ........... sunset
+   Tickets By Channel .. aqua tint   Revenue By Channel .. coral tint
+   Add-Ons Revenue ..... violet tint
    ===================================================== */
-export default function SalesReportForm({
-  club = "Thalaasa",
-  theme = "auto",
-}) {
+export default function SalesReportForm({ club = "Thalaasa", theme = "auto" }) {
   const rootRef = useRef(null);
   const dark = useDarkMode(theme, rootRef);
 
@@ -1657,18 +1489,11 @@ export default function SalesReportForm({
 
   const ev = salesData.events[0];
 
-  const totalTickets = salesData.channels.reduce(
-    (sum, c) => sum + c.tickets,
-    0
-  );
+  const totalTickets = salesData.channels.reduce((sum, c) => sum + c.tickets, 0);
 
-  const guestlist = salesData.channels.find(
-    (c) => c.name === "Guestlist"
-  );
+  const guestlist = salesData.channels.find((c) => c.name === "Guestlist");
 
-  const topCatagory = [...salesData.categories].sort(
-    (a, b) => b.sold - a.sold
-  )[0];
+  const topCategory = [...salesData.categories].sort((a, b) => b.sold - a.sold)[0];
 
   const appliedCount = [
     selectedClub !== club,
@@ -1701,47 +1526,27 @@ export default function SalesReportForm({
   };
 
   const tickerItems = [
-    {
-      icon: "🔥",
-      text: `${ev.name} · ${salesData.ticketsSold} tickets sold`,
-    },
-    {
-      icon: "💰",
-      text: `${formatCurrency(salesData.totalRevenue)} online revenue`,
-    },
+    { icon: "🔥", text: `${ev.name} · ${salesData.ticketsSold} tickets sold` },
+    { icon: "💰", text: `${formatCurrency(salesData.totalRevenue)} online revenue` },
     {
       icon: "🍾",
-      text: `${salesData.bookings} table bookings · ${formatCurrency(
-        salesData.tableRevenue
-      )}`,
+      text: `${salesData.bookings} table bookings · ${formatCurrency(salesData.tableRevenue)}`,
     },
-    {
-      icon: "🎉",
-      text: `${guestlist ? guestlist.tickets : 0} guestlist entries`,
-    },
-    {
-      icon: "⚡",
-      text: `${topCatagory.name} is the top-selling Catagory`,
-    },
+    { icon: "🎉", text: `${guestlist ? guestlist.tickets : 0} guestlist entries` },
+    { icon: "⚡", text: `${topCategory.name} is the top-selling category` },
   ];
 
   const channelRevenueData = salesData.channels
     .filter((item) => item.name !== "Guestlist")
-    .map((item) => ({
-      name: item.name,
-      value: item.amount,
-    }));
+    .map((item) => ({ name: item.name, value: item.amount }));
 
   return (
-    <div
-      ref={rootRef}
-      className={`sales-report-page${dark ? " sr-dark" : ""}`}
-    >
+    <div ref={rootRef} className={`sales-report-page${dark ? " sr-dark" : ""}`}>
       {/* HEADING */}
       <header className="sr-header">
         <div className="sr-title-block">
           <span className="sr-title-icon">
-            <Icon name="chart" size={24} />
+            <Icon name="chart" size={22} />
           </span>
 
           <div>
@@ -1790,9 +1595,7 @@ export default function SalesReportForm({
           <h3>Filters</h3>
 
           <span className="sr-applied">
-            {appliedCount === 0
-              ? "No filters applied"
-              : `${appliedCount} applied`}
+            {appliedCount === 0 ? "No filters applied" : `${appliedCount} applied`}
           </span>
         </div>
 
@@ -1805,12 +1608,7 @@ export default function SalesReportForm({
             options={CLUB_OPTIONS}
           />
 
-          <DateRangeField
-            label="Date range"
-            from={fromDate}
-            to={toDate}
-            onChange={applyRange}
-          />
+          <DateRangeField label="Date range" from={fromDate} to={toDate} onChange={applyRange} />
 
           <Dropdown
             label="Event type"
@@ -1866,25 +1664,16 @@ export default function SalesReportForm({
         </div>
 
         <p className="sr-filter-note">
-          Filters events by start date and matches the sales report.
-          Employee filter applies to offline ticket sales and table
-          bookings (referred via Emp Ref).
+          Filters events by start date and matches the sales report. Employee filter applies to
+          offline ticket sales and table bookings (referred via Emp Ref).
         </p>
 
         <div className="sr-filter-actions">
-          <button
-            type="button"
-            className="sr-reset"
-            onClick={resetFilters}
-          >
+          <button type="button" className="sr-reset" onClick={resetFilters}>
             Reset filters
           </button>
 
-          <button
-            className="sr-load-button"
-            onClick={() => setLoaded(true)}
-            type="button"
-          >
+          <button className="sr-load-button" onClick={() => setLoaded(true)} type="button">
             Load report
             <Icon name="arrowRight" size={16} />
           </button>
@@ -1907,23 +1696,14 @@ export default function SalesReportForm({
 
           {/* SUMMARY CARDS */}
           <div className="sr-summary-grid">
-            <TicketSoldCard
-              sold={ev.sold}
-              capacity={ev.capacity}
-              delay={0.1}
-            />
+            <TicketSoldCard sold={ev.sold} capacity={ev.capacity} delay={0.1} />
 
             <StatCard
               hero
               className="sr-gradient-card sr-gradient-blue"
               icon="💰"
               title="Total Revenue"
-              value={
-                <CountUp
-                  to={salesData.totalRevenue}
-                  prefix="₹"
-                />
-              }
+              value={<CountUp to={salesData.totalRevenue} prefix="₹" />}
               subtitle="All channels"
               delay={0.2}
             />
@@ -1932,12 +1712,7 @@ export default function SalesReportForm({
               className="sr-gradient-card sr-gradient-orange"
               icon="🍾"
               title="Table Revenue"
-              value={
-                <CountUp
-                  to={salesData.tableRevenue}
-                  prefix="₹"
-                />
-              }
+              value={<CountUp to={salesData.tableRevenue} prefix="₹" />}
               subtitle={`${salesData.bookings} bookings · ${salesData.guests} guests`}
               delay={0.3}
             />
@@ -1946,43 +1721,28 @@ export default function SalesReportForm({
               className="sr-gradient-card sr-gradient-teal"
               icon="📈"
               title="Rizztixx Commission (2%)"
-              value={
-                <CountUp
-                  to={ev.commission}
-                  prefix="₹"
-                  decimals={2}
-                />
-              }
-              subtitle={`CGST ${formatFixedCurrency(
-                ev.cgst
-              )} · SGST ${formatFixedCurrency(ev.sgst)}`}
+              value={<CountUp to={ev.commission} prefix="₹" decimals={2} />}
+              subtitle={`CGST ${formatFixedCurrency(ev.cgst)} · SGST ${formatFixedCurrency(ev.sgst)}`}
               delay={0.4}
             />
           </div>
 
-          {/* CHANNEL OVERVIEW */}
-          <Section title="Channel Overview">
+          {/* CHANNEL OVERVIEW — prominent header with Show / Hide toggle */}
+          <ChannelOverview title="Channel Overview">
             <div className="sr-chart-grid">
-              <Box className="sr-chart-card" delay={0.1}>
-                <span className="sr-card-label">
-                  Tickets By Channel
-                </span>
+              <Box className="sr-chart-card sr-card-aqua" delay={0.1}>
+                <span className="sr-card-label">Tickets By Channel</span>
 
-                <DonutChart
-                  channels={salesData.channels}
-                  total={totalTickets}
-                />
+                <DonutChart channels={salesData.channels} total={totalTickets} />
               </Box>
 
-              <Box className="sr-chart-card" delay={0.2}>
-                <span className="sr-card-label">
-                  Revenue By Channel (₹)
-                </span>
+              <Box className="sr-chart-card sr-card-coral" delay={0.2}>
+                <span className="sr-card-label">Revenue By Channel (₹)</span>
 
                 <BarChart data={channelRevenueData} />
               </Box>
             </div>
-          </Section>
+          </ChannelOverview>
 
           {/* YEARLY SALES TREND GRAPH */}
           <Section
@@ -2002,7 +1762,7 @@ export default function SalesReportForm({
 
             <div className="sr-booking-grid">
               <StatCard
-                className="sr-gradient-card sr-gradient-violet"
+                className="sr-gradient-card sr-gradient-rose"
                 icon="📅"
                 title="Total Bookings"
                 value={<CountUp to={salesData.bookings} />}
@@ -2011,7 +1771,7 @@ export default function SalesReportForm({
               />
 
               <StatCard
-                className="sr-gradient-card sr-gradient-blue"
+                className="sr-gradient-card sr-gradient-cyan"
                 icon="👥"
                 title="Guests"
                 value={<CountUp to={salesData.guests} />}
@@ -2019,28 +1779,18 @@ export default function SalesReportForm({
               />
 
               <StatCard
-                className="sr-gradient-card sr-gradient-orange"
+                className="sr-gradient-card sr-gradient-lime"
                 icon="💵"
                 title="Revenue Collected"
-                value={
-                  <CountUp
-                    to={salesData.tableRevenue}
-                    prefix="₹"
-                  />
-                }
+                value={<CountUp to={salesData.tableRevenue} prefix="₹" />}
                 delay={0.3}
               />
 
               <StatCard
-                className="sr-gradient-card sr-gradient-teal"
+                className="sr-gradient-card sr-gradient-fuchsia"
                 icon="🍸"
                 title="Min. Spend Total"
-                value={
-                  <CountUp
-                    to={salesData.minSpend}
-                    prefix="₹"
-                  />
-                }
+                value={<CountUp to={salesData.minSpend} prefix="₹" />}
                 delay={0.4}
               />
             </div>
@@ -2049,20 +1799,16 @@ export default function SalesReportForm({
           {/* ADDONS */}
           <Section title="Add-Ons & Preorder (Booking Snapshots)">
             <div className="sr-addon-overview-grid">
-              <Box className="sr-chart-card" delay={0.1}>
+              <Box className="sr-chart-card sr-card-violet" delay={0.1}>
                 <span className="sr-card-label">Add-Ons Revenue (₹)</span>
                 <AddonsDonutChart data={salesData.addons} />
               </Box>
 
               <StatCard
+                className="sr-gradient-card sr-gradient-sunset"
                 icon="🎟️"
                 title="Guestlist"
-                value={
-                  <CountUp
-                    to={guestlist ? guestlist.amount : 0}
-                    prefix="₹"
-                  />
-                }
+                value={<CountUp to={guestlist ? guestlist.amount : 0} prefix="₹" />}
                 subtitle={`${guestlist ? guestlist.tickets : 0} tickets · Complimentary`}
                 delay={0.2}
               />
@@ -2099,19 +1845,14 @@ export default function SalesReportForm({
 
                       <td>
                         <strong>{item.sold}</strong>
-                        <span className="sr-capacity">
-                          / {item.capacity}
-                        </span>
+                        <span className="sr-capacity">/ {item.capacity}</span>
 
                         <div className="sr-progress">
                           <div
                             style={{
                               width: `${
                                 item.capacity > 0
-                                  ? Math.min(
-                                      100,
-                                      (item.sold / item.capacity) * 100
-                                    )
+                                  ? Math.min(100, (item.sold / item.capacity) * 100)
                                   : 0
                               }%`,
                             }}
@@ -2120,16 +1861,12 @@ export default function SalesReportForm({
                       </td>
 
                       <td>{formatFixedCurrency(item.revenue)}</td>
-                      <td>
-                        {formatFixedCurrency(item.commission)} ⓘ
-                      </td>
+                      <td>{formatFixedCurrency(item.commission)} ⓘ</td>
                       <td>{formatFixedCurrency(item.cgst)}</td>
                       <td>{formatFixedCurrency(item.sgst)}</td>
 
                       <td>
-                        <span className="sr-status">
-                          {item.status}
-                        </span>
+                        <span className="sr-status">{item.status}</span>
                       </td>
                     </tr>
                   ))}
@@ -2138,16 +1875,16 @@ export default function SalesReportForm({
             </div>
           </Section>
 
-          {/* Catagory BREAKDOWN */}
+          {/* CATEGORY BREAKDOWN */}
           <Section
-            title="Catagory Breakdown"
+            title="Category Breakdown"
             subtitle={`Ticket Types For ${event}. Includes All Tiers On The Event, Even With Zero Sales.`}
           >
             <div className="sr-table-wrapper">
               <table className="sr-table">
                 <thead>
                   <tr>
-                    <th>Catagory</th>
+                    <th>Category</th>
                     <th>Tickets Sold</th>
                     <th>Online Revenue</th>
                     <th>Price</th>
@@ -2164,19 +1901,14 @@ export default function SalesReportForm({
 
                       <td>
                         <strong>{item.sold}</strong>
-                        <span className="sr-capacity">
-                          / {item.capacity}
-                        </span>
+                        <span className="sr-capacity">/ {item.capacity}</span>
 
                         <div className="sr-progress">
                           <div
                             style={{
                               width: `${
                                 item.capacity > 0
-                                  ? Math.min(
-                                      100,
-                                      (item.sold / item.capacity) * 100
-                                    )
+                                  ? Math.min(100, (item.sold / item.capacity) * 100)
                                   : 0
                               }%`,
                             }}
@@ -2197,7 +1929,7 @@ export default function SalesReportForm({
           </Section>
 
           {/* TABLE BOOKING DETAILS */}
-          <Section title="Table Bookings">
+          <Section title="Table Booking Details">
             <div className="sr-table-wrapper">
               <table className="sr-table">
                 <thead>
@@ -2217,21 +1949,14 @@ export default function SalesReportForm({
                   <tr>
                     <td>{salesData.bookings}</td>
                     <td>{salesData.guests}</td>
-                    <td>
-                      {formatFixedCurrency(salesData.tableRevenue)}
-                    </td>
-                    <td>
-                      {formatFixedCurrency(salesData.minSpend)}
-                    </td>
+                    <td>{formatFixedCurrency(salesData.tableRevenue)}</td>
+                    <td>{formatFixedCurrency(salesData.minSpend)}</td>
                     <td>₹7,741.39 ⓘ</td>
                     <td>₹590.44</td>
                     <td>₹590.45</td>
 
                     <td>
-                      <button
-                        className="sr-view-button"
-                        type="button"
-                      >
+                      <button className="sr-view-button" type="button">
                         View Table Bookings
                       </button>
                     </td>
