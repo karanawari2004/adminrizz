@@ -2,7 +2,7 @@
   --admin-bg: #f3f6fb;
   --admin-sidebar: #0b1b33;
   --admin-panel: #ffffff;
-  --admin-border: #dce3ed;
+  --admin-border: #d1d5dc;
   --admin-text: #1d2939;
   --admin-muted: #5e6b7d;
   --admin-primary: #2563eb;
@@ -10,7 +10,7 @@
   --admin-primary-soft: #eaf2ff;
   --admin-control-bg: #ffffff;
   --admin-control-border: #cbd5e1;
-  --admin-table-head: #2563eb;
+  --admin-table-head: #e5e7ec;
   --admin-table-head-text: #ffffff;
   --admin-row-hover: #f4f7fc;
   --admin-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
@@ -44,7 +44,7 @@
   --admin-primary-soft: #263b58;
   --admin-control-bg: #202c3d;
   --admin-control-border: #4a5a70;
-  --admin-table-head: #2563eb;
+  --admin-table-head: #130a06b7;
   --admin-table-head-text: #ffffff;
   --admin-row-hover: #26364a;
   --admin-shadow: 0 8px 24px rgba(4, 10, 20, 0.22);

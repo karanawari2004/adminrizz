@@ -1,205 +1,20 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./SalesReportForm.css";
-
-/* =====================================================
-   METALS
-   Five-stop gradients: highlight → body → shadow → bounce → deep.
-   Used for SVG strokes (donuts) and CSS fills (bars, legend).
-   ===================================================== */
-const METAL = {
-  sapphire: ["#7fa6e8", "#4f7bc4", "#2a4f93", "#3f69b0", "#182f5c"],
-  emerald: ["#6fd3bd", "#2f9a86", "#17695b", "#2b9482", "#0c3d34"],
-  gold: ["#f6dc8c", "#dcae42", "#a47a1e", "#cfa23c", "#68490d"],
-  amethyst: ["#ad94f2", "#7a5bd6", "#4b3398", "#6d4fc4", "#2a1a5e"],
-  bronze: ["#e6a468", "#c9803f", "#8a4d1c", "#b97330", "#523010"],
-  /* fresh channel palette */
-  ocean: ["#7ee3f5", "#26b5d8", "#0e7fa3", "#1fa2c4", "#074b66"],
-  mint: ["#c4f27a", "#8fd43c", "#5a9f1c", "#7fc22f", "#35630d"],
-  coral: ["#ffb199", "#ff7a5c", "#d94a30", "#f2643f", "#8f2410"],
-  orchid: ["#f0a0f5", "#d45fe0", "#9b2fae", "#c24bd0", "#5c1269"],
-};
-
-const metalStops = (key) => METAL[key] || METAL.sapphire;
-
-const metalCss = (key) => {
-  const s = metalStops(key);
-  return `linear-gradient(135deg, ${s[0]} 0%, ${s[1]} 30%, ${s[2]} 62%, ${s[3]} 84%, ${s[4]} 100%)`;
-};
-
-/* cylinder look for bars: dark edge → bright core → dark edge */
-const metalBarCss = (key) => {
-  const s = metalStops(key);
-  return `linear-gradient(90deg, ${s[4]} 0%, ${s[0]} 28%, ${s[1]} 52%, ${s[3]} 78%, ${s[4]} 100%)`;
-};
-
-function MetalDefs({ prefix }) {
-  return (
-    <>
-      {Object.entries(METAL).map(([key, s]) => (
-        <linearGradient key={key} id={`${prefix}-${key}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={s[0]} />
-          <stop offset="30%" stopColor={s[1]} />
-          <stop offset="62%" stopColor={s[2]} />
-          <stop offset="84%" stopColor={s[3]} />
-          <stop offset="100%" stopColor={s[4]} />
-        </linearGradient>
-      ))}
-    </>
-  );
-}
-
-/* channel → fresh metal */
-const CHANNEL_METAL = {
-  online: "ocean",
-  offline: "mint",
-  ground: "coral",
-  guestlist: "orchid",
-};
-
-/* =====================================================
-   DATA
-   ===================================================== */
-const salesData = {
-  ticketsSold: 250,
-  totalRevenue: 14000,
-  bookings: 3,
-  guests: 24,
-  tableRevenue: 340000,
-  minSpend: 340000,
-
-  channels: [
-    { name: "Online", tickets: 16, amount: 14000, color: "online" },
-    { name: "Offline (Paid)", tickets: 0, amount: 17000, color: "offline" },
-    { name: "On Ground", tickets: 8, amount: 10000, color: "ground" },
-    { name: "Guestlist", tickets: 5, amount: 0, color: "guestlist" },
-  ],
-
-  addons: [
-    { name: "Ticket Add-On", amount: 10, icon: "🎟️" },
-    { name: "Table Add-On", amount: 20, icon: "🍾" },
-    { name: "Preorder", amount: 30, icon: "🛒" },
-    { name: "Preorder Extra (Online)", amount: 40, icon: "⭐" },
-  ],
-
-  events: [
-    {
-      name: "GOA SUNSPLASH",
-      date: "17 Nov 2026, 11:06 PM",
-      orders: 29,
-      sold: 200,
-      capacity: 300,
-      revenue: 14000,
-      commission: 495.6,
-      cgst: 37.8,
-      sgst: 37.8,
-      status: "Ended",
-    },
-  ],
-
-  categories: [
-    { name: "GA", sold: 6, capacity: 100, revenue: 0, price: 0, online: 6, offline: 10, guestlist: 0 },
-    { name: "VVIP", sold: 17, capacity: 100, revenue: 6000, price: 1000, online: 6, offline: 20, guestlist: 5 },
-    { name: "Couple Entry", sold: 6, capacity: 100, revenue: 8000, price: 2000, online: 4, offline: 15, guestlist: 0 },
-  ],
-
-  staff: [
-    {
-      name: "Thalaasa Employee",
-      reference: "THEM1594",
-      bookings: 2,
-      guests: 14,
-      revenue: 140000,
-      minSpend: 140000,
-    },
-  ],
-};
-
-/* =====================================================
-   YEARLY SALES TREND DATA
-   ===================================================== */
-const yearlySalesData = [
-  { month: "Jan", sales: 18000, online: 12000, offline: 3000, onGround: 2000, guestlist: 1000 },
-  { month: "Feb", sales: 24000, online: 16000, offline: 4000, onGround: 3000, guestlist: 1000 },
-  { month: "Mar", sales: 21000, online: 13000, offline: 4000, onGround: 3000, guestlist: 1000 },
-  { month: "Apr", sales: 32000, online: 22000, offline: 4000, onGround: 4000, guestlist: 2000 },
-  { month: "May", sales: 39000, online: 27000, offline: 5000, onGround: 5000, guestlist: 2000 },
-  { month: "Jun", sales: 46000, online: 32000, offline: 6000, onGround: 6000, guestlist: 2000 },
-  { month: "Jul", sales: 54890, online: 38000, offline: 7000, onGround: 7500, guestlist: 2390 },
-  { month: "Aug", sales: 42000, online: 29000, offline: 5000, onGround: 6000, guestlist: 2000 },
-  { month: "Sep", sales: 48000, online: 33000, offline: 6000, onGround: 7000, guestlist: 2000 },
-  { month: "Oct", sales: 36000, online: 24000, offline: 5000, onGround: 5000, guestlist: 2000 },
-  { month: "Nov", sales: 51000, online: 35000, offline: 7000, onGround: 7000, guestlist: 2000 },
-  { month: "Dec", sales: 57000, online: 39000, offline: 8000, onGround: 8000, guestlist: 2000 },
-];
-
-/* =====================================================
-   FILTER OPTIONS
-   ===================================================== */
-const CLUB_OPTIONS = [
-  { value: "All Partners", desc: "Every club", initials: "AP", tone: "sapphire" },
-  { value: "Thalaasa", desc: "12 events", initials: "TH", tone: "emerald" },
-  { value: "Goa Club", desc: "8 events", initials: "GC", tone: "bronze" },
-  { value: "Rizztixx", desc: "5 events", initials: "RZ", tone: "amethyst" },
-];
-
-const EVENT_TYPE_OPTIONS = [
-  { value: "All Types", dot: "#9aa4b5" },
-  { value: "Ongoing", dot: "#2f9a86" },
-  { value: "Upcoming", dot: "#4f7bc4" },
-  { value: "Past", dot: "#dcae42" },
-];
-
-const EVENT_OPTIONS = [
-  { value: "GOA SUNSPLASH", desc: "Ended · 17 Nov", dot: "#9aa4b5" },
-  { value: "Starly", desc: "Upcoming", dot: "#4f7bc4" },
-  { value: "After Dark", desc: "Ongoing", dot: "#2f9a86" },
-];
-
-const CHANNEL_OPTIONS = [
-  { value: "All Channels", dot: "#9aa4b5" },
-  { value: "Online", dot: "#26b5d8" },
-  { value: "Offline", dot: "#8fd43c" },
-  { value: "On Ground", dot: "#ff7a5c" },
-  { value: "Guestlist", dot: "#d45fe0" },
-];
-
-const EMPLOYEE_OPTIONS = [
-  { value: "All Employees", desc: "Everyone", initials: "AE", tone: "sapphire" },
-  { value: "System Admin", desc: "Admin", initials: "SA", tone: "amethyst" },
-  { value: "Thalaasa Employee", desc: "THEM1594", initials: "TE", tone: "emerald" },
-  { value: "Box Office", desc: "Counter sales", initials: "BO", tone: "bronze" },
-];
-
-const DEFAULTS = {
-  eventType: "All Types",
-  event: "GOA SUNSPLASH",
-  channel: "All Channels",
-  employee: "All Employees",
-  fromDate: "2026-11-15",
-  toDate: "2026-11-19",
-};
 
 /* =====================================================
    HELPERS
    ===================================================== */
-const formatCurrency = (amount) =>
-  `₹${Number(amount).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 0,
-  })}`;
-
-const formatFixedCurrency = (amount) =>
-  `₹${Number(amount).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+const inr = (n, d = 0) =>
+  "₹" +
+  Number(n).toLocaleString("en-IN", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
 
 const fmtDate = (d) => d.split("-").reverse().join("-");
 
 const toISO = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const parseISO = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
@@ -231,102 +46,12 @@ const getPreset = (key) => {
   ];
 };
 
-const prefersReduced = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/* =====================================================
-   THEME DETECTION
-   ===================================================== */
-const THEME_ATTRS = ["data-theme", "data-bs-theme", "data-mode", "data-color-scheme"];
-
-const detectDark = (startEl) => {
-  if (typeof document === "undefined") return false;
-
-  const roots = [];
-
-  for (
-    let n = startEl ? startEl.parentElement : null;
-    n && n.nodeType === 1;
-    n = n.parentElement
-  ) {
-    roots.push(n);
-  }
-
-  [document.body, document.documentElement].forEach((e) => {
-    if (e && !roots.includes(e)) roots.push(e);
-  });
-
-  for (const el of roots) {
-    if (!el) continue;
-
-    for (const attr of THEME_ATTRS) {
-      const v = el.getAttribute(attr);
-      if (v) return /dark/i.test(v);
-    }
-
-    const cls = typeof el.className === "string" ? el.className : "";
-
-    if (/(^|\s)(dark|dark-mode|dark-theme|theme-dark)(\s|$)/i.test(cls)) return true;
-    if (/(^|\s)(light|light-mode|light-theme|theme-light)(\s|$)/i.test(cls)) return false;
-  }
-
-  const rgb = (getComputedStyle(document.body).color || "").match(/\d+(\.\d+)?/g);
-
-  if (rgb && rgb.length >= 3) {
-    const [r, g, b] = rgb.slice(0, 3).map(Number);
-    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
-  }
-
-  return false;
-};
-
-function useDarkMode(theme, rootRef) {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    if (theme === "light" || theme === "dark") return undefined;
-
-    const update = () => setDark(detectDark(rootRef.current));
-
-    update();
-
-    const onClick = () => setTimeout(update, 80);
-    window.addEventListener("click", onClick);
-
-    const observer = new MutationObserver(update);
-
-    [document.documentElement, document.body].forEach((el) => {
-      if (el) {
-        observer.observe(el, {
-          attributes: true,
-          attributeFilter: ["class", ...THEME_ATTRS],
-        });
-      }
-    });
-
-    const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-
-    if (mq && mq.addEventListener) mq.addEventListener("change", update);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("click", onClick);
-      if (mq && mq.removeEventListener) mq.removeEventListener("change", update);
-    };
-  }, [theme, rootRef]);
-
-  if (theme === "dark") return true;
-  if (theme === "light") return false;
-
-  return dark;
-}
+const DATE_DEFAULTS = { from: "2026-11-15", to: "2026-11-19" };
 
 /* =====================================================
    ICONS
    ===================================================== */
-const ICONS = {
+const P = {
   store: (
     <>
       <path d="M4 9l1.2-4.5h13.6L20 9" />
@@ -335,17 +60,10 @@ const ICONS = {
       <path d="M4 9a2.67 2.67 0 005.33 0 2.67 2.67 0 005.34 0A2.67 2.67 0 0020 9" />
     </>
   ),
-  calendar: (
+  cal: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
       <path d="M16 3v4M8 3v4M3 11h18" />
-    </>
-  ),
-  calendarEvent: (
-    <>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M16 3v4M8 3v4M3 11h18" />
-      <rect x="8" y="15" width="3" height="3" rx="0.5" />
     </>
   ),
   grid: (
@@ -369,61 +87,278 @@ const ICONS = {
       <path d="M4 21a8 8 0 0116 0" />
     </>
   ),
-  chevronDown: <path d="M6 9l6 6 6-6" />,
-  chevronLeft: <path d="M15 5l-7 7 7 7" />,
-  chevronRight: <path d="M9 6l6 6-6 6" />,
+  chev: <path d="M6 9l6 6 6-6" />,
   check: <path d="M5 12l5 5L20 7" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
+    </>
+  ),
+  wallet: (
+    <>
+      <path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+      <path d="M3 7l12-3v3" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0113 0" />
+    </>
+  ),
+  glass: (
+    <>
+      <path d="M5 4h14l-7 9z" />
+      <path d="M12 13v7M8 20h8" />
+    </>
+  ),
+  coin: (
+    <>
+      <ellipse cx="12" cy="6" rx="7" ry="3" />
+      <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+    </>
+  ),
+  left: <path d="M15 5l-7 7 7 7" />,
+  right: <path d="M9 6l6 6-6 6" />,
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8z" />
+      <path d="M10 20a2 2 0 004 0" />
+    </>
+  ),
+  moon: <path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
       <path d="M21 21l-4.3-4.3" />
     </>
   ),
-  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
-  home: (
-    <>
-      <path d="M3 11l9-8 9 8" />
-      <path d="M5 10v10h14V10" />
-    </>
-  ),
-  chart: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
-  eye: (
-    <>
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  eyeOff: (
-    <>
-      <path d="M3 3l18 18" />
-      <path d="M10.6 5.1A10.4 10.4 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1M6.5 6.6A17 17 0 002 12s3.6 7 10 7a10 10 0 004.3-.9" />
-      <path d="M9.9 9.9a3 3 0 004.2 4.2" />
-    </>
-  ),
-  layers: (
-    <>
-      <path d="M12 3l9 5-9 5-9-5 9-5z" />
-      <path d="M3 13l9 5 9-5" />
-    </>
-  ),
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
 };
 
-function Icon({ name, size = 16 }) {
+function Icon({ name, size = 18, sw = 1.8 }) {
   return (
     <svg
-      className="sr-ico"
+      className="rz-ico"
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth={sw}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {ICONS[name]}
+      {P[name]}
     </svg>
+  );
+}
+
+/* =====================================================
+   DATA
+   ===================================================== */
+const CHANNELS = [
+  { n: "Online", sub: "Website and app", t: 16, a: 14000, c: "var(--rz-h1)", ico: "globe" },
+  { n: "Offline (Paid)", sub: "Counter payments", t: 0, a: 17000, c: "var(--rz-h2)", ico: "wallet" },
+  { n: "On Ground", sub: "Sold at venue", t: 8, a: 10000, c: "var(--rz-h3)", ico: "pin" },
+  { n: "Guestlist", sub: "Complimentary", t: 5, a: 0, c: "var(--rz-h4)", ico: "star" },
+];
+
+const MINIS = [
+  { v: "3", l: "Bookings", s: "24 guests", c: "var(--rz-h1)", ico: "cal" },
+  { v: "24", l: "Guests", s: "All tables", c: "var(--rz-h2)", ico: "users" },
+  { v: inr(340000), l: "Collected", s: "Table sales", c: "var(--rz-h3)", ico: "coin" },
+  { v: inr(340000), l: "Min. spend", s: "Committed", c: "var(--rz-h4)", ico: "glass" },
+];
+
+const ADDONS = [
+  { n: "Ticket Add-On", v: 10, c: "var(--rz-h1)" },
+  { n: "Table Add-On", v: 20, c: "var(--rz-h2)" },
+  { n: "Preorder", v: 30, c: "var(--rz-h3)" },
+  { n: "Preorder Extra (Online)", v: 40, c: "var(--rz-h4)" },
+];
+
+const CATS = [
+  { n: "GA", s: 6, rev: 0, p: 0, on: 6, off: 10, g: 0 },
+  { n: "VVIP", s: 17, rev: 6000, p: 1000, on: 6, off: 20, g: 5 },
+  { n: "Couple Entry", s: 6, rev: 8000, p: 2000, on: 4, off: 15, g: 0 },
+];
+
+const TREND = [
+  { m: "Jan", s: 18000, o: 12000, f: 3000, g: 2000, l: 1000 },
+  { m: "Feb", s: 24000, o: 16000, f: 4000, g: 3000, l: 1000 },
+  { m: "Mar", s: 21000, o: 13000, f: 4000, g: 3000, l: 1000 },
+  { m: "Apr", s: 32000, o: 22000, f: 4000, g: 4000, l: 2000 },
+  { m: "May", s: 39000, o: 27000, f: 5000, g: 5000, l: 2000 },
+  { m: "Jun", s: 46000, o: 32000, f: 6000, g: 6000, l: 2000 },
+  { m: "Jul", s: 54890, o: 38000, f: 7000, g: 7500, l: 2390 },
+  { m: "Aug", s: 42000, o: 29000, f: 5000, g: 6000, l: 2000 },
+  { m: "Sep", s: 48000, o: 33000, f: 6000, g: 7000, l: 2000 },
+  { m: "Oct", s: 36000, o: 24000, f: 5000, g: 5000, l: 2000 },
+  { m: "Nov", s: 51000, o: 35000, f: 7000, g: 7000, l: 2000 },
+  { m: "Dec", s: 57000, o: 39000, f: 8000, g: 8000, l: 2000 },
+];
+
+const REVS = { "5 days": 14000, "7 days": 21500, "30 days": 86200 };
+
+const FILTERS = [
+  {
+    key: "club", label: "Club (admin)", icon: "store", value: "Thalaasa",
+    options: [
+      { v: "All Partners", d: "Every club", ini: "AP" },
+      { v: "Thalaasa", d: "12 events", ini: "TH" },
+      { v: "Goa Club", d: "8 events", ini: "GC" },
+      { v: "Rizztixx", d: "5 events", ini: "RZ" },
+    ],
+  },
+  {
+    key: "type", label: "Event type", icon: "grid", value: "All Types",
+    options: [
+      { v: "All Types", d: "Everything", ini: "AL" },
+      { v: "Ongoing", d: "Happening now", ini: "ON" },
+      { v: "Upcoming", d: "Not started", ini: "UP" },
+      { v: "Past", d: "Already ended", ini: "PS" },
+    ],
+  },
+  {
+    key: "event", label: "Event", icon: "cal", value: "GOA SUNSPLASH",
+    options: [
+      { v: "GOA SUNSPLASH", d: "Ended · 17 Nov", ini: "GS" },
+      { v: "Starly", d: "Upcoming", ini: "ST" },
+      { v: "After Dark", d: "Ongoing", ini: "AD" },
+    ],
+  },
+  {
+    key: "channel", label: "Sale channel", icon: "route", value: "All Channels",
+    options: [
+      { v: "All Channels", d: "Every source", ini: "AC" },
+      { v: "Online", d: "Website and app", ini: "OL" },
+      { v: "Offline", d: "Paid at counter", ini: "OF" },
+      { v: "On Ground", d: "Sold at venue", ini: "OG" },
+      { v: "Guestlist", d: "Complimentary", ini: "GL" },
+    ],
+  },
+  {
+    key: "emp", label: "Sold by (employee)", icon: "user", value: "All Employees",
+    options: [
+      { v: "All Employees", d: "Everyone", ini: "AE" },
+      { v: "System Admin", d: "Admin", ini: "SA" },
+      { v: "Thalaasa Employee", d: "THEM1594", ini: "TE" },
+      { v: "Box Office", d: "Counter sales", ini: "BO" },
+    ],
+  },
+];
+
+const DEFAULTS = FILTERS.reduce((acc, f) => ({ ...acc, [f.key]: f.value }), {});
+
+/* =====================================================
+   DARK MODE
+   ===================================================== */
+function useSystemDark() {
+  const get = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const [dark, setDark] = useState(get);
+
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const on = () => setDark(mq.matches);
+    mq.addEventListener ? mq.addEventListener("change", on) : mq.addListener(on);
+    return () =>
+      mq.removeEventListener ? mq.removeEventListener("change", on) : mq.removeListener(on);
+  }, []);
+
+  return dark;
+}
+
+/* groups grid children without adding a wrapper element */
+const FilterSlot = ({ children }) => <>{children}</>;
+
+/* =====================================================
+   ANIMATED DROPDOWN
+   ===================================================== */
+function Dropdown({ label, icon, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const down = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
+  }, [open]);
+
+  return (
+    <div
+      ref={ref}
+      className={`rz-dd${open ? " open" : ""}`}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+    >
+      <span className="rz-dd-label">{label}</span>
+
+      <button
+        type="button"
+        className="rz-dd-btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="rz-dd-ico">
+          <Icon name={icon} size={16} />
+        </span>
+        <span className="rz-dd-val">{value}</span>
+        <span className="rz-dd-chev">
+          <Icon name="chev" size={16} sw={2.2} />
+        </span>
+      </button>
+
+      <div className="rz-dd-panel" role="listbox">
+        {options.map((o, i) => {
+          const sel = o.v === value;
+          return (
+            <div
+              key={o.v}
+              className={`rz-dd-opt${sel ? " sel" : ""}`}
+              role="option"
+              aria-selected={sel}
+              style={{ "--i": i }}
+              onClick={() => {
+                onChange(o.v);
+                setOpen(false);
+              }}
+            >
+              <span className="rz-dd-av">{o.ini}</span>
+              <span className="rz-dd-txt">
+                <b>{o.v}</b>
+                <span>{o.d}</span>
+              </span>
+              <span className="rz-dd-tick">
+                <Icon name="check" size={15} sw={2.6} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -449,14 +384,13 @@ const dpSameDay = (a, b) =>
 
 const dpBetween = (d, a, b) => !!a && !!b && d > a && d < b;
 
-/* Fixed 6-week grid (Monday first) so the card height never jumps. */
+/* fixed 6-week grid (Monday first) so the card height never jumps */
 const dpBuildGrid = (year, month) => {
   const first = new Date(year, month, 1);
   const offset = (first.getDay() + 6) % 7;
-  const gridStart = new Date(year, month, 1 - offset);
 
   return Array.from({ length: 42 }, (_, i) => {
-    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    const date = new Date(year, month, 1 - offset + i);
     return { date, outside: date.getMonth() !== month };
   });
 };
@@ -476,8 +410,8 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
-
   const cells = useMemo(() => dpBuildGrid(year, month), [year, month]);
+  const today = dpStartOfDay(new Date());
 
   const goToMonth = (delta) => setViewDate(new Date(year, month + delta, 1));
 
@@ -496,11 +430,8 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
 
     setStart(nextStart);
     setEnd(nextEnd);
-
     if (onChange) onChange({ start: nextStart, end: nextEnd });
   };
-
-  const today = dpStartOfDay(new Date());
 
   const footerText = !start
     ? "Select a start date"
@@ -511,37 +442,37 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
     : `${dpFormatShort(start)} · select end date`;
 
   return (
-    <div className="dp" role="group" aria-label="Date picker">
-      <p className="dp-eyebrow">Select Dates</p>
+    <div className="rz-dp" role="group" aria-label="Date picker">
+      <p className="rz-dp-eyebrow">Select Dates</p>
 
-      <div className="dp-header">
-        <button type="button" className="dp-nav" onClick={() => goToMonth(-1)} aria-label="Previous month">
-          <Icon name="chevronLeft" size={18} />
+      <div className="rz-dp-header">
+        <button type="button" className="rz-dp-nav" onClick={() => goToMonth(-1)} aria-label="Previous month">
+          <Icon name="left" size={18} />
         </button>
 
-        <h2 className="dp-title" aria-live="polite">
+        <h2 className="rz-dp-title" aria-live="polite">
           {DP_MONTH_NAMES[month]} {year}
         </h2>
 
-        <button type="button" className="dp-nav" onClick={() => goToMonth(1)} aria-label="Next month">
-          <Icon name="chevronRight" size={18} />
+        <button type="button" className="rz-dp-nav" onClick={() => goToMonth(1)} aria-label="Next month">
+          <Icon name="right" size={18} />
         </button>
       </div>
 
-      <div className="dp-weekdays" aria-hidden="true">
+      <div className="rz-dp-weekdays" aria-hidden="true">
         {DP_WEEKDAYS.map((d, i) => (
           <span key={i}>{d}</span>
         ))}
       </div>
 
-      <div className="dp-grid" role="grid">
+      <div className="rz-dp-grid" role="grid">
         {cells.map(({ date, outside }) => {
           const isStart = dpSameDay(date, start);
           const isEnd = dpSameDay(date, end);
           const inRange = dpBetween(date, start, end);
 
           const classes = [
-            "dp-day",
+            "rz-dp-day",
             outside && "is-outside",
             dpSameDay(date, today) && "is-today",
             inRange && "in-range",
@@ -563,1457 +494,1060 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
               aria-selected={isStart || isEnd || inRange}
               aria-label={dpFormatLong(date)}
             >
-              <span className="dp-day-num">{date.getDate()}</span>
+              <span className="rz-dp-num">{date.getDate()}</span>
             </button>
           );
         })}
       </div>
 
-      <p className="dp-footer">{footerText}</p>
+      <p className="rz-dp-footer">{footerText}</p>
     </div>
   );
 }
 
 /* =====================================================
-   DATE RANGE FIELD (button + animated calendar popover)
+   DATE RANGE FIELD (pill button + animated calendar)
    ===================================================== */
 function DateRangeField({ label, from, to, onChange }) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState(0);
-  const rootRef = useRef(null);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const down = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
+  }, [open]);
 
   const toggle = () => {
-    if (!open) setSession((s) => s + 1); // fresh picker each time it opens
+    if (!open) setSession((s) => s + 1); // fresh calendar each time it opens
     setOpen((o) => !o);
   };
 
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const onDown = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
-    };
-
-    const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   return (
-    <div className={`sr-field${open ? " is-open" : ""}`} ref={rootRef}>
-      <span className="sr-field-label">{label}</span>
+    <div
+      ref={ref}
+      className={`rz-dd${open ? " open" : ""}`}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+    >
+      <span className="rz-dd-label">{label}</span>
 
-      <div className="sr-dd">
-        <button
-          type="button"
-          className={`sr-dd-btn${open ? " open" : ""}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-label={`${label}: ${fmtDate(from)} to ${fmtDate(to)}`}
-          onClick={toggle}
-        >
-          <span className="sr-dd-icon">
-            <Icon name="calendar" size={15} />
-          </span>
+      <button
+        type="button"
+        className="rz-dd-btn"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`${label}: ${fmtDate(from)} to ${fmtDate(to)}`}
+        onClick={toggle}
+      >
+        <span className="rz-dd-ico">
+          <Icon name="cal" size={16} />
+        </span>
+        <span className="rz-dd-val">
+          {fmtDate(from)} → {fmtDate(to)}
+        </span>
+        <span className="rz-dd-chev">
+          <Icon name="chev" size={16} sw={2.2} />
+        </span>
+      </button>
 
-          <span className="sr-dd-value">
-            {fmtDate(from)} → {fmtDate(to)}
-          </span>
-
-          <span className="sr-dd-chevron">
-            <Icon name="chevronDown" size={16} />
-          </span>
-        </button>
-
-        <div className={`sr-range-pop${open ? " is-open" : ""}`} aria-hidden={!open}>
-          <DatePicker
-            key={session}
-            initialStart={parseISO(from)}
-            initialEnd={parseISO(to)}
-            onChange={({ start, end }) => {
-              if (start && end) {
-                onChange(toISO(start), toISO(end));
-                setOpen(false);
-              }
-            }}
-          />
-        </div>
+      <div className="rz-range-pop" aria-hidden={!open}>
+        <DatePicker
+          key={session}
+          initialStart={parseISO(from)}
+          initialEnd={parseISO(to)}
+          onChange={({ start, end }) => {
+            if (start && end) {
+              onChange(toISO(start), toISO(end));
+              setOpen(false);
+            }
+          }}
+        />
       </div>
     </div>
   );
 }
 
 /* =====================================================
-   ANIMATED METAL DROPDOWN (used by the filters)
+   YEARLY TREND CHART
    ===================================================== */
-function Dropdown({ label, icon, value, onChange, options, searchable = false }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const rootRef = useRef(null);
-  const searchRef = useRef(null);
-  const clearTimer = useRef(0);
-  const menuId = useId();
+function TrendChart({ span, act, setAct }) {
+  const ref = useRef(null);
+  const tipRef = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [tipH, setTipH] = useState(150);
 
   useEffect(() => {
-    if (!open) return undefined;
-
-    const onDown = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
-    };
-
-    const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (open) {
-      clearTimeout(clearTimer.current);
-      if (!searchable) return undefined;
-      const raf = requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
-      return () => cancelAnimationFrame(raf);
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
     }
-
-    // wait for the close animation before resetting the search text
-    clearTimer.current = setTimeout(() => setQuery(""), 600);
-    return undefined;
-  }, [open, searchable]);
-
-  useEffect(() => () => clearTimeout(clearTimer.current), []);
-
-  const visible = options.filter((o) =>
-    o.value.toLowerCase().includes(query.trim().toLowerCase())
-  );
-
-  const choose = (v) => {
-    onChange(v);
-    setOpen(false);
-  };
-
-  return (
-    <div className={`sr-field${open ? " is-open" : ""}`} ref={rootRef}>
-      <span className="sr-field-label">{label}</span>
-
-      <div className="sr-dd">
-        <button
-          type="button"
-          className={`sr-dd-btn${open ? " open" : ""}`}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={menuId}
-          aria-label={`${label}: ${value}`}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span className="sr-dd-icon">
-            <Icon name={icon} size={15} />
-          </span>
-
-          <span className="sr-dd-value">{value}</span>
-
-          <span className="sr-dd-chevron">
-            <Icon name="chevronDown" size={16} />
-          </span>
-        </button>
-
-        <div
-          id={menuId}
-          className={`sr-dd-menu${open ? " is-open" : ""}`}
-          role="listbox"
-          aria-hidden={!open}
-        >
-          {searchable && (
-            <div className="sr-dd-search">
-              <Icon name="search" size={14} />
-              <input
-                ref={searchRef}
-                type="text"
-                placeholder="Search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-          )}
-
-          {visible.length === 0 && <div className="sr-dd-empty">No results</div>}
-
-          {visible.map((o, i) => {
-            const selected = o.value === value;
-
-            return (
-              <div
-                key={o.value}
-                role="option"
-                aria-selected={selected}
-                className={`sr-dd-option${selected ? " selected" : ""}`}
-                style={{ "--i": Math.min(i, 8) }}
-                onClick={() => choose(o.value)}
-              >
-                {o.initials ? (
-                  <span className="sr-dd-avatar" style={{ background: metalCss(o.tone) }}>
-                    {o.initials}
-                  </span>
-                ) : (
-                  <span className="sr-dd-dot" style={{ background: o.dot }} />
-                )}
-
-                <span className="sr-dd-text">
-                  <b>{o.value}</b>
-                  {o.desc && <span>{o.desc}</span>}
-                </span>
-
-                <span className="sr-dd-check">
-                  <Icon name="check" size={15} />
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* =====================================================
-   ANIMATION COMPONENTS
-   ===================================================== */
-function CountUp({ to, prefix = "", decimals = 0, duration = 1900, delay = 400 }) {
-  const [val, setVal] = useState(prefersReduced() ? to : 0);
-
-  useEffect(() => {
-    if (prefersReduced()) {
-      setVal(to);
-      return undefined;
-    }
-
-    let raf;
-    const t0 = performance.now() + delay;
-
-    const tick = (now) => {
-      const p = Math.max(0, Math.min((now - t0) / duration, 1));
-      const eased = 1 - Math.pow(1 - p, 4);
-
-      setVal(to * eased);
-
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-
-    return () => cancelAnimationFrame(raf);
-  }, [to, duration, delay]);
-
-  return (
-    <>
-      {prefix}
-      {val.toLocaleString("en-IN", {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      })}
-    </>
-  );
-}
-
-function Box({ className = "", delay = 0, children }) {
-  return (
-    <div className={className} style={{ "--d": `${delay}s` }}>
-      {children}
-    </div>
-  );
-}
-
-/* =====================================================
-   DONUT CHART
-   ===================================================== */
-function DonutChart({ channels, total }) {
-  const [ready, setReady] = useState(prefersReduced());
-
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 500);
-    return () => clearTimeout(t);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, []);
 
-  const C = 2 * Math.PI * 48;
-  let acc = 0;
-
-  const segments = channels.map((ch) => {
-    const len = total ? (ch.tickets / total) * C : 0;
-    const seg = { ...ch, len, offset: -acc };
-    acc += len;
-    return seg;
+  useLayoutEffect(() => {
+    if (tipRef.current) {
+      const h = tipRef.current.offsetHeight;
+      if (h && h !== tipH) setTipH(h);
+    }
   });
 
-  return (
-    <div className="sr-donut-wrap">
-      <div className="sr-donut-box">
-        <svg className="sr-donut" viewBox="0 0 120 120">
-          <defs>
-            <MetalDefs prefix="dn" />
-          </defs>
+  const W = size.w;
+  const H = size.h;
 
-          <circle className="sr-donut-bg" cx="60" cy="60" r="48" />
+  if (!W) return <div className="rz-chart" ref={ref} />;
 
-          {segments.map(
-            (s) =>
-              s.len > 0 && (
-                <circle
-                  key={s.name}
-                  className="sr-donut-seg"
-                  cx="60"
-                  cy="60"
-                  r="48"
-                  style={{
-                    stroke: `url(#dn-${CHANNEL_METAL[s.color]})`,
-                    strokeDasharray: ready ? `${Math.max(s.len - 6, 0.1)} ${C}` : `0 ${C}`,
-                    strokeDashoffset: s.offset,
-                  }}
-                />
-              )
-          )}
-        </svg>
+  const rows = TREND.slice(TREND.length - span);
+  const a = Math.min(act, rows.length - 1);
 
-        <div className="sr-donut-center">
-          <strong>
-            <CountUp to={total} />
-          </strong>
-          <span>tickets</span>
-        </div>
-      </div>
+  const L = 50, R = 14, T = 14, B = 32;
+  const cw = W - L - R;
+  const ch = H - T - B;
+  const MX = 60000;
 
-      <div className="sr-legend">
-        {channels.map((ch) => (
-          <div key={ch.name}>
-            <i style={{ background: metalCss(CHANNEL_METAL[ch.color]) }} />
-            {ch.name}
-            <b>{ch.tickets}</b>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+  const x = (i) => L + (rows.length === 1 ? 0 : i / (rows.length - 1)) * cw;
+  const y = (v) => T + ch - (v / MX) * ch;
 
-function AddonsDonutChart({ data = [] }) {
-  const keys = ["sapphire", "amethyst", "emerald", "gold"];
-  const addons = Array.isArray(data) ? data : [];
-  const total = addons.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const radius = 48;
-  const circumference = 2 * Math.PI * radius;
-  const segments = addons.reduce((result, item, index) => {
-    const amount = Number(item.amount) || 0;
-    const percentage = total > 0 ? (amount / total) * 100 : 0;
-    const previous = result[result.length - 1];
+  const pts = rows.map((r, i) => ({ x: x(i), y: y(r.s), r }));
 
-    return [
-      ...result,
-      {
-        ...item,
-        amount,
-        percentage,
-        metal: keys[index % keys.length],
-        dash: (percentage / 100) * circumference,
-        offset: previous ? previous.offset + previous.dash : 0,
-      },
-    ];
-  }, []);
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const cx = (pts[i].x + pts[i + 1].x) / 2;
+    d += ` C${cx} ${pts[i].y},${cx} ${pts[i + 1].y},${pts[i + 1].x} ${pts[i + 1].y}`;
+  }
+  const area = `${d} L${pts[pts.length - 1].x} ${T + ch} L${pts[0].x} ${T + ch} Z`;
 
-  return (
-    <div className="sr-addon-donut-layout">
-      <div className="sr-donut-box">
-        <svg className="sr-donut" viewBox="0 0 120 120" role="img" aria-label="Add-on revenue breakdown">
-          <defs>
-            <MetalDefs prefix="ad" />
-          </defs>
+  const ap = pts[a];
+  const r = ap.r;
+  const idx = TREND.indexOf(r);
+  const prev = TREND[idx - 1] || r;
+  const pct = ((r.s - prev.s) / prev.s) * 100 || 0;
 
-          <circle className="sr-donut-bg" cx="60" cy="60" r={radius} />
+  const tw = 200;
+  const tipLeft = Math.min(Math.max(ap.x - tw / 2, L), W - R - tw);
+  const tipTop = ap.y - tipH - 18 > 0 ? ap.y - tipH - 18 : ap.y + 18;
 
-          {segments.map(
-            (item) =>
-              item.dash > 0 && (
-                <circle
-                  key={item.name}
-                  className="sr-donut-seg"
-                  cx="60"
-                  cy="60"
-                  r={radius}
-                  style={{
-                    stroke: `url(#ad-${item.metal})`,
-                    strokeDasharray: `${item.dash} ${circumference - item.dash}`,
-                    strokeDashoffset: -item.offset,
-                    strokeLinecap: "butt",
-                  }}
-                />
-              )
-          )}
-        </svg>
-
-        <div className="sr-donut-center">
-          <strong>
-            <CountUp to={total} prefix="₹" />
-          </strong>
-          <span>Total Revenue</span>
-        </div>
-      </div>
-
-      <div className="sr-addon-donut-legend">
-        {segments.map((item) => (
-          <div className="sr-addon-legend-item" key={item.name}>
-            <span className="sr-addon-legend-dot" style={{ background: metalCss(item.metal) }} />
-            <span className="sr-addon-legend-name">{item.name}</span>
-            <span className="sr-addon-legend-value">
-              <strong>{formatCurrency(item.amount)}</strong>
-              <span>{item.percentage.toFixed(1)}%</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* =====================================================
-   REVENUE BY CHANNEL BAR CHART (metal cylinders)
-   ===================================================== */
-function BarChart({ data }) {
-  const [ready, setReady] = useState(prefersReduced());
-
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 250);
-    return () => clearTimeout(t);
-  }, []);
-
-  const max = Math.max(...data.map((d) => Number(d.value) || 0), 1);
-
-  const barMetal = {
-    Online: "ocean",
-    "Offline (Paid)": "mint",
-    "On Ground": "coral",
-    Guestlist: "orchid",
+  const onMove = (e) => {
+    const rect = ref.current.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    let best = 0;
+    let bd = 1e9;
+    pts.forEach((p, i) => {
+      const dd = Math.abs(p.x - px);
+      if (dd < bd) {
+        bd = dd;
+        best = i;
+      }
+    });
+    if (best !== a) setAct(best);
   };
 
   return (
-    <div className="sr-revenue-chart">
-      <div className="sr-revenue-chart-legend">
-        <span>
-          <i />
-          Total Revenue
-        </span>
-      </div>
-
-      <div className="sr-revenue-bars">
-        {data.map((d) => {
-          const value = Number(d.value) || 0;
-          const barHeight = value > 0 ? (value / max) * 100 : 0;
-
-          return (
-            <div
-              className="sr-revenue-bar-item"
-              key={d.name}
-              title={`${d.name}: ${formatCurrency(value)}`}
-            >
-              <strong className="sr-revenue-value">{formatCurrency(value)}</strong>
-
-              <div className="sr-revenue-track">
-                <div
-                  className="sr-revenue-fill"
-                  style={{
-                    height: ready ? `${barHeight}%` : "0%",
-                    background: metalBarCss(barMetal[d.name] || "ocean"),
-                  }}
-                />
-              </div>
-
-              <span className="sr-revenue-label">{d.name}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* =====================================================
-   YEARLY SALES TRENDS LINE CHART
-   ===================================================== */
-function YearlySalesTrendChart() {
-  const [activeIndex, setActiveIndex] = useState(6);
-
-  const width = 1000;
-  const height = 360;
-
-  const left = 78;
-  const right = 35;
-  const top = 40;
-  const bottom = 58;
-
-  const chartWidth = width - left - right;
-  const chartHeight = height - top - bottom;
-
-  const maxSales = 60000;
-  const GOLD = METAL.gold;
-
-  const x = (index) => left + (index / (yearlySalesData.length - 1)) * chartWidth;
-  const y = (value) => top + chartHeight - (value / maxSales) * chartHeight;
-
-  const points = yearlySalesData.map((item, index) => ({
-    x: x(index),
-    y: y(item.sales),
-    ...item,
-  }));
-
-  const createSmoothPath = (data) => {
-    if (!data.length) return "";
-
-    let path = `M ${data[0].x} ${data[0].y}`;
-
-    for (let i = 0; i < data.length - 1; i++) {
-      const current = data[i];
-      const next = data[i + 1];
-      const controlX = (current.x + next.x) / 2;
-
-      path += ` C ${controlX} ${current.y}, ${controlX} ${next.y}, ${next.x} ${next.y}`;
-    }
-
-    return path;
-  };
-
-  const linePath = createSmoothPath(points);
-
-  const areaPath = `${linePath} L ${points[points.length - 1].x} ${top + chartHeight} L ${
-    points[0].x
-  } ${top + chartHeight} Z`;
-
-  const activePoint = points[activeIndex];
-
-  const fmt = (value) => `₹${Number(value).toLocaleString("en-IN")}`;
-
-  const tipW = 220;
-  const tipH = 150;
-
-  const tipX = Math.min(Math.max(activePoint.x - tipW / 2, left), width - right - tipW);
-  const tipY =
-    activePoint.y - tipH - 30 > top ? activePoint.y - tipH - 30 : activePoint.y + 30;
-
-  const breakdown = [
-    { label: "Online", value: activePoint.online, color: METAL.ocean[1] },
-    { label: "Offline", value: activePoint.offline, color: METAL.mint[1] },
-    { label: "On Ground", value: activePoint.onGround, color: METAL.coral[1] },
-    { label: "Guestlist", value: activePoint.guestlist, color: METAL.orchid[1] },
-  ];
-
-  return (
-    <div className="sr-trend">
-      <div className="sr-trend-head">
-        <div>
-          <h3>Yearly Sales Trends (2023)</h3>
-          <p>Total Sales vs Time</p>
-        </div>
-
-        <div className="sr-trend-chip">
-          <i /> Total Sales
-        </div>
-      </div>
-
-      <svg
-        className="sr-trend-svg"
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Yearly sales trends line chart for 2023"
-      >
+    <div className="rz-chart" ref={ref}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Yearly sales trend">
         <defs>
-          <linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={GOLD[1]} stopOpacity="0.4" />
-            <stop offset="65%" stopColor={GOLD[2]} stopOpacity="0.12" />
-            <stop offset="100%" stopColor={GOLD[2]} stopOpacity="0" />
+          <linearGradient id="rz-ar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style={{ stopColor: "var(--rz-h1)" }} stopOpacity=".42" />
+            <stop offset="1" style={{ stopColor: "var(--rz-h1)" }} stopOpacity="0" />
           </linearGradient>
-
-          <linearGradient id="trendLine" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={GOLD[2]} />
-            <stop offset="35%" stopColor={GOLD[1]} />
-            <stop offset="70%" stopColor={GOLD[0]} />
-            <stop offset="100%" stopColor={GOLD[1]} />
-          </linearGradient>
-
-          <filter id="trendGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
+          <filter id="rz-gl" x="-20%" y="-50%" width="140%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="b" />
             <feMerge>
-              <feMergeNode in="blur" />
+              <feMergeNode in="b" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
         </defs>
 
-        <text x="18" y="24" style={{ fill: "var(--chart-axis)" }} fontSize="12" fontWeight="600">
-          Sales
-        </text>
-
-        {[0, 10000, 20000, 30000, 40000, 50000, 60000].map((value) => {
-          const position = y(value);
-
-          return (
-            <g key={value}>
-              <line
-                x1={left}
-                y1={position}
-                x2={width - right}
-                y2={position}
-                style={{ stroke: "var(--chart-grid)" }}
-                strokeWidth="1"
-                strokeDasharray="3 6"
-              />
-
-              <text
-                x={left - 14}
-                y={position + 4}
-                style={{ fill: "var(--chart-axis)" }}
-                fontSize="12"
-                textAnchor="end"
-              >
-                {value === 0 ? "₹0" : `₹${value / 1000}k`}
-              </text>
-            </g>
-          );
-        })}
-
-        {points.map((point) => (
-          <line
-            key={`grid-${point.month}`}
-            x1={point.x}
-            y1={top}
-            x2={point.x}
-            y2={top + chartHeight}
-            style={{ stroke: "var(--chart-grid)" }}
-            strokeWidth="1"
-            strokeDasharray="3 7"
-            opacity="0.45"
-          />
-        ))}
-
-        <path d={areaPath} fill="url(#trendArea)" />
-
-        <path
-          d={linePath}
-          fill="none"
-          stroke="url(#trendLine)"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          filter="url(#trendGlow)"
-        />
-
-        <line
-          x1={activePoint.x}
-          y1={activePoint.y}
-          x2={activePoint.x}
-          y2={top + chartHeight}
-          stroke={GOLD[1]}
-          strokeWidth="1.2"
-          strokeDasharray="4 5"
-          opacity="0.8"
-        />
-
-        {points.map((point, index) => (
-          <g
-            key={point.month}
-            onMouseEnter={() => setActiveIndex(index)}
-            onFocus={() => setActiveIndex(index)}
-            onClick={() => setActiveIndex(index)}
-            tabIndex={0}
-            role="button"
-            aria-label={`${point.month}: ${fmt(point.sales)}`}
-            style={{ cursor: "pointer", outline: "none" }}
-          >
-            <circle cx={point.x} cy={point.y} r="16" fill="transparent" />
-
-            {index === activeIndex ? (
-              <>
-                <circle cx={point.x} cy={point.y} r="14" fill={GOLD[1]} opacity="0.18" />
-                <circle cx={point.x} cy={point.y} r="7" style={{ fill: "var(--chart-dot)" }} />
-                <circle cx={point.x} cy={point.y} r="3.5" fill={GOLD[1]} />
-              </>
-            ) : (
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r="4.5"
-                style={{ fill: "var(--chart-dot-bg)" }}
-                stroke={GOLD[1]}
-                strokeWidth="2"
-              />
-            )}
+        {[0, 10000, 20000, 30000, 40000, 50000, 60000].map((v) => (
+          <g key={v}>
+            <line
+              x1={L}
+              x2={W - R}
+              y1={y(v)}
+              y2={y(v)}
+              style={{ stroke: "var(--rz-line)" }}
+              strokeDasharray="3 6"
+            />
+            <text
+              x={L - 10}
+              y={y(v) + 4}
+              textAnchor="end"
+              fontSize="11"
+              style={{ fill: "var(--rz-muted)" }}
+            >
+              {v ? `₹${v / 1000}k` : "₹0"}
+            </text>
           </g>
         ))}
 
-        {points.map((point, index) => (
+        <path d={area} fill="url(#rz-ar)" />
+        <path
+          d={d}
+          fill="none"
+          style={{ stroke: "var(--rz-h1)" }}
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          filter="url(#rz-gl)"
+        />
+
+        <line
+          x1={ap.x}
+          x2={ap.x}
+          y1={ap.y}
+          y2={T + ch}
+          style={{ stroke: "var(--rz-muted)" }}
+          strokeDasharray="4 5"
+        />
+        <circle cx={ap.x} cy={ap.y} r="12" style={{ fill: "var(--rz-pa1)" }} opacity=".28" />
+        <circle
+          cx={ap.x}
+          cy={ap.y}
+          r="6.5"
+          style={{ fill: "var(--rz-pa1)" }}
+          stroke="#fff"
+          strokeWidth="1.5"
+        />
+
+        {pts.map((p, i) => (
           <text
-            key={`month-${point.month}`}
-            x={point.x}
-            y={top + chartHeight + 30}
-            style={{ fill: index === activeIndex ? "var(--text)" : "var(--chart-axis)" }}
-            fontSize="12"
-            fontWeight={index === activeIndex ? "700" : "500"}
+            key={p.r.m}
+            x={p.x}
+            y={H - 8}
             textAnchor="middle"
+            fontSize="11"
+            fontWeight={i === a ? 600 : 400}
+            style={{ fill: i === a ? "var(--rz-fg)" : "var(--rz-muted)" }}
           >
-            {point.month}
+            {p.r.m}
           </text>
         ))}
 
-        {/* FLOATING TOOLTIP */}
-        <g transform={`translate(${tipX}, ${tipY})`} style={{ pointerEvents: "none" }}>
-          <rect
-            width={tipW}
-            height={tipH}
-            rx="12"
-            style={{ fill: "var(--tip-bg)", stroke: "var(--tip-line)" }}
-            strokeWidth="1"
-          />
-
-          <text
-            x="15"
-            y="24"
-            fill={GOLD[0]}
-            fontSize="11"
-            fontWeight="700"
-            letterSpacing="1"
-          >
-            {activePoint.month.toUpperCase()} 2023
-          </text>
-
-          <text x="15" y="49" style={{ fill: "var(--tip-text)" }} fontSize="13" fontWeight="600">
-            Total Sales: {fmt(activePoint.sales)}
-          </text>
-
-          <line x1="15" y1="62" x2={tipW - 15} y2="62" style={{ stroke: "var(--tip-line)" }} />
-
-          {breakdown.map((item, index) => (
-            <g key={item.label} transform={`translate(0, ${81 + index * 17})`}>
-              <circle cx="19" cy="0" r="3.5" fill={item.color} />
-
-              <text x="29" y="4" style={{ fill: "var(--tip-muted)" }} fontSize="10.5">
-                {item.label}
-              </text>
-
-              <text
-                x={tipW - 15}
-                y="4"
-                style={{ fill: "var(--tip-text)" }}
-                fontSize="10.5"
-                fontWeight="600"
-                textAnchor="end"
-              >
-                {fmt(item.value)}
-              </text>
-            </g>
-          ))}
-        </g>
+        <rect
+          x={L}
+          y="0"
+          width={cw}
+          height={H}
+          fill="transparent"
+          onPointerMove={onMove}
+        />
       </svg>
 
-      <div className="sr-trend-foot">
-        <span>Hover over any month to view sales details</span>
-        <b>
-          Selected: {activePoint.month} · {fmt(activePoint.sales)}
-        </b>
+      <div className="rz-tip" ref={tipRef} style={{ left: tipLeft, top: tipTop }}>
+        <div className="rz-t1">
+          <span>{r.m} 2026</span>
+        </div>
+        <div className="rz-t2">
+          <span>{inr(r.s)}</span>
+          <span className="rz-badge">+{pct.toFixed(1)}%</span>
+        </div>
+        <ul>
+          {[
+            ["Online", r.o, "var(--rz-h1)"],
+            ["Offline", r.f, "var(--rz-h2)"],
+            ["On Ground", r.g, "var(--rz-h3)"],
+            ["Guestlist", r.l, "var(--rz-h4)"],
+          ].map((q) => (
+            <li key={q[0]}>
+              <span>
+                <i style={{ "--c": q[2] }} />
+                {q[0]}
+              </span>
+              <b>{inr(q[1])}</b>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
 }
 
 /* =====================================================
-   LAYOUT COMPONENTS
-   ===================================================== */
-function Section({ title, subtitle, children }) {
-  return (
-    <section className="sr-section">
-      <div className="sr-section-heading">
-        <h3>{title}</h3>
-        {subtitle && <p>{subtitle}</p>}
-      </div>
-
-      <div className="sr-section-content">{children}</div>
-    </section>
-  );
-}
-
-/* =====================================================
-   CHANNEL OVERVIEW
-   A prominent section header with a clear Show / Hide
-   toggle button beside it. Visible by default; the panel
-   folds and unfolds with an animation.
-   ===================================================== */
-function ChannelOverview({ title = "Channel Overview", defaultOpen = true, children }) {
-  const [open, setOpen] = useState(defaultOpen);
-  const panelId = useId();
-
-  return (
-    <section className={`sr-channel${open ? " is-open" : ""}`}>
-      <div className="sr-channel-head">
-        <div className="sr-channel-title">
-          <span className="sr-channel-icon">
-            <Icon name="layers" size={24} />
-          </span>
-
-          <div>
-            <h3>{title}</h3>
-            <p>Tickets and revenue split across every sales channel.</p>
-          </div>
-        </div>
-
-        <div className="sr-channel-controls">
-          <span className="sr-channel-state">{open ? "Channel data visible" : "Channel data hidden"}</span>
-
-          <button
-            type="button"
-            className={`sr-channel-toggle${open ? "" : " is-hidden"}`}
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <span className="sr-ico-swap">
-              <Icon name={open ? "eyeOff" : "eye"} size={18} />
-            </span>
-
-            {open ? "Hide channel data" : "Show channel data"}
-          </button>
-        </div>
-      </div>
-
-      <div id={panelId} className="sr-channel-panel" aria-hidden={!open}>
-        <div className="sr-channel-inner">
-          <div className="sr-channel-body">{children}</div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function StatCard({ icon, title, value, subtitle, hero = false, className = "", delay = 0 }) {
-  return (
-    <Box
-      className={`sr-stat-card${hero ? " sr-hero" : ""}${className ? ` ${className}` : ""}`}
-      delay={delay}
-    >
-      <span>
-        {icon && <b className="sr-icon">{icon}</b>}
-        {title}
-      </span>
-
-      <h2>{value}</h2>
-
-      {subtitle && <p>{subtitle}</p>}
-    </Box>
-  );
-}
-
-/* =====================================================
-   TICKETS SOLD CARD
-   ===================================================== */
-function TicketSoldCard({ sold, capacity, delay = 0 }) {
-  const safeSold = Math.max(0, Number(sold) || 0);
-  const safeCapacity = Math.max(0, Number(capacity) || 0);
-
-  const percentage = safeCapacity > 0 ? Math.min(100, (safeSold / safeCapacity) * 100) : 0;
-
-  return (
-    <Box
-      className="sr-stat-card sr-ticket-vessel sr-gradient-card sr-gradient-violet"
-      delay={delay}
-    >
-      <span className="sr-ticket-header">
-        <b className="sr-icon">🎟️</b>
-        TICKETS SOLD
-      </span>
-
-      <div className="sr-ticket-main">
-        <div className="sr-ticket-quantity">
-          <strong>{safeSold.toLocaleString("en-IN")}</strong>
-          <span>
-            of <b>{safeCapacity.toLocaleString("en-IN")}</b>
-          </span>
-        </div>
-
-        <div
-          className="sr-ticket-progress"
-          style={{ "--ticket-fill": `${percentage}%` }}
-          role="img"
-          aria-label={`${percentage.toFixed(1)}% of ticket capacity filled`}
-        >
-          <span>{Math.round(percentage)}%</span>
-        </div>
-      </div>
-
-      <p className="sr-ticket-caption">{percentage.toFixed(1)}% filled</p>
-    </Box>
-  );
-}
-
-/* =====================================================
    MAIN PAGE
-   Card colour map (every card has its own colour):
-   Tickets Sold ........ violet      Total Revenue ....... blue
-   Table Revenue ....... orange      Commission .......... teal
-   Total Bookings ...... rose        Guests .............. cyan
-   Revenue Collected ... lime        Min. Spend Total .... fuchsia
-   Guestlist ........... sunset
-   Tickets By Channel .. aqua tint   Revenue By Channel .. coral tint
-   Add-Ons Revenue ..... violet tint
    ===================================================== */
-export default function SalesReportForm({ club = "Thalaasa", theme = "auto" }) {
+export default function SalesReportForm({ theme = "auto", onLoadReport }) {
+  const systemDark = useSystemDark();
+  const [themeOverride, setThemeOverride] = useState(theme === "auto" ? null : theme);
+  const dark = themeOverride ? themeOverride === "dark" : systemDark;
+
+  /* -----------------------------------------------------
+     THEME SYNC
+     Publishes this page's theme to the whole app so the
+     sidebar (which lives outside .rz-page) always matches.
+     It sets data-theme="dark|light" on <html> and on any
+     wrapper that already has a data-theme attribute
+     (e.g. .admin-shell), and remembers it in localStorage.
+     ----------------------------------------------------- */
+  useEffect(() => {
+    const mode = dark ? "dark" : "light";
+
+    document.documentElement.setAttribute("data-theme", mode);
+    document
+      .querySelectorAll("[data-theme]")
+      .forEach((node) => node.setAttribute("data-theme", mode));
+
+    try {
+      localStorage.setItem("theme", mode);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [dark]);
+
+  /* -----------------------------------------------------
+     FIT NEXT TO THE SIDEBAR
+     Your layout wraps the page in containers that add side
+     padding + a background colour, which shows up as a
+     blue strip between the sidebar and this page (and on
+     the right edge). This marks those wrapper elements so
+     the CSS can remove that padding, and removes any gap
+     on the shell that holds sidebar + page.
+     ----------------------------------------------------- */
   const rootRef = useRef(null);
-  const dark = useDarkMode(theme, rootRef);
 
-  const [selectedClub, setSelectedClub] = useState(club);
-  const [eventType, setEventType] = useState(DEFAULTS.eventType);
-  const [event, setEvent] = useState(DEFAULTS.event);
-  const [channel, setChannel] = useState(DEFAULTS.channel);
-  const [employee, setEmployee] = useState(DEFAULTS.employee);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
 
-  const [fromDate, setFromDate] = useState(DEFAULTS.fromDate);
-  const [toDate, setToDate] = useState(DEFAULTS.toDate);
+    const aside = document.querySelector(".mini-sidebar");
+    const hosts = [];
+    let shell = null;
+
+    if (aside) {
+      let node = root.parentElement;
+      while (node && node !== document.body && !node.contains(aside)) {
+        node.classList.add("rz-host");
+        hosts.push(node);
+        node = node.parentElement;
+      }
+      if (node && node !== document.body) {
+        node.classList.add("rz-shell");
+        shell = node;
+      }
+    } else if (root.parentElement) {
+      root.parentElement.classList.add("rz-host");
+      hosts.push(root.parentElement);
+    }
+
+    return () => {
+      hosts.forEach((h) => h.classList.remove("rz-host"));
+      if (shell) shell.classList.remove("rz-shell");
+    };
+  }, []);
+
+  const [tab, setTab] = useState("overview");
+  const [q, setQ] = useState("");
+  const [filters, setFilters] = useState(DEFAULTS);
+  const [fromDate, setFromDate] = useState(DATE_DEFAULTS.from);
+  const [toDate, setToDate] = useState(DATE_DEFAULTS.to);
+
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [range, setRange] = useState("5 days");
+  const rangeRef = useRef(null);
+
+  const [span, setSpan] = useState(12);
+  const [act, setAct] = useState(6);
 
   const [loaded, setLoaded] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [ringReady, setRingReady] = useState(false);
+  const [donutReady, setDonutReady] = useState(false);
 
-  const ev = salesData.events[0];
+  /* bar, ring and donut animations start once the report is loaded */
+  useEffect(() => {
+    if (!loaded) return undefined;
+    const t1 = setTimeout(() => setReady(true), 200);
+    const t2 = setTimeout(() => setRingReady(true), 250);
+    const t3 = setTimeout(() => setDonutReady(true), 350);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [loaded]);
 
-  const totalTickets = salesData.channels.reduce((sum, c) => sum + c.tickets, 0);
-
-  const guestlist = salesData.channels.find((c) => c.name === "Guestlist");
-
-  const topCategory = [...salesData.categories].sort((a, b) => b.sold - a.sold)[0];
-
-  const appliedCount = [
-    selectedClub !== club,
-    eventType !== DEFAULTS.eventType,
-    event !== DEFAULTS.event,
-    channel !== DEFAULTS.channel,
-    employee !== DEFAULTS.employee,
-    fromDate !== DEFAULTS.fromDate || toDate !== DEFAULTS.toDate,
-  ].filter(Boolean).length;
-
-  const applyPreset = (key) => {
-    const [from, to] = getPreset(key);
-    setFromDate(from);
-    setToDate(to);
+  const loadReport = () => {
+    setLoaded(true);
+    if (onLoadReport) onLoadReport({ ...filters, fromDate, toDate });
   };
+
+  useEffect(() => {
+    if (!rangeOpen) return undefined;
+    const close = (e) => {
+      if (rangeRef.current && !rangeRef.current.contains(e.target)) setRangeOpen(false);
+    };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [rangeOpen]);
+
+  const show = (groups) => (groups.includes(tab) ? "" : " rz-hide");
+  const match = (text) => !q.trim() || text.toLowerCase().includes(q.trim().toLowerCase());
+
+  const appliedCount =
+    Object.keys(DEFAULTS).filter((k) => filters[k] !== DEFAULTS[k]).length +
+    (fromDate !== DATE_DEFAULTS.from || toDate !== DATE_DEFAULTS.to ? 1 : 0);
+
+  const setFilter = (key, v) => setFilters((f) => ({ ...f, [key]: v }));
 
   const applyRange = (from, to) => {
     setFromDate(from);
     setToDate(to);
   };
 
-  const resetFilters = () => {
-    setSelectedClub(club);
-    setEventType(DEFAULTS.eventType);
-    setEvent(DEFAULTS.event);
-    setChannel(DEFAULTS.channel);
-    setEmployee(DEFAULTS.employee);
-    setFromDate(DEFAULTS.fromDate);
-    setToDate(DEFAULTS.toDate);
+  const applyPreset = (key) => {
+    const [from, to] = getPreset(key);
+    applyRange(from, to);
   };
 
-  const tickerItems = [
-    { icon: "🔥", text: `${ev.name} · ${salesData.ticketsSold} tickets sold` },
-    { icon: "💰", text: `${formatCurrency(salesData.totalRevenue)} online revenue` },
-    {
-      icon: "🍾",
-      text: `${salesData.bookings} table bookings · ${formatCurrency(salesData.tableRevenue)}`,
-    },
-    { icon: "🎉", text: `${guestlist ? guestlist.tickets : 0} guestlist entries` },
-    { icon: "⚡", text: `${topCategory.name} is the top-selling category` },
-  ];
+  const resetFilters = () => {
+    setFilters(DEFAULTS);
+    applyRange(DATE_DEFAULTS.from, DATE_DEFAULTS.to);
+  };
 
-  const channelRevenueData = salesData.channels
-    .filter((item) => item.name !== "Guestlist")
-    .map((item) => ({ name: item.name, value: item.amount }));
+  const pickSpan = (n) => {
+    setSpan(n);
+    setAct(n - 1 < 6 ? n - 1 : n === 12 ? 6 : 5);
+  };
+
+  /* channel rows (tickets only) */
+  const chList = [...CHANNELS].sort((a, b) => b.t - a.t);
+  const chMax = Math.max(...chList.map((x) => x.t)) || 1;
+
+  /* donut */
+  const C = 2 * Math.PI * 48;
+  const addonTotal = ADDONS.reduce((s, x) => s + x.v, 0);
+  let acc = 0;
+  const segs = ADDONS.map((it) => {
+    const len = (it.v / addonTotal) * C;
+    const seg = { ...it, len, off: -acc };
+    acc += len;
+    return seg;
+  });
+
+  /* table row search text */
+  const eventRowText =
+    "GOA SUNSPLASH 17 Nov 2026, 11:06 PM 29 200 / 300 ₹14,000.00 ₹495.60 ₹37.80 ₹37.80 Ended";
+  const bookingRowText =
+    "3 24 ₹3,40,000.00 ₹3,40,000.00 ₹7,741.39 ₹590.44 ₹590.45 View table bookings";
+  const staffRowText = "Thalaasa Employee THEM1594 2 14 ₹1,40,000.00 ₹1,40,000.00";
+  const totalRowText = "Total — 2 14 ₹1,40,000.00 ₹1,40,000.00";
 
   return (
-    <div ref={rootRef} className={`sales-report-page${dark ? " sr-dark" : ""}`}>
-      {/* HEADING */}
-      <header className="sr-header">
-        <div className="sr-title-block">
-          <span className="sr-title-icon">
-            <Icon name="chart" size={22} />
-          </span>
-
-          <div>
-            <h2>
-              Sales <em>Report</em>
-            </h2>
-
-            <div className="sr-title-bar" />
-
-            <div className="sr-subtitle">
-              <span className="sr-event-pill">
-                <Icon name="calendarEvent" size={14} />
-                {event}
-              </span>
-
-              <span className="sr-sep" />
-
-              <span>
-                {fmtDate(fromDate)} to {fmtDate(toDate)}
-              </span>
-
-              <span className="sr-sep" />
-
-              <b>{selectedClub}</b>
+    <div ref={rootRef} className={`rz-page${dark ? " rz-dark" : ""}`}>
+      <div className="rz-app">
+        <main className="rz-main">
+          {/* HEADER */}
+          <header className="rz-top">
+            <div>
+              <h1>
+                Sales <em>Report</em>
+              </h1>
+              <p>
+                {filters.event} &middot; {fmtDate(fromDate)} to {fmtDate(toDate)} &middot;{" "}
+                {filters.club}
+              </p>
             </div>
-          </div>
-        </div>
 
-        <div className="sr-header-right">
-          <div className="sr-live">
-            <i /> Live data
-          </div>
+            <div className="rz-top-r">
+              <button className="rz-round" type="button" aria-label="Notifications">
+                <Icon name="bell" size={18} />
+              </button>
+              <button
+                className="rz-round"
+                type="button"
+                aria-label="Toggle light and dark mode"
+                onClick={() => setThemeOverride(dark ? "light" : "dark")}
+              >
+                <Icon name={dark ? "sun" : "moon"} size={18} />
+              </button>
+              <div className="rz-user">
+                <span className="rz-av">KA</span>
+                <div>
+                  <b>Karan Awari</b>
+                  <small>karan@rizztixx.com</small>
+                </div>
+              </div>
+            </div>
+          </header>
 
-          <div className="sr-breadcrumb">
-            <Icon name="home" size={14} />
-            <span>Sales Analysis</span>
-            <Icon name="chevronRight" size={13} />
-            <span className="sr-current">Sales Report</span>
-          </div>
-        </div>
-      </header>
+          {/* FILTERS */}
+          <section className="rz-glass rz-pad rz-filters" style={{ "--d": ".06s" }}>
+            <div className="rz-g-title">
+              <h3>Filters</h3>
+              <span className="rz-muted" style={{ fontSize: ".8rem" }}>
+                {appliedCount ? `${appliedCount} applied` : "No filters applied"}
+              </span>
+            </div>
 
-      {/* FILTERS */}
-      <div className="sr-filter-card">
-        <div className="sr-filter-top">
-          <h3>Filters</h3>
-
-          <span className="sr-applied">
-            {appliedCount === 0 ? "No filters applied" : `${appliedCount} applied`}
-          </span>
-        </div>
-
-        <div className="sr-filter-grid">
-          <Dropdown
-            label="Club (admin)"
-            icon="store"
-            value={selectedClub}
-            onChange={setSelectedClub}
-            options={CLUB_OPTIONS}
-          />
-
-          <DateRangeField label="Date range" from={fromDate} to={toDate} onChange={applyRange} />
-
-          <Dropdown
-            label="Event type"
-            icon="grid"
-            value={eventType}
-            onChange={setEventType}
-            options={EVENT_TYPE_OPTIONS}
-          />
-
-          <Dropdown
-            label="Event"
-            icon="calendarEvent"
-            value={event}
-            onChange={setEvent}
-            options={EVENT_OPTIONS}
-            searchable
-          />
-
-          <Dropdown
-            label="Sale channel"
-            icon="route"
-            value={channel}
-            onChange={setChannel}
-            options={CHANNEL_OPTIONS}
-          />
-
-          <Dropdown
-            label="Sold by (employee)"
-            icon="user"
-            value={employee}
-            onChange={setEmployee}
-            options={EMPLOYEE_OPTIONS}
-            searchable
-          />
-        </div>
-
-        <div className="sr-presets">
-          <button type="button" onClick={() => applyPreset("today")}>
-            Today
-          </button>
-
-          <button type="button" onClick={() => applyPreset("last7")}>
-            Last 7 days
-          </button>
-
-          <button type="button" onClick={() => applyPreset("thisMonth")}>
-            This month
-          </button>
-
-          <button type="button" onClick={() => applyPreset("lastMonth")}>
-            Last month
-          </button>
-        </div>
-
-        <p className="sr-filter-note">
-          Filters events by start date and matches the sales report. Employee filter applies to
-          offline ticket sales and table bookings (referred via Emp Ref).
-        </p>
-
-        <div className="sr-filter-actions">
-          <button type="button" className="sr-reset" onClick={resetFilters}>
-            Reset filters
-          </button>
-
-          <button className="sr-load-button" onClick={() => setLoaded(true)} type="button">
-            Load report
-            <Icon name="arrowRight" size={16} />
-          </button>
-        </div>
-      </div>
-
-      {loaded && (
-        <div className="sr-dashboard">
-          {/* TICKER */}
-          <div className="sr-ticker">
-            <div className="sr-ticker-track">
-              {[...tickerItems, ...tickerItems].map((item, i) => (
-                <span key={i}>
-                  <b>{item.icon}</b>
-                  {item.text}
-                </span>
+            <div className="rz-filter-grid">
+              {FILTERS.map((f, i) => (
+                <FilterSlot key={f.key}>
+                  <Dropdown
+                    label={f.label}
+                    icon={f.icon}
+                    value={filters[f.key]}
+                    options={f.options}
+                    onChange={(v) => setFilter(f.key, v)}
+                  />
+                  {i === 0 && (
+                    <DateRangeField
+                      label="Date range"
+                      from={fromDate}
+                      to={toDate}
+                      onChange={applyRange}
+                    />
+                  )}
+                </FilterSlot>
               ))}
             </div>
-          </div>
 
-          {/* SUMMARY CARDS */}
-          <div className="sr-summary-grid">
-            <TicketSoldCard sold={ev.sold} capacity={ev.capacity} delay={0.1} />
+            <div className="rz-f-foot">
+              <div className="rz-pills">
+                {[
+                  ["today", "Today"],
+                  ["last7", "Last 7 days"],
+                  ["thisMonth", "This month"],
+                  ["lastMonth", "Last month"],
+                ].map(([k, l]) => (
+                  <button key={k} className="rz-pill sm ol" type="button" onClick={() => applyPreset(k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
 
-            <StatCard
-              hero
-              className="sr-gradient-card sr-gradient-blue"
-              icon="💰"
-              title="Total Revenue"
-              value={<CountUp to={salesData.totalRevenue} prefix="₹" />}
-              subtitle="All channels"
-              delay={0.2}
-            />
-
-            <StatCard
-              className="sr-gradient-card sr-gradient-orange"
-              icon="🍾"
-              title="Table Revenue"
-              value={<CountUp to={salesData.tableRevenue} prefix="₹" />}
-              subtitle={`${salesData.bookings} bookings · ${salesData.guests} guests`}
-              delay={0.3}
-            />
-
-            <StatCard
-              className="sr-gradient-card sr-gradient-teal"
-              icon="📈"
-              title="Rizztixx Commission (2%)"
-              value={<CountUp to={ev.commission} prefix="₹" decimals={2} />}
-              subtitle={`CGST ${formatFixedCurrency(ev.cgst)} · SGST ${formatFixedCurrency(ev.sgst)}`}
-              delay={0.4}
-            />
-          </div>
-
-          {/* CHANNEL OVERVIEW — prominent header with Show / Hide toggle */}
-          <ChannelOverview title="Channel Overview">
-            <div className="sr-chart-grid">
-              <Box className="sr-chart-card sr-card-aqua" delay={0.1}>
-                <span className="sr-card-label">Tickets By Channel</span>
-
-                <DonutChart channels={salesData.channels} total={totalTickets} />
-              </Box>
-
-              <Box className="sr-chart-card sr-card-coral" delay={0.2}>
-                <span className="sr-card-label">Revenue By Channel (₹)</span>
-
-                <BarChart data={channelRevenueData} />
-              </Box>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <button className="rz-reset" type="button" onClick={resetFilters}>
+                  Reset filters
+                </button>
+                <button
+                  className="rz-cta"
+                  type="button"
+                  onClick={loadReport}
+                >
+                  Load report <Icon name="arrow" size={16} sw={2} />
+                </button>
+              </div>
             </div>
-          </ChannelOverview>
 
-          {/* YEARLY SALES TREND GRAPH */}
-          <Section
-            title="Yearly Sales Trends"
-            subtitle="Monthly revenue performance and sales channel breakdown."
+            <p className="rz-note">
+              Filters events by start date and matches the sales report. Employee filter applies to
+              offline ticket sales and table bookings (referred via Emp Ref).
+            </p>
+          </section>
+
+          {/* EMPTY STATE (before Load report) */}
+          {!loaded && (
+            <section className="rz-glass rz-pad rz-empty" style={{ "--d": ".12s" }}>
+              <span className="rz-empty-ico">
+                <Icon name="search" size={22} sw={1.9} />
+              </span>
+              <h3>No report loaded yet</h3>
+              <p>Choose your filters above and click Load report to see the sales data.</p>
+            </section>
+          )}
+
+          {/* REPORT (shown after Load report) */}
+          {loaded && (
+          <>
+          {/* TABS + SEARCH */}
+          <div className="rz-bar">
+            <div className="rz-pills" role="tablist" aria-label="Report view">
+              {[
+                ["overview", "Overview"],
+                ["tickets", "Tickets"],
+                ["tables", "Tables"],
+              ].map(([k, l]) => (
+                <button
+                  key={k}
+                  className={`rz-pill${tab === k ? " on" : ""}`}
+                  role="tab"
+                  aria-selected={tab === k}
+                  type="button"
+                  onClick={() => setTab(k)}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+
+            <label className="rz-search">
+              <Icon name="search" size={17} sw={1.9} />
+              <input
+                type="text"
+                placeholder="Search events, staff or orders"
+                aria-label="Search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </label>
+          </div>
+
+          {/* THREE COLUMN ROW */}
+          <div className="rz-cols">
+            <div className={`rz-stack${show(["overview", "tickets"])}`}>
+              <section className="rz-glass rz-pad" style={{ "--d": ".1s" }}>
+                <div className="rz-g-title">
+                  <h3>Total Revenue</h3>
+                  <div className="rz-chip-wrap" ref={rangeRef}>
+                    <button className="rz-chip" type="button" onClick={() => setRangeOpen((o) => !o)}>
+                      {range}
+                    </button>
+                    <button
+                      className="rz-chip-i"
+                      type="button"
+                      aria-label="Choose range"
+                      onClick={() => setRangeOpen((o) => !o)}
+                    >
+                      <Icon name="chev" size={16} sw={2} />
+                    </button>
+                    <div className={`rz-menu${rangeOpen ? " open" : ""}`}>
+                      {Object.keys(REVS).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          className={range === k ? "on" : ""}
+                          onClick={() => {
+                            setRange(k);
+                            setRangeOpen(false);
+                          }}
+                        >
+                          {k}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rz-big">{inr(REVS[range])}</div>
+
+                <div className="rz-rev-meta">
+                  <span>
+                    Commission (2%) <b>₹495.60</b>
+                  </span>
+                  <span>
+                    CGST <b>₹37.80</b>
+                  </span>
+                  <span>
+                    SGST <b>₹37.80</b>
+                  </span>
+                </div>
+              </section>
+
+              <section className="rz-glass rz-pad rz-insight" style={{ "--d": ".16s" }}>
+                <div>
+                  <div
+                    className="rz-muted"
+                    style={{ fontSize: ".74rem", letterSpacing: ".08em", textTransform: "uppercase" }}
+                  >
+                    Tickets sold
+                  </div>
+                  <div className="rz-ring-box">
+                    <div
+                      className="rz-ring"
+                      style={{ "--p": ringReady ? `${(200 / 300) * 100}%` : "0%" }}
+                    />
+                    <div>
+                      <strong>200</strong>
+                      <small>of 300</small>
+                    </div>
+                  </div>
+                </div>
+                <p>66.7% of capacity filled. VVIP is the top-selling category.</p>
+                <button className="rz-cta" type="button" onClick={() => setTab("tickets")}>
+                  View ticket breakdown
+                </button>
+              </section>
+            </div>
+
+            <section
+              className={`rz-glass rz-pad${show(["overview", "tickets"])}`}
+              style={{ "--d": ".14s" }}
+            >
+              <div className="rz-g-title">
+                <h3>Tickets By Channel</h3>
+              </div>
+
+              <div className="rz-rows">
+                {chList.map((x) => {
+                  const v = x.t;
+                  return (
+                    <div className="rz-row" key={x.n} style={{ "--c": x.c }}>
+                      <span className="rz-row-i">
+                        <Icon name={x.ico} size={17} />
+                      </span>
+                      <div className="rz-row-t">
+                        <b>{x.n}</b>
+                        <small>{x.sub}</small>
+                      </div>
+                      <div className="rz-row-r" style={{ minWidth: 96 }}>
+                        <b>{v} tickets</b>
+                        <div className="rz-bar-mini">
+                          <i style={{ width: ready ? `${(v / chMax) * 100}%` : 0 }} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section
+              className={`rz-glass rz-pad${show(["overview", "tables"])}`}
+              style={{ "--d": ".18s" }}
+            >
+              <div className="rz-g-title">
+                <h3>Table Bookings</h3>
+                <button className="rz-chip" type="button" onClick={() => setTab("tables")}>
+                  See all
+                </button>
+              </div>
+
+              <div className="rz-mini-grid">
+                {MINIS.map((m) => (
+                  <div className="rz-mini" key={m.l} style={{ "--c": m.c }}>
+                    <b>{m.v}</b>
+                    <span className="rz-delta">{m.s}</span>
+                    <div className="rz-mini-foot">
+                      <span>
+                        <Icon name={m.ico} size={18} />
+                      </span>
+                      <span>
+                        <b>{m.l}</b>
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rz-rows rz-tb-rows">
+                <div className="rz-row">
+                  <div className="rz-row-t">
+                    <b>Commission</b>
+                    <small>Rizztixx share on table bookings</small>
+                  </div>
+                  <div className="rz-row-r">
+                    <b>₹7,741.39</b>
+                  </div>
+                </div>
+                <div className="rz-row">
+                  <div className="rz-row-t">
+                    <b>CGST (9%)</b>
+                  </div>
+                  <div className="rz-row-r">
+                    <b>₹590.44</b>
+                  </div>
+                </div>
+                <div className="rz-row">
+                  <div className="rz-row-t">
+                    <b>SGST (9%)</b>
+                  </div>
+                  <div className="rz-row-r">
+                    <b>₹590.45</b>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* TREND CHART */}
+          <section
+            className={`rz-glass rz-pad${show(["overview", "tickets"])}`}
+            style={{ "--d": ".2s" }}
           >
-            <YearlySalesTrendChart />
-          </Section>
-
-          {/* TABLE BOOKINGS */}
-          <Section title="Table Bookings">
-            <div className="sr-section-top">
-              <button className="sr-outline-button" type="button">
-                ♧ Share Table Sheet
-              </button>
+            <div className="rz-g-title">
+              <h3>Yearly Sales Trends</h3>
+              <div className="rz-pills">
+                {[
+                  [3, "3M"],
+                  [6, "6M"],
+                  [12, "1Y"],
+                ].map(([n, l]) => (
+                  <button
+                    key={n}
+                    className={`rz-pill sm${span === n ? " on" : " ol"}`}
+                    type="button"
+                    onClick={() => pickSpan(n)}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
             </div>
+            <TrendChart span={span} act={act} setAct={setAct} />
+          </section>
 
-            <div className="sr-booking-grid">
-              <StatCard
-                className="sr-gradient-card sr-gradient-rose"
-                icon="📅"
-                title="Total Bookings"
-                value={<CountUp to={salesData.bookings} />}
-                subtitle={`${salesData.guests} guests`}
-                delay={0.1}
-              />
+          {/* ADD-ONS + GUESTLIST */}
+          <div className={`rz-addon${show(["overview", "tables"])}`}>
+            <section className="rz-glass rz-pad" style={{ "--d": ".22s" }}>
+              <div className="rz-g-title">
+                <h3>Add-Ons &amp; Preorder</h3>
+                <span className="rz-muted" style={{ fontSize: ".78rem" }}>
+                  Booking snapshots
+                </span>
+              </div>
 
-              <StatCard
-                className="sr-gradient-card sr-gradient-cyan"
-                icon="👥"
-                title="Guests"
-                value={<CountUp to={salesData.guests} />}
-                delay={0.2}
-              />
+              <div className="rz-donut-wrap">
+                <div className="rz-donut-box">
+                  <svg className="rz-donut" viewBox="0 0 120 120">
+                    <circle className="bg" cx="60" cy="60" r="48" />
+                    {segs.map((s) => (
+                      <circle
+                        key={s.n}
+                        className="seg"
+                        cx="60"
+                        cy="60"
+                        r="48"
+                        style={{
+                          stroke: s.c,
+                          strokeDasharray: donutReady ? `${s.len - 5} ${C}` : `0 ${C}`,
+                          strokeDashoffset: s.off,
+                        }}
+                      />
+                    ))}
+                  </svg>
+                  <div className="rz-donut-mid">
+                    <strong>{inr(addonTotal)}</strong>
+                    <span>Total revenue</span>
+                  </div>
+                </div>
 
-              <StatCard
-                className="sr-gradient-card sr-gradient-lime"
-                icon="💵"
-                title="Revenue Collected"
-                value={<CountUp to={salesData.tableRevenue} prefix="₹" />}
-                delay={0.3}
-              />
+                <div className="rz-legend">
+                  {ADDONS.map((it) => (
+                    <div key={it.n}>
+                      <i style={{ "--c": it.c }} />
+                      <span>
+                        {it.n}
+                        <small>{((it.v / addonTotal) * 100).toFixed(1)}%</small>
+                      </span>
+                      <b>{inr(it.v)}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
 
-              <StatCard
-                className="sr-gradient-card sr-gradient-fuchsia"
-                icon="🍸"
-                title="Min. Spend Total"
-                value={<CountUp to={salesData.minSpend} prefix="₹" />}
-                delay={0.4}
-              />
-            </div>
-          </Section>
-
-          {/* ADDONS */}
-          <Section title="Add-Ons & Preorder (Booking Snapshots)">
-            <div className="sr-addon-overview-grid">
-              <Box className="sr-chart-card sr-card-violet" delay={0.1}>
-                <span className="sr-card-label">Add-Ons Revenue (₹)</span>
-                <AddonsDonutChart data={salesData.addons} />
-              </Box>
-
-              <StatCard
-                className="sr-gradient-card sr-gradient-sunset"
-                icon="🎟️"
-                title="Guestlist"
-                value={<CountUp to={guestlist ? guestlist.amount : 0} prefix="₹" />}
-                subtitle={`${guestlist ? guestlist.tickets : 0} tickets · Complimentary`}
-                delay={0.2}
-              />
-            </div>
-          </Section>
+            <section className="rz-glass rz-pad rz-guest" style={{ "--d": ".26s" }}>
+              <div className="rz-g-title" style={{ margin: 0 }}>
+                <h3>Guestlist</h3>
+              </div>
+              <div>
+                <div className="rz-big">₹0</div>
+                <p className="rz-muted" style={{ margin: "6px 0 0", fontSize: ".8rem" }}>
+                  5 tickets &middot; Complimentary
+                </p>
+              </div>
+              <div className="rz-bar-mini" style={{ "--c": "var(--rz-h4)" }}>
+                <i style={{ width: ready ? "55%" : 0 }} />
+              </div>
+            </section>
+          </div>
 
           {/* SALES BY EVENT */}
-          <Section
-            title="Sales By Event"
-            subtitle="Ticket Sales For The Selected Event. Table Bookings Are Shown In The Section Below."
+          <section
+            className={`rz-glass rz-pad${show(["overview", "tickets"])}`}
+            style={{ "--d": ".24s" }}
           >
-            <div className="sr-table-wrapper">
-              <table className="sr-table">
+            <div className="rz-g-title">
+              <h3>Sales By Event</h3>
+              <span className="rz-muted" style={{ fontSize: ".78rem" }}>
+                Ticket sales for the selected event
+              </span>
+            </div>
+            <div className="rz-tbl">
+              <table>
                 <thead>
                   <tr>
                     <th>Event</th>
                     <th>When</th>
-                    <th>Ticket Orders</th>
-                    <th>Tickets Sold</th>
-                    <th>Online Revenue</th>
-                    <th>Rizztixx Commission (2%)</th>
-                    <th>Cgst (9%)</th>
-                    <th>Sgst (9%)</th>
+                    <th>Ticket orders</th>
+                    <th>Tickets sold</th>
+                    <th>Online revenue</th>
+                    <th>Commission (2%)</th>
+                    <th>CGST (9%)</th>
+                    <th>SGST (9%)</th>
                     <th>Status</th>
                   </tr>
                 </thead>
-
                 <tbody>
-                  {salesData.events.map((item) => (
-                    <tr key={item.name}>
-                      <td>{item.name}</td>
-                      <td>{item.date}</td>
-                      <td>{item.orders}</td>
-
-                      <td>
-                        <strong>{item.sold}</strong>
-                        <span className="sr-capacity">/ {item.capacity}</span>
-
-                        <div className="sr-progress">
-                          <div
-                            style={{
-                              width: `${
-                                item.capacity > 0
-                                  ? Math.min(100, (item.sold / item.capacity) * 100)
-                                  : 0
-                              }%`,
-                            }}
-                          />
-                        </div>
-                      </td>
-
-                      <td>{formatFixedCurrency(item.revenue)}</td>
-                      <td>{formatFixedCurrency(item.commission)} ⓘ</td>
-                      <td>{formatFixedCurrency(item.cgst)}</td>
-                      <td>{formatFixedCurrency(item.sgst)}</td>
-
-                      <td>
-                        <span className="sr-status">{item.status}</span>
-                      </td>
-                    </tr>
-                  ))}
+                  <tr className={match(eventRowText) ? "" : "rz-hide"}>
+                    <td>GOA SUNSPLASH</td>
+                    <td>17 Nov 2026, 11:06 PM</td>
+                    <td>29</td>
+                    <td>
+                      <strong>200</strong>
+                      <span className="rz-cap">/ 300</span>
+                      <div className="rz-prog">
+                        <i style={{ "--w": "66.7%" }} />
+                      </div>
+                    </td>
+                    <td>₹14,000.00</td>
+                    <td>₹495.60</td>
+                    <td>₹37.80</td>
+                    <td>₹37.80</td>
+                    <td>
+                      <span className="rz-status">
+                        <i />
+                        Ended
+                      </span>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
-          </Section>
+          </section>
 
           {/* CATEGORY BREAKDOWN */}
-          <Section
-            title="Category Breakdown"
-            subtitle={`Ticket Types For ${event}. Includes All Tiers On The Event, Even With Zero Sales.`}
+          <section
+            className={`rz-glass rz-pad${show(["overview", "tickets"])}`}
+            style={{ "--d": ".26s" }}
           >
-            <div className="sr-table-wrapper">
-              <table className="sr-table">
+            <div className="rz-g-title">
+              <h3>Category Breakdown</h3>
+              <span className="rz-muted" style={{ fontSize: ".78rem" }}>
+                All tiers, even with zero sales
+              </span>
+            </div>
+            <div className="rz-tbl">
+              <table>
                 <thead>
                   <tr>
                     <th>Category</th>
-                    <th>Tickets Sold</th>
-                    <th>Online Revenue</th>
+                    <th>Tickets sold</th>
+                    <th>Online revenue</th>
                     <th>Price</th>
-                    <th>Online Tickets</th>
-                    <th>Offline Tickets</th>
+                    <th>Online tickets</th>
+                    <th>Offline tickets</th>
                     <th>Guestlist</th>
                   </tr>
                 </thead>
-
                 <tbody>
-                  {salesData.categories.map((item) => (
-                    <tr key={item.name}>
-                      <td>{item.name}</td>
-
-                      <td>
-                        <strong>{item.sold}</strong>
-                        <span className="sr-capacity">/ {item.capacity}</span>
-
-                        <div className="sr-progress">
-                          <div
-                            style={{
-                              width: `${
-                                item.capacity > 0
-                                  ? Math.min(100, (item.sold / item.capacity) * 100)
-                                  : 0
-                              }%`,
-                            }}
-                          />
-                        </div>
-                      </td>
-
-                      <td>{formatFixedCurrency(item.revenue)}</td>
-                      <td>{formatCurrency(item.price)}</td>
-                      <td>{item.online}</td>
-                      <td>{item.offline}</td>
-                      <td>{item.guestlist || "—"}</td>
-                    </tr>
-                  ))}
+                  {CATS.map((c) => {
+                    const text = `${c.n} ${c.s} / 100 ${inr(c.rev, 2)} ${inr(c.p)} ${c.on} ${c.off} ${
+                      c.g || "—"
+                    }`;
+                    return (
+                      <tr key={c.n} className={match(text) ? "" : "rz-hide"}>
+                        <td>{c.n}</td>
+                        <td>
+                          <strong>{c.s}</strong>
+                          <span className="rz-cap">/ 100</span>
+                          <div className="rz-prog">
+                            <i style={{ "--w": `${c.s}%` }} />
+                          </div>
+                        </td>
+                        <td>{inr(c.rev, 2)}</td>
+                        <td>{inr(c.p)}</td>
+                        <td>{c.on}</td>
+                        <td>{c.off}</td>
+                        <td>{c.g || "—"}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          </Section>
+          </section>
 
           {/* TABLE BOOKING DETAILS */}
-          <Section title="Table Booking Details">
-            <div className="sr-table-wrapper">
-              <table className="sr-table">
+          <section
+            className={`rz-glass rz-pad${show(["overview", "tables"])}`}
+            style={{ "--d": ".28s" }}
+          >
+            <div className="rz-g-title">
+              <h3>Table Booking Details</h3>
+            </div>
+            <div className="rz-tbl">
+              <table>
                 <thead>
                   <tr>
                     <th>Bookings</th>
                     <th>Guests</th>
-                    <th>Table Revenue</th>
-                    <th>Min. Spend</th>
-                    <th>Rizztixx Commission</th>
-                    <th>Cgst (9%)</th>
-                    <th>Sgst (9%)</th>
+                    <th>Table revenue</th>
+                    <th>Min. spend</th>
+                    <th>Commission</th>
+                    <th>CGST (9%)</th>
+                    <th>SGST (9%)</th>
                     <th>Action</th>
                   </tr>
                 </thead>
-
                 <tbody>
-                  <tr>
-                    <td>{salesData.bookings}</td>
-                    <td>{salesData.guests}</td>
-                    <td>{formatFixedCurrency(salesData.tableRevenue)}</td>
-                    <td>{formatFixedCurrency(salesData.minSpend)}</td>
-                    <td>₹7,741.39 ⓘ</td>
+                  <tr className={match(bookingRowText) ? "" : "rz-hide"}>
+                    <td>3</td>
+                    <td>24</td>
+                    <td>₹3,40,000.00</td>
+                    <td>₹3,40,000.00</td>
+                    <td>₹7,741.39</td>
                     <td>₹590.44</td>
                     <td>₹590.45</td>
-
                     <td>
-                      <button className="sr-view-button" type="button">
-                        View Table Bookings
+                      <button className="rz-btn-o" type="button">
+                        View table bookings
                       </button>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-          </Section>
+          </section>
 
           {/* STAFF REFERENCE */}
-          <Section
-            title="Table Bookings By Staff Reference"
-            subtitle="Referred Table Bookings Only — Separate From Offline Ticket Sales Below."
+          <section
+            className={`rz-glass rz-pad${show(["overview", "tables"])}`}
+            style={{ "--d": ".3s" }}
           >
-            <div className="sr-table-wrapper">
-              <table className="sr-table">
+            <div className="rz-g-title">
+              <h3>Bookings By Staff Reference</h3>
+              <span className="rz-muted" style={{ fontSize: ".78rem" }}>
+                Referred table bookings only
+              </span>
+            </div>
+            <div className="rz-tbl">
+              <table>
                 <thead>
                   <tr>
                     <th>Staff</th>
-                    <th>Emp Ref</th>
+                    <th>Emp ref</th>
                     <th>Bookings</th>
                     <th>Guests</th>
-                    <th>Total Revenue</th>
-                    <th>Min. Spend</th>
+                    <th>Total revenue</th>
+                    <th>Min. spend</th>
                   </tr>
                 </thead>
-
                 <tbody>
-                  {salesData.staff.map((item) => (
-                    <tr key={item.reference}>
-                      <td>{item.name}</td>
-                      <td>{item.reference}</td>
-                      <td>{item.bookings}</td>
-                      <td>{item.guests}</td>
-                      <td>{formatFixedCurrency(item.revenue)}</td>
-                      <td>{formatFixedCurrency(item.minSpend)}</td>
-                    </tr>
-                  ))}
-
-                  <tr className="sr-total-row">
-                    <td>Total</td>
-                    <td>—</td>
+                  <tr className={match(staffRowText) ? "" : "rz-hide"}>
+                    <td>Thalaasa Employee</td>
+                    <td>THEM1594</td>
                     <td>2</td>
                     <td>14</td>
-                    <td>{formatFixedCurrency(140000)}</td>
-                    <td>{formatFixedCurrency(140000)}</td>
+                    <td>₹1,40,000.00</td>
+                    <td>₹1,40,000.00</td>
+                  </tr>
+                  <tr className={`rz-total${match(totalRowText) ? "" : " rz-hide"}`}>
+                    <td>Total</td>
+                    <td>&mdash;</td>
+                    <td>2</td>
+                    <td>14</td>
+                    <td>₹1,40,000.00</td>
+                    <td>₹1,40,000.00</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-
-            <p className="sr-footer-note">
-              Only Bookings Where The Guest Entered A Staff Reference.
-            </p>
-          </Section>
-        </div>
-      )}
+            <p className="rz-note">Only bookings where the guest entered a staff reference.</p>
+          </section>
+          </>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

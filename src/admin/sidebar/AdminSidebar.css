@@ -1,134 +1,218 @@
 /* =====================================================
-   RIZZ TIX - SIDEBAR
-   Smooth collapse / expand · TEXT-ONLY HOVER · ELECTRIC BLUE THEME
+   RIZZTIXX - ADMIN SIDEBAR  (v2)
+   Plum glass theme · mauve gradient pills · smooth rail
+   -----------------------------------------------------
+   Widths:  expanded 272px  ·  collapsed 80px
+   Theme:   driven by data-sb-theme="dark|light" which the
+            component sets automatically from your page.
+   Icons keep the SAME x-position in both states, so the
+   collapse animation only changes width + fades labels.
    ===================================================== */
 
+.mini-sidebar,
+.mini-sidebar *,
+.mini-sidebar *::before,
+.mini-sidebar *::after {
+  box-sizing: border-box;
+}
+
 .mini-sidebar {
-  --sidebar-bg: #ffffff;
-  --sidebar-border: #e2e8f0;
-  --sidebar-text: #334155;
-  --sidebar-muted: #64748b;
-  --sidebar-section: #64748b;
-  --sidebar-icon: #64748b;
-  --sidebar-brand: #1e293b;
-  --sidebar-blue: #2563eb;
-  --sidebar-hover: #2563eb;
-  --sidebar-scroll-thumb: #cbd5e1;
+  /* ---------- LIGHT tokens (default) ---------- */
+  --sb-bg: linear-gradient(180deg, #ffffff 0%, #fbf6fc 100%);
+  --sb-solid: #ffffff;
+  --sb-border: rgba(110, 70, 120, 0.14);
+  --sb-text: #3b2a3b;
+  --sb-muted: #86758a;
+  --sb-accent: #8a5a99;
+  --sb-chip: rgba(138, 90, 153, 0.09);
+  --sb-chip-border: rgba(138, 90, 153, 0.13);
+  --sb-hover: rgba(138, 90, 153, 0.08);
+  --sb-line: rgba(138, 90, 153, 0.25);
+  --sb-shadow: 10px 0 40px -26px rgba(90, 50, 100, 0.35);
+  --sb-thumb: rgba(138, 90, 153, 0.3);
+
+  /* brand gradient (same family as "Load report" / "Overview") */
+  --sb-grad: linear-gradient(135deg, #d4abde 0%, #a67db2 55%, #80598c 100%);
+  --sb-glow: 0 10px 24px -10px rgba(166, 125, 178, 0.8);
 
   /* motion */
-  --sidebar-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --sidebar-speed: 0.34s;
+  --sb-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --sb-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sb-speed: 0.42s;
 
-  width: 240px;
+  /* size */
+  --sb-w: 272px;
+  --sb-w-collapsed: 80px;
+
+  width: var(--sb-w);
+  min-width: 0;
   height: 100vh;
   height: 100dvh;
   position: sticky;
   top: 0;
   align-self: start;
-  background: var(--sidebar-bg);
-  border-right: 1px solid var(--sidebar-border);
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  overflow: hidden;
-  color: var(--sidebar-text);
+  flex: 0 0 auto;
+  z-index: 100;
+  background: var(--sb-bg);
+  border-right: 1px solid var(--sb-border);
+  box-shadow: var(--sb-shadow);
+  color: var(--sb-text);
+  font-family: inherit;
   will-change: width;
   transition:
-    width var(--sidebar-speed) var(--sidebar-ease),
-    transform var(--sidebar-speed) var(--sidebar-ease);
-  z-index: 100;
+    width var(--sb-speed) var(--sb-ease),
+    transform var(--sb-speed) var(--sb-ease),
+    background 0.3s ease,
+    color 0.3s ease;
 }
 
 .mini-sidebar.collapsed {
-  width: 76px;
+  width: var(--sb-w-collapsed);
 }
 
-.admin-shell[data-theme="dark"] .mini-sidebar {
-  --sidebar-bg: #151313;
-  --sidebar-border: #39475c;
-  --sidebar-text: #e2e8f0;
-  --sidebar-muted: #a6b4c8;
-  --sidebar-section: #a6b4c8;
-  --sidebar-icon: #b7c3d4;
-  --sidebar-brand: #ffffff;
-  --sidebar-blue: #60a5fa;
-  --sidebar-hover: #60a5fa;
-  --sidebar-scroll-thumb: #58677f;
+/* ---------- DARK tokens (matches your plum cards) ---------- */
+
+.mini-sidebar[data-sb-theme="dark"] {
+  --sb-bg:
+    radial-gradient(130% 55% at 0% 0%, rgba(150, 108, 160, 0.26) 0%, transparent 62%),
+    linear-gradient(180deg, #1c151b 0%, #130f13 55%, #0b080b 100%);
+  --sb-solid: #130f13;
+  --sb-border: rgba(255, 255, 255, 0.08);
+  --sb-text: #f3ebf2;
+  --sb-muted: #a89aa6;
+  --sb-accent: #e6b9ee;
+  --sb-chip: rgba(255, 255, 255, 0.07);
+  --sb-chip-border: rgba(255, 255, 255, 0.08);
+  --sb-hover: rgba(255, 255, 255, 0.06);
+  --sb-line: rgba(230, 185, 238, 0.22);
+  --sb-shadow: 14px 0 50px -26px rgba(0, 0, 0, 0.85);
+  --sb-thumb: rgba(230, 185, 238, 0.28);
+}
+
+/* inner wrapper clips content; the edge toggle floats outside */
+.mini-sidebar-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 /* =====================================================
-   HEADER
+   EDGE TOGGLE
+   ===================================================== */
+
+.mini-sidebar-edge-toggle {
+  position: absolute;
+  top: 26px;
+  right: -13px;
+  z-index: 5;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid var(--sb-solid);
+  border-radius: 50%;
+  background: var(--sb-grad);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: var(--sb-glow);
+  transition:
+    transform 0.3s var(--sb-spring),
+    box-shadow 0.25s ease;
+}
+
+.mini-sidebar-edge-toggle svg {
+  transition: transform var(--sb-speed) var(--sb-ease);
+}
+
+.mini-sidebar.collapsed .mini-sidebar-edge-toggle svg {
+  transform: rotate(180deg);
+}
+
+.mini-sidebar-edge-toggle:hover {
+  transform: scale(1.12);
+}
+
+.mini-sidebar-edge-toggle:active {
+  transform: scale(0.94);
+}
+
+.mini-sidebar-edge-toggle:focus-visible,
+.mini-nav-link:focus-visible,
+.mini-sidebar-parent:focus-visible,
+.mini-sidebar-logout:focus-visible,
+.mini-sidebar-brand:focus-visible,
+.mobile-close-btn:focus-visible {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: 2px;
+}
+
+/* =====================================================
+   HEADER + LOGO
+   Same left padding in both states: the ticket icon sits
+   where the wordmark starts, then they crossfade.
    ===================================================== */
 
 .mini-sidebar-header {
-  height: 84px;
-  min-height: 84px;
-  padding: 0 14px 0 18px;
+  position: relative;
+  height: 76px;
+  min-height: 76px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--sidebar-border);
-  transition: padding var(--sidebar-speed) var(--sidebar-ease);
+  border-bottom: 1px solid var(--sb-border);
 }
-
-.mini-sidebar.collapsed .mini-sidebar-header {
-  padding: 0 3px;
-}
-
-/* ---------- Brand / logo ---------- */
 
 .mini-sidebar-brand {
-  display: flex;
+  display: grid;
   align-items: center;
+  justify-items: start;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
   text-decoration: none;
-  border-radius: 8px;
-  outline-offset: 3px;
+  border-radius: 12px;
 }
 
-.mini-sidebar-brand:focus-visible {
-  outline: 2px solid var(--sidebar-blue);
+.mini-sidebar-brand > * {
+  grid-area: 1 / 1;
 }
 
-/* Ticket icon: hidden while expanded, shown in the collapsed rail */
-.mini-sidebar .mini-sidebar-brand .mini-sidebar-icon {
+/* ticket icon (collapsed) */
+.mini-sidebar .mini-sidebar-icon {
   display: block;
   width: 40px;
   height: 40px;
-  max-width: 0;
-  flex-shrink: 0;
   object-fit: contain;
   opacity: 0;
+  transform: scale(0.6) rotate(-12deg);
   transition:
-    max-width var(--sidebar-speed) var(--sidebar-ease),
-    opacity 0.1s ease;
+    opacity 0.2s ease,
+    transform var(--sb-speed) var(--sb-spring);
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-.mini-sidebar.collapsed .mini-sidebar-brand .mini-sidebar-icon {
-  max-width: 40px;
+.mini-sidebar.collapsed .mini-sidebar-icon {
   opacity: 1;
-  transition:
-    max-width var(--sidebar-speed) var(--sidebar-ease),
-    opacity 0.22s ease 0.1s;
+  transform: none;
+  transition-delay: 0.1s;
 }
 
-/* Full horizontal logo: shown while expanded */
-.mini-sidebar .mini-sidebar-brand .mini-sidebar-wordmark {
+/* full logo (expanded) */
+.mini-sidebar .mini-sidebar-wordmark {
   display: block;
-  max-width: 240px;
-  overflow: hidden;
   opacity: 1;
+  transform: none;
   transition:
-    max-width var(--sidebar-speed) var(--sidebar-ease),
-    opacity 0.22s ease 0.1s;
+    opacity 0.25s ease 0.12s,
+    transform var(--sb-speed) var(--sb-ease);
 }
 
 /* LOGO SIZE: change this height to make the logo bigger or smaller */
-.mini-sidebar .mini-sidebar-brand .mini-sidebar-wordmark-img {
+.mini-sidebar .mini-sidebar-wordmark-img {
   display: block;
-  height: 56px;
+  height: 48px;
   width: auto;
   max-width: none;
   object-fit: contain;
@@ -136,68 +220,50 @@
   -webkit-user-drag: none;
 }
 
-.mini-sidebar.collapsed .mini-sidebar-brand .mini-sidebar-wordmark {
-  max-width: 0;
+.mini-sidebar.collapsed .mini-sidebar-wordmark {
   opacity: 0;
+  transform: translateX(-10px) scale(0.92);
+  pointer-events: none;
   transition:
-    max-width var(--sidebar-speed) var(--sidebar-ease),
-    opacity 0.1s ease;
+    opacity 0.15s ease,
+    transform var(--sb-speed) var(--sb-ease);
 }
 
-/* Light theme: dark-text logo · Dark theme: cream-text logo */
-.mini-sidebar .mini-sidebar-brand .wordmark-dark {
+/* light theme: dark-text logo · dark theme: cream-text logo */
+.mini-sidebar .wordmark-dark {
   display: none;
 }
 
-.admin-shell[data-theme="dark"] .mini-sidebar .mini-sidebar-brand .wordmark-light,
-:is(.dark, .dark-mode, .dark-theme) .mini-sidebar .mini-sidebar-brand .wordmark-light {
+.mini-sidebar[data-sb-theme="dark"] .wordmark-light {
   display: none;
 }
 
-.admin-shell[data-theme="dark"] .mini-sidebar .mini-sidebar-brand .wordmark-dark,
-:is(.dark, .dark-mode, .dark-theme) .mini-sidebar .mini-sidebar-brand .wordmark-dark {
+.mini-sidebar[data-sb-theme="dark"] .wordmark-dark {
   display: block;
 }
 
 /* =====================================================
-   COLLAPSE BUTTON
-   ===================================================== */
-
-.mini-sidebar-toggle {
-  width: 33px;
-  height: 33px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  color: var(--sidebar-muted);
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.mini-sidebar-toggle:hover {
-  background: transparent;
-  color: #60a5fa;
-}
-
-/* =====================================================
    SCROLL AREA
+   Item width: expanded 248px · collapsed 56px.
+   56 = 8 + 40 (icon chip) + 8, so the chip stays centred.
    ===================================================== */
 
 .mini-sidebar-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 18px 12px;
+  padding: 16px 12px 10px;
   scrollbar-width: thin;
-  scrollbar-color: var(--sidebar-scroll-thumb) transparent;
+  scrollbar-color: transparent transparent;
+}
+
+.mini-sidebar-scroll:hover {
+  scrollbar-color: var(--sb-thumb) transparent;
 }
 
 .mini-sidebar-scroll::-webkit-scrollbar {
-  width: 1px;
+  width: 4px;
 }
 
 .mini-sidebar-scroll::-webkit-scrollbar-track {
@@ -205,12 +271,12 @@
 }
 
 .mini-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: var(--sidebar-scroll-thumb);
-  border-radius: 1px;
+  background: transparent;
+  border-radius: 4px;
 }
 
-.mini-sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--sidebar-muted);
+.mini-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb);
 }
 
 /* =====================================================
@@ -218,225 +284,324 @@
    ===================================================== */
 
 .mini-sidebar-section {
-  margin-bottom: 23px;
+  margin-bottom: 16px;
 }
 
 .mini-sidebar-section-title {
-  max-height: 24px;
-  overflow: hidden;
-  color: var(--sidebar-section);
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 1.4px;
+  position: relative;
+  height: 16px;
+  margin: 2px 0 8px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  color: var(--sb-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
   text-transform: uppercase;
-  padding: 0 12px;
-  margin: 8px 0 12px;
   white-space: nowrap;
-  opacity: 1;
-  transition:
-    opacity 0.22s ease 0.1s,
-    max-height var(--sidebar-speed) var(--sidebar-ease),
-    margin var(--sidebar-speed) var(--sidebar-ease);
 }
 
-.mini-sidebar.collapsed .mini-sidebar-section-title {
-  max-height: 0;
-  margin: 0;
+.mini-sidebar-section-title span {
+  opacity: 1;
+  transition: opacity 0.25s ease 0.12s;
+}
+
+/* collapsed: the label turns into a small divider dash */
+.mini-sidebar-section-title::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 2px;
+  margin: -1px 0 0 -11px;
+  border-radius: 2px;
+  background: var(--sb-line);
   opacity: 0;
+  transform: scaleX(0.3);
   transition:
-    opacity 0.1s ease,
-    max-height var(--sidebar-speed) var(--sidebar-ease),
-    margin var(--sidebar-speed) var(--sidebar-ease);
+    opacity 0.2s ease,
+    transform var(--sb-speed) var(--sb-ease);
+}
+
+.mini-sidebar.collapsed .mini-sidebar-section-title span {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.mini-sidebar.collapsed .mini-sidebar-section-title::after {
+  opacity: 1;
+  transform: scaleX(1);
+  transition-delay: 0.1s;
 }
 
 /* =====================================================
-   PARENT MENU
+   SHARED ITEM LOOK (parent, link, logout)
    ===================================================== */
 
-.mini-sidebar-parent {
+.mini-sidebar-parent,
+.mini-nav-link,
+.mini-sidebar-logout {
+  position: relative;
   width: 100%;
-  min-height: 43px;
+  min-height: 48px;
+  margin: 3px 0;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 12px;
-  margin: 3px 0;
-  overflow: hidden;
   border: none;
-  border-radius: 0;
-  background: transparent !important;
-  color: var(--sidebar-text);
-  font-size: 13px;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--sb-text);
+  font-family: inherit;
+  font-size: 13.5px;
   font-weight: 600;
   text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    color 0.2s ease,
-    padding var(--sidebar-speed) var(--sidebar-ease);
+    background 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease,
+    transform 0.25s var(--sb-ease);
 }
 
-.mini-sidebar-parent:hover {
-  background: transparent !important;
-  color: #60a5fa;
-}
-
-.mini-sidebar-parent svg {
-  width: 19px;
-  height: 19px;
+/* round icon chip - same language as the icons in your filters */
+.nav-icon {
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
-  color: var(--sidebar-icon);
-  transition: color 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--sb-chip);
+  box-shadow: inset 0 0 0 1px var(--sb-chip-border);
+  color: var(--sb-muted);
+  transition:
+    background 0.3s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease,
+    transform 0.35s var(--sb-spring);
 }
 
-.mini-sidebar-parent:hover svg {
-  color: #60a5fa;
-}
-
-.mini-sidebar-parent span {
+.nav-label {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 1;
-  transition: opacity 0.22s ease 0.1s;
+  transform: none;
+  transition:
+    opacity 0.25s ease 0.12s,
+    transform var(--sb-speed) var(--sb-ease) 0.05s,
+    color 0.25s ease;
 }
 
+/* hover */
+.mini-sidebar-parent:hover,
+.mini-nav-link:hover {
+  background: var(--sb-hover);
+}
+
+.mini-sidebar-parent:hover .nav-icon,
+.mini-nav-link:not(.active):hover .nav-icon {
+  background: var(--sb-grad);
+  box-shadow: var(--sb-glow);
+  color: #fff;
+  transform: scale(1.06) rotate(-4deg);
+}
+
+.mini-sidebar-parent:active,
+.mini-nav-link:active,
+.mini-sidebar-logout:active {
+  transform: scale(0.98);
+}
+
+/* parent that owns the current page */
+.mini-sidebar-parent.has-active {
+  color: var(--sb-accent);
+}
+
+.mini-sidebar-parent.has-active .nav-icon {
+  background: var(--sb-grad);
+  box-shadow: var(--sb-glow);
+  color: #fff;
+}
+
+/* chevron */
 .mini-sidebar-parent .chevron {
+  flex-shrink: 0;
+  margin-right: 8px;
+  color: var(--sb-muted);
   opacity: 1;
   transition:
-    transform 0.25s ease,
-    opacity 0.22s ease 0.1s,
-    color 0.2s ease;
+    transform 0.45s var(--sb-spring),
+    opacity 0.25s ease 0.12s,
+    color 0.25s ease;
 }
 
 .mini-sidebar-parent .chevron.rotated {
   transform: rotate(180deg);
 }
 
-/* keeps the icon centred in the 76px rail while the width animates */
-.mini-sidebar.collapsed .mini-sidebar-parent {
-  padding: 0 0 0 16px;
+/* =====================================================
+   ACTIVE LINK - gradient pill (same as the "Overview" tab)
+   ===================================================== */
+
+.mini-nav-link.active {
+  background: var(--sb-grad);
+  color: #fff;
+  font-weight: 700;
+  box-shadow:
+    var(--sb-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-.mini-sidebar.collapsed .mini-sidebar-parent span,
-.mini-sidebar.collapsed .mini-sidebar-parent .chevron {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.1s ease;
+.mini-nav-link.active .nav-icon {
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+  color: #fff;
 }
 
 /* =====================================================
-   SUBMENU (animated open / close)
+   SUBMENU - animated open / close with staggered items
    ===================================================== */
 
 .mini-sidebar-submenu-wrap {
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
-  opacity: 0;
   transition:
-    grid-template-rows var(--sidebar-speed) var(--sidebar-ease),
-    opacity 0.2s ease,
-    visibility 0s linear var(--sidebar-speed);
+    grid-template-rows var(--sb-speed) var(--sb-ease),
+    visibility 0s linear var(--sb-speed);
 }
 
 .mini-sidebar-submenu-wrap.open {
   grid-template-rows: 1fr;
   visibility: visible;
-  opacity: 1;
   transition:
-    grid-template-rows var(--sidebar-speed) var(--sidebar-ease),
-    opacity 0.28s ease 0.05s,
+    grid-template-rows var(--sb-speed) var(--sb-ease),
     visibility 0s;
 }
 
 .mini-sidebar-submenu {
+  position: relative;
   min-height: 0;
   overflow: hidden;
-  padding: 0 0 0 29px;
+  margin-left: 26px;
+  padding: 0 0 0 14px;
 }
 
-.mini-sidebar-submenu-wrap.open .mini-sidebar-submenu {
-  padding: 4px 0 5px 29px;
-  transition: padding var(--sidebar-speed) var(--sidebar-ease);
+/* the tree line */
+.mini-sidebar-submenu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 14px;
+  width: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--sb-line), transparent);
 }
 
-/* =====================================================
-   NAVIGATION LINKS
-   ===================================================== */
-
-.mini-nav-link {
-  position: relative;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 13px;
-  margin: 3px 0;
-  overflow: hidden;
-  border-radius: 0;
-  background: transparent !important;
-  color: var(--sidebar-text);
-  text-decoration: none;
+/* sub links */
+.mini-nav-link.sub {
+  min-height: 40px;
+  margin: 2px 0;
+  padding: 0 10px 0 8px;
+  gap: 8px;
+  border-radius: 20px;
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
+  color: var(--sb-muted);
+  opacity: 0;
+  transform: translateX(-12px);
   transition:
-    color 0.2s ease,
-    padding var(--sidebar-speed) var(--sidebar-ease);
+    opacity 0.25s ease,
+    transform 0.3s var(--sb-ease),
+    background 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease;
 }
 
-.mini-nav-link svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  color: var(--sidebar-icon);
-  transition: color 0.2s ease;
+/* tick that connects each link to the tree line */
+.mini-nav-link.sub::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 9px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--sb-line);
+  transition: background 0.25s ease, width 0.3s var(--sb-ease);
 }
 
-.mini-nav-link span {
+.mini-nav-link.sub:hover::before,
+.mini-nav-link.sub.active::before {
+  width: 13px;
+  background: var(--sb-accent);
+}
+
+.mini-nav-link.sub .nav-icon {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mini-nav-link.sub:hover {
+  color: var(--sb-text);
+}
+
+.mini-nav-link.sub:not(.active):hover .nav-icon {
+  background: transparent;
+  box-shadow: none;
+  color: var(--sb-accent);
+  transform: scale(1.12);
+}
+
+.mini-nav-link.sub.active {
+  color: #fff;
+  font-weight: 600;
+}
+
+.mini-nav-link.sub.active .nav-icon {
+  background: transparent;
+}
+
+/* staggered entrance (only while the submenu is open) */
+.mini-sidebar-submenu-wrap.open .mini-nav-link.sub {
   opacity: 1;
-  transition: opacity 0.22s ease 0.1s;
-}
-
-/* TEXT-ONLY HOVER */
-
-.mini-nav-link:hover {
-  background: transparent !important;
-  color: #60a5fa;
-}
-
-.mini-nav-link:hover svg {
-  color: #60a5fa;
-}
-
-/* ACTIVE MENU */
-
-.mini-nav-link.active {
-  background: transparent !important;
-  color: #60a5fa;
-  font-weight: 700;
-}
-
-.mini-nav-link.active::before {
-  display: none;
-}
-
-.mini-nav-link.active svg {
-  color: #60a5fa;
+  transform: none;
+  transition-delay:
+    calc(var(--i, 0) * 45ms + 90ms),
+    calc(var(--i, 0) * 45ms + 90ms),
+    0s, 0s, 0s;
 }
 
 /* =====================================================
-   COLLAPSED SIDEBAR
+   COLLAPSED STATE
+   Nothing moves - labels fade out and the pill narrows
+   down to the icon chip.
    ===================================================== */
 
-.mini-sidebar.collapsed .mini-nav-link {
-  padding: 0 0 0 17px;
-}
-
-.mini-sidebar.collapsed .mini-nav-link span {
+.mini-sidebar.collapsed .nav-label,
+.mini-sidebar.collapsed .mini-sidebar-parent .chevron {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.1s ease;
+  transform: translateX(-8px);
+  transition:
+    opacity 0.12s ease,
+    transform var(--sb-speed) var(--sb-ease);
+}
+
+.mini-sidebar.collapsed .mini-sidebar-parent .chevron {
+  transform: translateX(-8px) rotate(180deg);
 }
 
 /* =====================================================
@@ -444,61 +609,24 @@
    ===================================================== */
 
 .mini-sidebar-footer {
-  padding: 12px;
-  border-top: 1px solid var(--sidebar-border);
+  padding: 10px 12px 14px;
+  border-top: 1px solid var(--sb-border);
 }
 
 .mini-sidebar-logout {
-  width: 100%;
-  min-height: 43px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  overflow: hidden;
-  border: none;
-  border-radius: 0;
-  background: transparent !important;
-  color: var(--sidebar-text);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    color 0.2s ease,
-    padding var(--sidebar-speed) var(--sidebar-ease);
+  margin: 0;
 }
 
 .mini-sidebar-logout:hover {
-  background: transparent !important;
+  background: rgba(251, 113, 133, 0.12);
   color: #fb7185;
 }
 
-.mini-sidebar-logout svg {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  transition: color 0.2s ease;
-}
-
-.mini-sidebar-logout:hover svg {
+.mini-sidebar-logout:hover .nav-icon {
+  background: rgba(251, 113, 133, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.35);
   color: #fb7185;
-}
-
-.mini-sidebar-logout span {
-  white-space: nowrap;
-  opacity: 1;
-  transition: opacity 0.22s ease 0.1s;
-}
-
-.mini-sidebar.collapsed .mini-sidebar-logout {
-  padding: 0 0 0 16px;
-}
-
-.mini-sidebar.collapsed .mini-sidebar-logout span {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.1s ease;
+  transform: translateX(2px);
 }
 
 /* =====================================================
@@ -518,69 +646,71 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 260px;
+    width: 284px;
+    max-width: 86vw;
     height: 100dvh;
     transform: translateX(-100%);
-    transition: transform var(--sidebar-speed) var(--sidebar-ease);
+    transition: transform var(--sb-speed) var(--sb-ease);
   }
 
   .mini-sidebar.mobile-open {
     transform: translateX(0);
-    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+    box-shadow: 16px 0 50px rgba(0, 0, 0, 0.45);
   }
 
+  /* the collapsed rail is desktop-only: show everything on mobile */
   .mini-sidebar.collapsed {
-    width: 260px;
+    width: 284px;
   }
 
-  /* the collapsed rail is a desktop-only state: show everything on mobile */
-  .mini-sidebar.collapsed .mini-sidebar-header {
-    padding: 0 14px 0 18px;
-  }
-
-  .mini-sidebar.collapsed .mini-sidebar-brand .mini-sidebar-icon {
-    max-width: 0;
-    opacity: 0;
-  }
-
-  .mini-sidebar.collapsed .mini-sidebar-brand .mini-sidebar-wordmark {
-    max-width: 200px;
-    opacity: 1;
-  }
-
-  .mini-sidebar .mini-sidebar-brand .mini-sidebar-wordmark-img {
-    height: 46px;
-  }
-
-  .mini-sidebar.collapsed .mini-sidebar-section-title {
-    max-height: 24px;
-    margin: 8px 0 12px;
-    opacity: 1;
-  }
-
-  .mini-sidebar.collapsed .mini-sidebar-parent span,
-  .mini-sidebar.collapsed .mini-sidebar-parent .chevron,
-  .mini-sidebar.collapsed .mini-nav-link span,
-  .mini-sidebar.collapsed .mini-sidebar-logout span {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .mini-sidebar.collapsed .mini-sidebar-parent,
-  .mini-sidebar.collapsed .mini-sidebar-logout {
-    padding: 0 12px;
-  }
-
-  .mini-sidebar.collapsed .mini-nav-link {
-    padding: 0 13px;
-  }
-
-  .mini-sidebar-toggle:not(.mobile-close-btn) {
+  .mini-sidebar-edge-toggle {
     display: none;
   }
 
+  .mini-sidebar.collapsed .mini-sidebar-icon {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .mini-sidebar.collapsed .mini-sidebar-wordmark {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .mini-sidebar.collapsed .mini-sidebar-section-title span,
+  .mini-sidebar.collapsed .nav-label,
+  .mini-sidebar.collapsed .mini-sidebar-parent .chevron {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .mini-sidebar.collapsed .mini-sidebar-parent .chevron.rotated {
+    transform: rotate(180deg);
+  }
+
+  .mini-sidebar.collapsed .mini-sidebar-section-title::after {
+    opacity: 0;
+  }
+
   .mobile-close-btn {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--sb-chip);
+    box-shadow: inset 0 0 0 1px var(--sb-chip-border);
+    color: var(--sb-text);
+    cursor: pointer;
   }
 
   .mini-sidebar-overlay {
@@ -588,10 +718,11 @@
     inset: 0;
     z-index: 99;
     display: block;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(10, 6, 10, 0.6);
+    backdrop-filter: blur(3px);
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.25s ease, visibility 0.25s ease;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
   }
 
   .mini-sidebar-overlay.visible {
@@ -608,6 +739,7 @@
   .mini-sidebar,
   .mini-sidebar *,
   .mini-sidebar-overlay {
-    transition: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
