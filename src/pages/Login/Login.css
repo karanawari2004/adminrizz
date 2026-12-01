@@ -1,78 +1,74 @@
 /* ==========================================
-   LOGIN PAGE - CLEAN WHITE & BLUE DESIGN
-   COMPACT LAYOUT + DARK THEME SUPPORT
+   LOGIN PAGE - RIZZTIX ADMIN THEME
+   Plum / mauve dark UI (matches the dashboard)
+   Dark is the default. The component sets data-lp-theme="light"
+   automatically when your app is in light mode (it also still works
+   under .light / .light-mode / .light-theme / [data-theme="light"])
 ========================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-:root {
-  --primary: #0878f9;
-  --primary-dark: #0755df;
-  --text-dark: #17243d;
-  --text-light: #64748b;
-  --border: #d7e1ef;
-  --white: #ffffff;
-  --brand-orange: #ff5128;
-}
-
-/* RESET */
 * {
   box-sizing: border-box;
 }
 
 .login-page {
-  /* ---------- Light theme colours ---------- */
-  --lp-primary: #0878f9;
-  --lp-primary-dark: #0755df;
-  --lp-primary-ring: rgba(8, 120, 249, 0.07);
+  /* ---------- Dashboard dark theme (default) ---------- */
+  --lp-accent: #c98ad6;
+  --lp-accent-strong: #a96fb8;
+  --lp-accent-soft: #e6a9f0;
+  --lp-accent-ring: rgba(201, 138, 214, 0.22);
+  --lp-accent-grad: linear-gradient(135deg, #d9a0e4 0%, #b07ac0 55%, #9560a6 100%);
+  --lp-accent-glow: rgba(201, 138, 214, 0.35);
 
-  --lp-bg: #ffffff;
-  --lp-shape-1a: #dce9ff;
-  --lp-shape-1b: #edf4ff;
-  --lp-shape-2a: #e4eeff;
-  --lp-shape-2b: #f2f7ff;
-  --lp-shape-3: rgba(255, 255, 255, 0.45);
-  --lp-decoration: #bdd5ff;
+  --lp-bg: #060507;
+  --lp-glow-1: rgba(120, 70, 135, 0.35);
+  --lp-glow-2: rgba(70, 50, 120, 0.22);
+  --lp-glow-3: rgba(201, 138, 214, 0.08);
+  --lp-decoration: #7a4f8a;
 
-  --lp-card-bg: rgba(255, 255, 255, 0.96);
-  --lp-card-border: #e0eaff;
-  --lp-card-border-hover: #cbdfff;
+  --lp-card-bg: linear-gradient(165deg, #3a2b3f 0%, #21191f 42%, #0f0b10 100%);
+  --lp-card-border: rgba(255, 255, 255, 0.08);
+  --lp-card-border-hover: rgba(201, 138, 214, 0.28);
   --lp-card-shadow:
-    0 20px 65px rgba(39, 104, 205, 0.09),
-    0 4px 15px rgba(39, 104, 205, 0.035);
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --lp-card-shadow-hover:
-    0 25px 75px rgba(39, 104, 205, 0.12),
-    0 5px 20px rgba(39, 104, 205, 0.05);
+    0 35px 90px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
-  --lp-text: #17243d;
-  --lp-text-light: #64748b;
-  --lp-footer-text: #344765;
+  --lp-text: #f4eef7;
+  --lp-text-light: #a99fb0;
+  --lp-footer-text: #b9afc0;
 
-  --lp-input-bg: #ffffff;
-  --lp-input-border: #d7e1ef;
-  --lp-icon: #455772;
-  --lp-placeholder: #71819b;
-  --lp-toggle: #52647e;
+  --lp-input-bg: rgba(18, 27, 54, 0.85);
+  --lp-input-border: #27345c;
+  --lp-icon-bg: linear-gradient(135deg, #d9a0e4, #a569b5);
+  --lp-icon: #ffffff;
+  --lp-placeholder: #7f88a6;
+  --lp-toggle: #a8b0cc;
+  --lp-autofill: #121b36;
+  --lp-logo: #f4eef7;
 
-  --lp-check-bg: #ffffff;
-  --lp-check-border: #cbd8e9;
+  --lp-check-bg: rgba(18, 27, 54, 0.85);
+  --lp-check-border: #3a4770;
 
-  --lp-error-text: #dc2626;
-  --lp-error-bg: #fef2f2;
-  --lp-error-border: #fecaca;
+  --lp-error-text: #ffb4c0;
+  --lp-error-bg: rgba(120, 25, 50, 0.3);
+  --lp-error-border: rgba(255, 120, 140, 0.35);
 
-  --lp-divider: #dce5f1;
-  --lp-divider-text: #8190a9;
+  --lp-divider: rgba(255, 255, 255, 0.1);
+  --lp-divider-text: #8a7f92;
 
   min-height: 100vh;
   width: 100%;
   position: relative;
   display: flex;
-  flex-direction: column; /* logo on top, card below */
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 25px 20px;
-  color-scheme: light;
+  color-scheme: dark;
   color: var(--lp-text);
   background: var(--lp-bg);
   font-family: 'Inter', sans-serif;
@@ -81,86 +77,85 @@
 }
 
 /* ==========================================
-   DARK THEME
-   Works with the common dark-mode switches. Keep the one
-   your site uses and delete the others if you like.
+   LIGHT VARIANT (optional)
 ========================================== */
 
-:is(.dark, .dark-mode, .dark-theme, [data-theme="dark"]) .login-page {
-  --lp-primary: #3b8bff;
-  --lp-primary-dark: #6aa8ff;
-  --lp-primary-ring: rgba(59, 139, 255, 0.18);
+:is(.light, .light-mode, .light-theme, [data-theme="light"]) .login-page,
+.login-page[data-lp-theme="light"] {
+  --lp-accent: #9a5fae;
+  --lp-accent-strong: #7f4694;
+  --lp-accent-soft: #9a5fae;
+  --lp-accent-ring: rgba(154, 95, 174, 0.16);
+  --lp-accent-glow: rgba(154, 95, 174, 0.28);
 
-  --lp-bg: #0f1115;
-  --lp-shape-1a: #16213a;
-  --lp-shape-1b: #121a2c;
-  --lp-shape-2a: #151f35;
-  --lp-shape-2b: #111827;
-  --lp-shape-3: rgba(255, 255, 255, 0.03);
-  --lp-decoration: #2b4a80;
+  --lp-bg: #faf6fc;
+  --lp-glow-1: rgba(214, 170, 228, 0.55);
+  --lp-glow-2: rgba(190, 170, 240, 0.35);
+  --lp-glow-3: rgba(255, 255, 255, 0.5);
+  --lp-decoration: #d3b0df;
 
-  --lp-card-bg: rgba(23, 26, 33, 0.96);
-  --lp-card-border: #262d3b;
-  --lp-card-border-hover: #33405a;
-  --lp-card-shadow:
-    0 20px 65px rgba(0, 0, 0, 0.45),
-    0 4px 15px rgba(0, 0, 0, 0.25);
-  --lp-card-shadow-hover:
-    0 25px 75px rgba(0, 0, 0, 0.55),
-    0 5px 20px rgba(0, 0, 0, 0.3);
+  --lp-card-bg: linear-gradient(165deg, #ffffff 0%, #f8eefb 100%);
+  --lp-card-border: #ead9f1;
+  --lp-card-border-hover: #d6b6e3;
+  --lp-card-shadow: 0 25px 70px rgba(120, 70, 140, 0.14);
+  --lp-card-shadow-hover: 0 30px 80px rgba(120, 70, 140, 0.2);
 
-  --lp-text: #f1f3f7;
-  --lp-text-light: #9aa3b2;
-  --lp-footer-text: #c3cad6;
+  --lp-text: #2a1c30;
+  --lp-text-light: #766a80;
+  --lp-footer-text: #54475c;
 
-  --lp-input-bg: #12151b;
-  --lp-input-border: #343b48;
-  --lp-icon: #9aa3b2;
-  --lp-placeholder: #7d8797;
-  --lp-toggle: #9aa3b2;
+  --lp-input-bg: #ffffff;
+  --lp-input-border: #e0d3e8;
+  --lp-placeholder: #9a8fa4;
+  --lp-toggle: #6f6279;
+  --lp-autofill: #ffffff;
+  --lp-logo: #2a1c30;
 
-  --lp-check-bg: #12151b;
-  --lp-check-border: #3a4352;
+  --lp-check-bg: #ffffff;
+  --lp-check-border: #d3c3de;
 
-  --lp-error-text: #fca5a5;
-  --lp-error-bg: #2a1418;
-  --lp-error-border: #5c2530;
+  --lp-error-text: #c0262d;
+  --lp-error-bg: #fff1f2;
+  --lp-error-border: #fecdd3;
 
-  --lp-divider: #2a2f3a;
-  --lp-divider-text: #7d8797;
+  --lp-divider: #e6d9ee;
+  --lp-divider-text: #8e8298;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* ==========================================
-   LOGO (just above the login box)
+   LOGO
 ========================================== */
 
 .login-logo {
   position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px; /* gap between logo and box */
+  width: min(220px, 100%);
+  aspect-ratio: 2.24;
+  overflow: hidden;
+  margin-bottom: 18px;
 }
 
 .rizztix-logo {
+  position: absolute;
+  top: -66%;
+  left: -4.2%;
   display: block;
-  width: 190px;
+  width: 184%;
+  max-width: none;
   height: auto;
-  max-width: 100%;
   mix-blend-mode: multiply;
   user-select: none;
   -webkit-user-drag: none;
 }
 
-:is(.dark, .dark-mode, .dark-theme, [data-theme="dark"]) .rizztix-logo {
+.login-page[data-lp-theme="dark"] .rizztix-logo {
   filter: invert(1);
   mix-blend-mode: screen;
 }
 
 /* ==========================================
-   BACKGROUND DECORATIONS
+   BACKGROUND (soft plum glows, like the dashboard)
 ========================================== */
 
 .bg-shape {
@@ -171,39 +166,38 @@
 }
 
 .bg-shape-one {
-  width: 550px;
-  height: 550px;
-  top: -355px;
-  left: -260px;
-  background: linear-gradient(135deg, var(--lp-shape-1a), var(--lp-shape-1b));
+  width: 620px;
+  height: 620px;
+  top: -320px;
+  left: -240px;
+  background: radial-gradient(circle, var(--lp-glow-1), transparent 68%);
   animation: floatShape 9s ease-in-out infinite;
 }
 
 .bg-shape-two {
-  width: 500px;
-  height: 500px;
-  bottom: -340px;
+  width: 560px;
+  height: 560px;
+  bottom: -300px;
   right: -200px;
-  background: linear-gradient(135deg, var(--lp-shape-2a), var(--lp-shape-2b));
+  background: radial-gradient(circle, var(--lp-glow-2), transparent 68%);
   animation: floatShape 11s ease-in-out infinite reverse;
 }
 
 .bg-shape-three {
-  width: 320px;
-  height: 320px;
-  top: -240px;
-  left: -80px;
-  background: var(--lp-shape-3);
-  filter: blur(2px);
+  width: 340px;
+  height: 340px;
+  top: 30%;
+  right: 8%;
+  background: radial-gradient(circle, var(--lp-glow-3), transparent 70%);
 }
 
-/* Decorative Lines */
 .bg-decoration {
   position: absolute;
   width: 9px;
   height: 32px;
   border-radius: 20px;
   background: var(--lp-decoration);
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -223,22 +217,20 @@
 }
 
 /* ==========================================
-   LOGIN CARD
+   CARD
 ========================================== */
 
 .login-card {
   width: 100%;
-  max-width: 650px;
+  max-width: 600px;
   position: relative;
-  padding: 45px 38px 30px;
+  padding: 44px 38px 32px;
   background: var(--lp-card-bg);
-  border: 1.5px solid var(--lp-card-border);
-  border-radius: 26px;
+  border: 1px solid var(--lp-card-border);
+  border-radius: 34px;
   box-shadow: var(--lp-card-shadow);
   animation: cardAppear 0.8s ease both;
-  transition:
-    box-shadow 0.35s ease,
-    border-color 0.35s ease;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
 }
 
 .login-card:hover {
@@ -246,13 +238,9 @@
   box-shadow: var(--lp-card-shadow-hover);
 }
 
-/* ==========================================
-   LOGIN CONTENT
-========================================== */
-
 .login-content {
   width: 100%;
-  max-width: 560px;
+  max-width: 520px;
   margin: auto;
 }
 
@@ -262,27 +250,31 @@
 
 .login-header {
   text-align: center;
-  margin-bottom: 26px;
+  margin-bottom: 28px;
 }
 
 .login-header h1 {
-  font-size: 35px;
-  font-weight: 800;
+  font-size: 36px;
+  font-weight: 600;
   color: var(--lp-text);
-  letter-spacing: -1.2px;
+  letter-spacing: -0.8px;
   margin: 0;
-  animation: headingAppear 0.8s ease both;
+}
+
+/* Optional: wrap "Back" in <span> to tint it like "Report" on the dashboard */
+.login-header h1 span {
+  color: var(--lp-accent-soft);
 }
 
 .login-header p {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 400;
   color: var(--lp-text-light);
   margin: 8px 0 0;
 }
 
 /* ==========================================
-   INPUT GROUP
+   INPUTS (pill fields + gradient icon bubble)
 ========================================== */
 
 .login-input-group {
@@ -291,37 +283,34 @@
 
 .login-input {
   width: 100%;
-  height: 65px;
+  height: 62px;
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 0 23px;
+  gap: 14px;
+  padding: 0 20px 0 12px;
   background: var(--lp-input-bg);
-  border: 2px solid var(--lp-input-border);
-  border-radius: 14px;
-  transition: all 0.3s ease;
+  border: 1.5px solid var(--lp-input-border);
+  border-radius: 999px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-/* Input Icon */
+/* Icon bubble */
 .login-input > svg {
   flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--lp-icon-bg);
   color: var(--lp-icon);
-  transition: all 0.3s ease;
+  box-shadow: 0 6px 16px var(--lp-accent-glow);
 }
 
-/* Input Focus */
 .login-input:focus-within {
-  border-color: var(--lp-primary);
-  background: var(--lp-input-bg);
-  box-shadow: 0 0 0 5px var(--lp-primary-ring);
-  transform: translateY(-1px);
+  border-color: var(--lp-accent);
+  box-shadow: 0 0 0 4px var(--lp-accent-ring);
 }
 
-.login-input:focus-within > svg {
-  color: var(--lp-primary);
-}
-
-/* Input */
 .login-input input {
   width: 100%;
   height: 100%;
@@ -329,7 +318,7 @@
   outline: none;
   background: transparent;
   font-family: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--lp-text);
 }
@@ -340,17 +329,16 @@
   font-weight: 400;
 }
 
-/* Browser autofill (stops the yellow/white box, esp. in dark mode) */
+/* Browser autofill */
 .login-input input:-webkit-autofill,
 .login-input input:-webkit-autofill:hover,
 .login-input input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--lp-text);
-  box-shadow: 0 0 0 1000px var(--lp-input-bg) inset;
+  box-shadow: 0 0 0 1000px var(--lp-autofill) inset;
   caret-color: var(--lp-text);
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Password Toggle */
 .password-toggle {
   display: flex;
   align-items: center;
@@ -358,28 +346,36 @@
   border: none;
   background: transparent;
   color: var(--lp-toggle);
-  padding: 5px;
+  padding: 6px;
+  border-radius: 50%;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: color 0.25s ease, background 0.25s ease;
 }
 
 .password-toggle:hover {
-  color: var(--lp-primary);
-  transform: scale(1.12);
+  color: var(--lp-accent-soft);
+  background: var(--lp-accent-ring);
+}
+
+.password-toggle:focus-visible,
+.login-button:focus-visible,
+.login-options > a:focus-visible,
+.login-footer a:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 3px;
 }
 
 /* ==========================================
-   REMEMBER ME & FORGOT PASSWORD
+   REMEMBER ME / FORGOT PASSWORD
 ========================================== */
 
 .login-options {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 18px 0 25px;
+  margin: 18px 4px 24px;
 }
 
-/* Remember Checkbox */
 .remember-option {
   display: flex;
   align-items: center;
@@ -393,11 +389,11 @@
 
 .remember-option input {
   appearance: none;
-  width: 27px;
-  height: 27px;
+  width: 24px;
+  height: 24px;
   margin: 0;
-  border: 2px solid var(--lp-check-border);
-  border-radius: 7px;
+  border: 1.5px solid var(--lp-check-border);
+  border-radius: 8px;
   background: var(--lp-check-bg);
   cursor: pointer;
   transition: all 0.25s ease;
@@ -405,71 +401,69 @@
 }
 
 .remember-option input:checked {
-  background: var(--lp-primary);
-  border-color: var(--lp-primary);
+  background: var(--lp-accent-grad);
+  border-color: var(--lp-accent);
 }
 
 .remember-option input:checked::after {
   content: "";
   position: absolute;
-  width: 7px;
-  height: 13px;
-  left: 9px;
+  width: 6px;
+  height: 12px;
+  left: 8px;
   top: 3px;
   border: solid #ffffff;
-  border-width: 0 3px 3px 0;
+  border-width: 0 2.5px 2.5px 0;
   transform: rotate(45deg);
 }
 
 .remember-option input:hover {
-  border-color: var(--lp-primary);
+  border-color: var(--lp-accent);
 }
 
-/* Forgot Password */
+.remember-option input:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+}
+
 .login-options > a {
   text-decoration: none;
-  color: var(--lp-primary);
+  color: var(--lp-accent-soft);
   font-size: 15px;
   font-weight: 500;
-  transition: all 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 .login-options > a:hover {
-  color: var(--lp-primary-dark);
+  color: var(--lp-text);
   text-decoration: underline;
 }
 
 /* ==========================================
-   LOGIN BUTTON
+   LOGIN BUTTON (pill, mauve gradient)
 ========================================== */
 
 .login-button {
   width: 100%;
-  height: 62px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 15px;
+  gap: 12px;
   position: relative;
   overflow: hidden;
   border: none;
-  border-radius: 13px;
-  background: linear-gradient(
-    110deg,
-    #2595ff 0%,
-    #0878f9 45%,
-    #0750db 100%
-  );
+  border-radius: 999px;
+  background: var(--lp-accent-grad);
   color: #ffffff;
   font-family: inherit;
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 9px 20px rgba(8, 120, 249, 0.18);
-  transition: all 0.3s ease;
+  box-shadow: 0 12px 28px var(--lp-accent-glow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
 }
 
-/* Shine Animation */
 .login-button::before {
   content: "";
   position: absolute;
@@ -477,12 +471,7 @@
   left: -120%;
   width: 70%;
   height: 100%;
-  background: linear-gradient(
-    110deg,
-    transparent,
-    rgba(255, 255, 255, 0.28),
-    transparent
-  );
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.28), transparent);
   transform: skewX(-20deg);
   transition: left 0.7s ease;
 }
@@ -492,9 +481,9 @@
 }
 
 .login-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(8, 120, 249, 0.28);
-  background: linear-gradient(110deg, #168cff, #0869ee, #0648ce);
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 34px var(--lp-accent-glow);
 }
 
 .login-button:active {
@@ -506,11 +495,11 @@
 }
 
 .login-button:hover svg {
-  transform: translateX(7px);
+  transform: translateX(6px);
 }
 
 /* ==========================================
-   ERROR MESSAGE
+   ERROR
 ========================================== */
 
 .login-error {
@@ -518,15 +507,15 @@
   background: var(--lp-error-bg);
   border: 1px solid var(--lp-error-border);
   padding: 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   text-align: center;
   font-size: 14px;
-  margin: -10px 0 16px;
+  margin: -8px 0 16px;
   animation: errorShake 0.3s ease;
 }
 
 /* ==========================================
-   DIVIDER
+   DIVIDER & FOOTER
 ========================================== */
 
 .login-divider {
@@ -534,25 +523,21 @@
   align-items: center;
   justify-content: center;
   gap: 18px;
-  margin: 25px 0 20px;
+  margin: 24px 0 18px;
 }
 
 .login-divider span {
-  height: 2px;
+  height: 1px;
   flex: 1;
   background: var(--lp-divider);
 }
 
 .login-divider p {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--lp-divider-text);
 }
-
-/* ==========================================
-   FOOTER
-========================================== */
 
 .login-footer {
   text-align: center;
@@ -566,13 +551,13 @@
 }
 
 .login-footer a {
-  color: var(--lp-primary);
+  color: var(--lp-accent-soft);
   text-decoration: none;
-  transition: all 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 .login-footer a:hover {
-  color: var(--lp-primary-dark);
+  color: var(--lp-text);
   text-decoration: underline;
 }
 
@@ -581,127 +566,53 @@
 ========================================== */
 
 @keyframes cardAppear {
-  from {
-    opacity: 0;
-    transform: translateY(25px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes headingAppear {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(25px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes floatShape {
-  0%, 100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(20px, 18px);
-  }
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(20px, 18px); }
 }
 
 @keyframes decorationMove {
-  0%, 100% {
-    transform: translateY(0) rotate(25deg);
-  }
-  50% {
-    transform: translateY(-10px) rotate(35deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(25deg); }
+  50%      { transform: translateY(-10px) rotate(35deg); }
 }
 
 @keyframes errorShake {
-  0%, 100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-5px);
-  }
-  75% {
-    transform: translateX(5px);
-  }
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-5px); }
+  75%      { transform: translateX(5px); }
 }
 
 /* ==========================================
-   RESPONSIVE DESIGN - TABLET
+   TABLET
 ========================================== */
 
 @media (max-width: 768px) {
-  .rizztix-logo {
-    width: 170px;
-  }
+  .login-logo { width: min(170px, 100%); }
 
   .login-card {
     max-width: 500px;
-    padding: 38px 28px 27px;
-    border-radius: 22px;
+    padding: 36px 26px 26px;
+    border-radius: 28px;
   }
 
-  .login-content {
-    max-width: 100%;
-  }
+  .login-content { max-width: 100%; }
+  .login-header h1 { font-size: 30px; }
+  .login-header p { font-size: 15px; }
 
-  .login-header h1 {
-    font-size: 30px;
-  }
+  .login-input { height: 56px; gap: 12px; }
+  .login-input > svg { width: 36px; height: 36px; padding: 9px; }
+  .login-input input { font-size: 15px; }
 
-  .login-header p {
-    font-size: 15px;
-  }
+  .remember-option, .login-options > a { font-size: 13px; }
+  .remember-option input { width: 22px; height: 22px; }
+  .remember-option input:checked::after { width: 5px; height: 11px; left: 7px; top: 2px; }
 
-  .login-input {
-    height: 58px;
-    padding: 0 18px;
-    gap: 14px;
-  }
-
-  .login-input input {
-    font-size: 15px;
-  }
-
-  .login-options {
-    margin: 17px 0 22px;
-  }
-
-  .remember-option {
-    font-size: 13px;
-    gap: 9px;
-  }
-
-  .remember-option input {
-    width: 23px;
-    height: 23px;
-  }
-
-  .remember-option input:checked::after {
-    width: 6px;
-    height: 11px;
-    left: 7px;
-    top: 2px;
-  }
-
-  .login-options > a {
-    font-size: 13px;
-  }
-
-  .login-button {
-    height: 55px;
-    font-size: 19px;
-  }
-
-  .login-footer p {
-    font-size: 13px;
-  }
+  .login-button { height: 54px; font-size: 17px; }
+  .login-footer p { font-size: 13px; }
 }
 
 /* ==========================================
@@ -709,111 +620,40 @@
 ========================================== */
 
 @media (max-width: 480px) {
-  .login-page {
-    padding: 15px;
-  }
-
-  .rizztix-logo {
-    width: 140px;
-  }
-
-  .login-logo {
-    margin-bottom: 12px;
-  }
+  .login-page { padding: 15px; }
+  .login-logo { width: min(140px, 100%); }
+  .login-logo { margin-bottom: 12px; }
 
   .login-card {
     max-width: 100%;
-    padding: 30px 18px 24px;
-    border-radius: 18px;
+    padding: 28px 16px 22px;
+    border-radius: 24px;
   }
 
-  .login-header {
-    margin-bottom: 22px;
-  }
+  .login-header { margin-bottom: 22px; }
+  .login-header h1 { font-size: 26px; }
+  .login-header p { font-size: 13px; line-height: 1.5; }
 
-  .login-header h1 {
-    font-size: 26px;
-  }
+  .login-input { height: 52px; padding: 0 14px 0 8px; gap: 10px; }
+  .login-input > svg { width: 34px; height: 34px; padding: 8px; }
+  .login-input input { font-size: 14px; }
 
-  .login-header p {
-    font-size: 13px;
-    line-height: 1.5;
-  }
+  .login-options { gap: 8px; margin: 16px 2px 20px; }
+  .remember-option, .login-options > a { font-size: 12px; }
+  .remember-option { gap: 7px; }
+  .remember-option input { width: 20px; height: 20px; }
+  .remember-option input:checked::after { width: 5px; height: 9px; left: 6px; top: 2px; }
 
-  .login-input {
-    height: 52px;
-    padding: 0 13px;
-    gap: 10px;
-    border-radius: 12px;
-  }
+  .login-button { height: 50px; font-size: 16px; }
+  .login-divider { margin: 20px 0 16px; gap: 15px; }
+  .login-divider p { font-size: 13px; }
+  .login-footer p { font-size: 12px; }
 
-  .login-input input {
-    font-size: 14px;
-  }
-
-  .login-input > svg {
-    width: 21px;
-    height: 21px;
-  }
-
-  .login-options {
-    gap: 8px;
-    margin: 16px 0 22px;
-  }
-
-  .remember-option {
-    font-size: 11px;
-    gap: 7px;
-  }
-
-  .remember-option input {
-    width: 20px;
-    height: 20px;
-  }
-
-  .remember-option input:checked::after {
-    width: 5px;
-    height: 9px;
-    left: 6px;
-    top: 2px;
-  }
-
-  .login-options > a {
-    font-size: 11px;
-  }
-
-  .login-button {
-    height: 50px;
-    font-size: 17px;
-    border-radius: 12px;
-  }
-
-  .login-divider {
-    margin: 22px 0 18px;
-    gap: 15px;
-  }
-
-  .login-divider p {
-    font-size: 13px;
-  }
-
-  .login-footer p {
-    font-size: 11px;
-  }
-
-  .bg-shape-one {
-    width: 350px;
-    height: 350px;
-  }
-
-  .bg-shape-two {
-    width: 350px;
-    height: 350px;
-  }
+  .bg-shape-one, .bg-shape-two { width: 360px; height: 360px; }
 }
 
 /* ==========================================
-   ACCESSIBILITY
+   REDUCED MOTION
 ========================================== */
 
 @media (prefers-reduced-motion: reduce) {

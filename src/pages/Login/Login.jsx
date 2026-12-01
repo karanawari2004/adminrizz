@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Mail,
   LockKeyhole,
@@ -9,17 +9,80 @@ import {
 import { useNavigate } from "react-router-dom";
 import "./Login.css";
 
-function RizzTixLogo() {
-  return (
-    <img
-      src="/rizztixx-logo-dark-theme.png"
-      alt="rizztixx"
-      className="rizztix-logo"
-    />
-  );
+/* =====================================================
+   THEME DETECTION
+   The login page follows the same theme as the rest of your app.
+   It understands:
+     - data-theme="light" | "dark" on <html> / <body> / a wrapper
+     - class "light", "light-mode", "light-theme" (or the dark ones)
+     - localStorage "theme" / "admin-theme" / "rizztixx-theme"
+   Dark is the default when nothing is set.
+   You can also force it:  <Login theme="light" />
+===================================================== */
+
+const LIGHT_CLASS = /(^|\s)(light|light-mode|light-theme)(\s|$)/;
+const DARK_CLASS = /(^|\s)(dark|dark-mode|dark-theme)(\s|$)/;
+
+function resolveTheme(el) {
+  if (typeof document === "undefined") return "dark";
+
+  const holder = el ? el.closest("[data-theme]") : null;
+
+  const attr =
+    holder?.getAttribute("data-theme") ??
+    document.documentElement.getAttribute("data-theme") ??
+    document.body?.getAttribute("data-theme");
+
+  if (attr) return attr.toLowerCase().includes("light") ? "light" : "dark";
+
+  const nodes = [document.documentElement, document.body];
+  const cls = (n) => (n && typeof n.className === "string" ? n.className : "");
+
+  if (nodes.some((n) => LIGHT_CLASS.test(cls(n)))) return "light";
+  if (nodes.some((n) => DARK_CLASS.test(cls(n)))) return "dark";
+
+  try {
+    const saved =
+      localStorage.getItem("rizztix-admin-theme") ||
+      localStorage.getItem("theme") ||
+      localStorage.getItem("admin-theme") ||
+      localStorage.getItem("rizztixx-theme");
+    if (saved) return saved.toLowerCase().includes("light") ? "light" : "dark";
+  } catch {
+    /* storage unavailable */
+  }
+
+  return "dark";
 }
 
-export default function Login() {
+export default function Login({ theme: themeProp }) {
+  const pageRef = useRef(null);
+  const [autoTheme, setAutoTheme] = useState("dark");
+  const theme = themeProp || autoTheme;
+
+  /* FOLLOW THE APP THEME */
+
+  useLayoutEffect(() => {
+    if (themeProp) return undefined;
+
+    const update = () => setAutoTheme(resolveTheme(pageRef.current));
+    update();
+
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+
+    window.addEventListener("storage", update);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("storage", update);
+    };
+  }, [themeProp]);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -45,7 +108,7 @@ export default function Login() {
   };
 
   return (
-    <main className="login-page">
+    <main ref={pageRef} data-lp-theme={theme} className="login-page">
       {/* Background Decorations */}
       <div className="bg-shape bg-shape-one"></div>
       <div className="bg-shape bg-shape-two"></div>
@@ -56,7 +119,12 @@ export default function Login() {
 
       {/* Logo */}
       <div className="login-logo">
-        <RizzTixLogo />
+        <img
+          alt="Rizztixx"
+          className="rizztix-logo"
+          draggable="false"
+          src="/rizztixx-logo-dark-theme.png"
+        />
       </div>
 
       {/* Login Card */}
