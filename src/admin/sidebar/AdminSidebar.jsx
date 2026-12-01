@@ -21,14 +21,6 @@ import {
 import "./AdminSidebar.css";
 
 /* =====================================================
-   LOGO FILES (put these in your /public folder)
-===================================================== */
-
-const LOGO_LIGHT = "/rizztixx-logo-light-theme.png";
-const LOGO_DARK = "/rizztixx-logo-dark-theme.png";
-const LOGO_ICON = "/rizztixx-icon.png";
-
-/* =====================================================
    ROUTE GROUPS
    (a parent opens + highlights when one of its pages
    is the current route)
@@ -250,24 +242,18 @@ export default function AdminSidebar({
               aria-label="rizztixx admin home"
               title={collapsed ? "rizztixx" : undefined}
             >
-              <img
-                src={LOGO_ICON}
-                alt=""
-                aria-hidden="true"
-                className="mini-sidebar-icon"
-              />
+              <span className="mini-sidebar-icon" aria-hidden="true">
+                <img
+                  src="/rizztixx-logo-dark-theme.png"
+                  alt=""
+                />
+              </span>
 
               <span className="mini-sidebar-wordmark">
                 <img
-                  src={LOGO_LIGHT}
-                  alt="rizztixx"
-                  className="mini-sidebar-wordmark-img wordmark-light"
-                />
-                <img
-                  src={LOGO_DARK}
+                  src="/rizztixx-logo-dark-theme.png"
                   alt=""
-                  aria-hidden="true"
-                  className="mini-sidebar-wordmark-img wordmark-dark"
+                  className="mini-sidebar-logo"
                 />
               </span>
             </NavLink>

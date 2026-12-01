@@ -1,6 +1,7 @@
 .admin-shell[data-theme] :is(
   .admin-catalog-page,
   .admin-events-page,
+  .admin-clubs-page,
   .admin-artists-page,
   .admin-club-managers-page,
   .admin-genres-page,
@@ -15,7 +16,9 @@
 }
 
 .admin-shell[data-theme] :is(
+  .admin-catalog-page,
   .admin-events-page,
+  .admin-clubs-page,
   .admin-artists-page,
   .admin-club-managers-page,
   .admin-genres-page,
@@ -28,9 +31,15 @@
   --primary: var(--admin-primary);
   --primary-dark: var(--admin-primary-hover);
   --primary-light: var(--admin-primary-soft);
+  --primary-border: var(--admin-border);
+  --primary-text: var(--admin-primary);
+  --primary-soft: var(--admin-primary-soft);
+  --on-primary: #ffffff;
   --blue: var(--admin-primary);
   --blue-dark: var(--admin-primary-hover);
   --blue-light: var(--admin-primary-soft);
+  --blue-soft: var(--admin-primary-soft);
+  --blue-border: var(--admin-border);
   --black: var(--admin-text);
   --secondary: var(--admin-muted);
   --text: var(--admin-text);
@@ -48,6 +57,24 @@
   --phase-blue-dark: var(--admin-primary-hover);
   --phase-blue-light: var(--admin-primary-soft);
   --phase-blue-soft: var(--admin-row-hover);
+  --club-primary: var(--admin-primary);
+  --club-primary-dark: var(--admin-primary-hover);
+  --club-primary-soft: var(--admin-primary-soft);
+  --club-primary-border: var(--admin-border);
+  --club-text: var(--admin-text);
+  --club-muted: var(--admin-muted);
+  --club-border: var(--admin-border);
+  --club-bg: var(--admin-bg);
+  --club-white: var(--admin-panel);
+  --manager-blue: var(--admin-primary);
+  --manager-blue-dark: var(--admin-primary-hover);
+  --manager-blue-light: var(--admin-primary-soft);
+  --manager-blue-soft: var(--admin-row-hover);
+  --manager-bg: var(--admin-bg);
+  --manager-white: var(--admin-panel);
+  --manager-text: var(--admin-text);
+  --manager-muted: var(--admin-muted);
+  --manager-border: var(--admin-border);
   --phase-bg: var(--admin-bg);
   --phase-white: var(--admin-panel);
   --phase-text: var(--admin-text);
@@ -75,6 +102,21 @@
   --sr-navy: var(--admin-primary-hover);
 }
 
+.admin-shell[data-theme] .admin-artists-page {
+  --bg: var(--admin-bg);
+  --panel: var(--admin-panel);
+  --panel-light: var(--admin-row-hover);
+  --field: var(--admin-control-bg);
+  --head: var(--admin-table-head);
+  --row-hover: var(--admin-row-hover);
+  --border-strong: var(--admin-control-border);
+  --scheme: light;
+}
+
+.admin-shell[data-theme="dark"] .admin-artists-page {
+  --scheme: dark;
+}
+
 .admin-shell[data-theme] :is(
   [class*="card"],
   [class*="panel"],
@@ -99,6 +141,7 @@
 .admin-shell[data-theme] :is(
   .admin-catalog-page,
   .admin-events-page,
+  .admin-clubs-page,
   .admin-artists-page,
   .admin-club-managers-page,
   .admin-genres-page,
@@ -114,6 +157,7 @@
 .admin-shell[data-theme] :is(
   .admin-catalog-page,
   .admin-events-page,
+  .admin-clubs-page,
   .admin-artists-page,
   .admin-club-managers-page,
   .admin-genres-page,
@@ -172,7 +216,7 @@
 .admin-shell[data-theme] textarea:focus,
 .admin-shell[data-theme] select:focus {
   border-color: var(--admin-primary) !important;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary) 24%, transparent);
 }
 
 .admin-shell[data-theme] button:not(.admin-primary-button):not(.admin-theme-toggle):not(.admin-nav-heading):not(.admin-nav-child):not(.admin-nav-parent):not(.admin-drawer-backdrop):not(.utility-submit-button):not(.sr-load-button):not(.er-download-button) {
@@ -238,6 +282,85 @@
   color: #24559b !important;
 }
 
+.admin-shell[data-theme] :is(
+  .admin-catalog-search,
+  .admin-catalog-stat-icon,
+  .admin-category-icon,
+  .admin-events-pill,
+  .admin-genres-search,
+  .admin-genre-icon,
+  .admin-genre-events-pill,
+  .admin-genres-modal-icon,
+  .admin-clubs-search,
+  .admin-club-stat-icon,
+  .admin-club-section-icon,
+  .admin-club-slug,
+  .admin-club-gallery-count,
+  .ux-icon,
+  .utility-icon,
+  .utility-badge,
+  .utility-status
+) {
+  border-color: var(--admin-border) !important;
+  background-color: var(--admin-primary-soft) !important;
+  color: var(--admin-primary) !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page :is(
+  .admin-manager-invite-button,
+  .admin-manager-refresh-button
+) {
+  border-color: var(--admin-primary) !important;
+  background: var(--admin-primary) !important;
+  color: #ffffff !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page :is(
+  .admin-manager-invite-button,
+  .admin-manager-refresh-button
+):hover:not(:disabled) {
+  border-color: var(--admin-primary-hover) !important;
+  background: var(--admin-primary-hover) !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page .admin-managers-content {
+  border-color: var(--admin-border) !important;
+  background: var(--admin-panel) !important;
+  color: var(--admin-text) !important;
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-shell[data-theme] .admin-club-managers-page .admin-manager-invite-form {
+  border-color: var(--admin-border) !important;
+  background: var(--admin-row-hover) !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page .admin-manager-invite-form:hover {
+  border-color: var(--admin-primary) !important;
+  background: var(--admin-row-hover) !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page :is(.ux-trigger, .ux-pop) {
+  border-color: var(--admin-control-border) !important;
+  background: var(--admin-control-bg) !important;
+  color: var(--admin-text) !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page :is(.ux-trigger:hover, .ux-trigger.is-open, .ux-trigger:focus-visible) {
+  border-color: var(--admin-primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary) 18%, transparent);
+}
+
+.admin-shell[data-theme] .admin-club-managers-page .ux-option:is(:hover, .is-active, .is-selected) {
+  background: var(--admin-row-hover) !important;
+}
+
+.admin-shell[data-theme] .admin-club-managers-page .admin-manager-empty {
+  border-color: var(--admin-border) !important;
+  background: var(--admin-row-hover) !important;
+  color: var(--admin-muted) !important;
+}
+
 .admin-shell[data-theme="dark"] .admin-status-pill.ongoing {
   border-color: #315d49;
   background: #20372d;
@@ -260,6 +383,50 @@
   border-color: var(--admin-border) !important;
   background: var(--admin-panel) !important;
   color: var(--admin-text) !important;
+}
+
+.admin-shell[data-theme] .catalog-modal {
+  border-color: var(--admin-border);
+  background: var(--admin-panel);
+  color: var(--admin-text);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-shell[data-theme] .catalog-modal-header,
+.admin-shell[data-theme] .catalog-modal-footer {
+  border-color: var(--admin-border);
+  background: var(--admin-row-hover);
+}
+
+.admin-shell[data-theme] .catalog-modal-header h2,
+.admin-shell[data-theme] .catalog-modal-field label {
+  color: var(--admin-text);
+}
+
+.admin-shell[data-theme] .catalog-modal-header p {
+  color: var(--admin-muted);
+}
+
+.admin-shell[data-theme] .catalog-modal-body {
+  background: var(--admin-panel);
+}
+
+.admin-shell[data-theme] .catalog-modal-close {
+  border-color: var(--admin-border);
+  background: var(--admin-control-bg);
+  color: var(--admin-text);
+}
+
+.admin-shell[data-theme] .catalog-modal-body .catalog-error {
+  border-color: #efb4b8;
+  background: #fff0f1;
+  color: #a42632;
+}
+
+.admin-shell[data-theme="dark"] .catalog-modal-body .catalog-error {
+  border-color: #75434b;
+  background: #3a252c;
+  color: #ffc2c6;
 }
 
 .admin-shell[data-theme] .utility-error {
@@ -381,7 +548,7 @@
 }
 
 .admin-shell[data-theme="light"] .admin-catalog-page .admin-icon-action {
-  color: #2563eb;
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme] .admin-event-phases-page .admin-phases-panel,
@@ -480,22 +647,22 @@
 }
 
 .admin-shell[data-theme="dark"] .sales-report-page .sr-donut-bg {
-  stroke: #394a60;
+  stroke: var(--admin-border);
 }
 
 .admin-shell[data-theme="dark"] .sales-report-page .sr-live {
-  color: #c5ddff;
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme="dark"] .sales-report-page .sr-channel-tag {
   background: var(--admin-primary-soft);
-  color: #d8e8ff;
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme="dark"] .sales-report-page .sr-status {
   border-color: var(--admin-border);
   background: var(--admin-primary-soft);
-  color: #d8e8ff;
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme="dark"] .admin-club-card {
@@ -523,6 +690,16 @@
   border-color: var(--admin-control-border);
   background: var(--admin-control-bg);
   color: var(--admin-text);
+}
+
+.admin-shell[data-theme] .admin-club-card select:focus {
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary) 20%, transparent);
+}
+
+.admin-shell[data-theme] .admin-club-card p::before {
+  border-color: var(--admin-primary);
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme] .admin-utility-page :is(.utility-icon, .utility-empty-icon) {
@@ -615,32 +792,32 @@
 }
 
 .admin-shell[data-theme] .sales-report-page .sr-table-wrapper {
-  border-color: #2b3749 !important;
-  background: #1e293b !important;
+  border-color: var(--admin-border) !important;
+  background: var(--admin-panel) !important;
 }
 
 .admin-shell[data-theme] .sales-report-page .sr-table {
-  background: #1e293b !important;
+  background: var(--admin-panel) !important;
 }
 
 .admin-shell[data-theme] .sales-report-page .sr-table thead th {
   border-right-color: transparent !important;
-  border-bottom-color: #2b3749 !important;
-  background: #1e293b !important;
-  color: #9aa8bb !important;
+  border-bottom-color: var(--admin-border) !important;
+  background: var(--admin-table-head) !important;
+  color: var(--admin-table-head-text) !important;
 }
 
 .admin-shell[data-theme] .sales-report-page .sr-table tbody td {
   border-right-color: transparent !important;
-  border-bottom-color: #2b3749 !important;
-  background: #1e293b !important;
-  color: #cbd5e1 !important;
+  border-bottom-color: var(--admin-border) !important;
+  background: var(--admin-panel) !important;
+  color: var(--admin-text) !important;
 }
 
 .admin-shell[data-theme] .sales-report-page .sr-table tbody td:first-child {
-  color: #f1f5f9 !important;
+  color: var(--admin-text) !important;
 }
 
 .admin-shell[data-theme] .sales-report-page .sr-table tbody tr:hover td {
-  background: #263449 !important;
+  background: var(--admin-row-hover) !important;
 }

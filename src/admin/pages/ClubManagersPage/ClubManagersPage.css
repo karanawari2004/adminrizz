@@ -4,18 +4,18 @@
 ========================================================= */
 
 .admin-club-managers-page {
-  --manager-blue: #2563c5;
-  --manager-blue-dark: #174b9a;
-  --manager-blue-light: #eaf2ff;
-  --manager-blue-soft: #f3f7ff;
+  --manager-blue: #a45fa1;
+  --manager-blue-dark: #874d84;
+  --manager-blue-light: #f1e4f1;
+  --manager-blue-soft: #faf5fa;
 
-  --manager-bg: #f4f7fc;
+  --manager-bg: #e6dde4;
   --manager-white: #ffffff;
 
-  --manager-text: #111827;
-  --manager-muted: #596579;
+  --manager-text: #241822;
+  --manager-muted: #7a6a76;
 
-  --manager-border: #e1e8f2;
+  --manager-border: #e3d7e2;
   --manager-green: #15945b;
   --manager-red: #dc3545;
 
@@ -33,7 +33,7 @@
   color: var(--manager-text);
 
   background:
-    radial-gradient(circle at 90% 5%, rgba(37, 99, 197, 0.08), transparent 30%),
+    radial-gradient(circle at 90% 5%, color-mix(in srgb, var(--manager-blue) 8%, transparent), transparent 30%),
     linear-gradient(135deg, #f8faff 0%, #f1f5fc 55%, #edf3fc 100%);
 
   font-family: inherit;
@@ -72,14 +72,14 @@
   top: -140px;
   right: -100px;
 
-  background: rgba(59, 130, 246, 0.1);
+  background: color-mix(in srgb, var(--manager-blue) 10%, transparent);
 }
 
 .admin-club-managers-page::after {
   bottom: -150px;
   left: -120px;
 
-  background: rgba(96, 165, 250, 0.09);
+  background: color-mix(in srgb, var(--manager-blue) 9%, transparent);
 
   animation-delay: 2s;
 }
@@ -115,7 +115,7 @@
 
   box-shadow:
     0 4px 15px rgba(30, 65, 110, 0.035),
-    0 12px 35px rgba(37, 99, 197, 0.045);
+    0 12px 35px color-mix(in srgb, var(--manager-blue) 5%, transparent);
 
   animation: managerPanelEnter 0.65s ease both;
 
@@ -127,7 +127,7 @@
 .admin-club-managers-page .admin-managers-content:hover {
   border-color: #c9dcf5;
 
-  box-shadow: 0 12px 35px rgba(37, 99, 197, 0.075);
+  box-shadow: 0 12px 35px color-mix(in srgb, var(--manager-blue) 8%, transparent);
 }
 
 @keyframes managerPanelEnter {
@@ -209,17 +209,17 @@
 
   background-color: #fbfdff;
 
-  box-shadow: 0 3px 10px rgba(37, 99, 197, 0.055);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--manager-blue) 6%, transparent);
 }
 
 .admin-club-managers-page .admin-manager-field input:focus {
-  border-color: #3478d5;
+  border-color: var(--manager-blue);
 
   background: #ffffff;
 
   box-shadow:
-    0 0 0 3px rgba(37, 99, 197, 0.11),
-    0 5px 13px rgba(37, 99, 197, 0.06);
+    0 0 0 3px color-mix(in srgb, var(--manager-blue) 11%, transparent),
+    0 5px 13px color-mix(in srgb, var(--manager-blue) 6%, transparent);
 
   transform: translateY(-1px);
 }
@@ -268,16 +268,16 @@
 .admin-club-managers-page .ux-trigger:hover {
   border-color: #8eb6ec;
 
-  box-shadow: 0 3px 10px rgba(37, 99, 197, 0.055);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--manager-blue) 6%, transparent);
 }
 
 .admin-club-managers-page .ux-trigger.is-open,
 .admin-club-managers-page .ux-trigger:focus-visible {
-  border-color: #3478d5;
+  border-color: var(--manager-blue);
 
   box-shadow:
-    0 0 0 3px rgba(37, 99, 197, 0.12),
-    0 5px 13px rgba(37, 99, 197, 0.06);
+    0 0 0 3px color-mix(in srgb, var(--manager-blue) 12%, transparent),
+    0 5px 13px color-mix(in srgb, var(--manager-blue) 6%, transparent);
 
   outline: none;
 }
@@ -293,8 +293,8 @@
 
   border-radius: 9px;
 
-  background: #eaf2ff;
-  color: #2563c5;
+  background: var(--manager-blue-light);
+  color: var(--manager-blue);
 }
 
 .admin-club-managers-page .ux-value {
@@ -340,7 +340,7 @@
 
   box-shadow:
     0 4px 12px rgba(30, 65, 110, 0.06),
-    0 18px 40px rgba(37, 99, 197, 0.14);
+    0 18px 40px color-mix(in srgb, var(--manager-blue) 14%, transparent);
 
   animation: uxPop 0.16s ease both;
 
@@ -448,7 +448,7 @@
 .admin-club-managers-page .ux-check {
   flex-shrink: 0;
 
-  color: #2563c5;
+  color: var(--manager-blue);
 }
 
 /* =========================================================
@@ -484,7 +484,7 @@
 
   border-radius: 5px;
 
-  background: linear-gradient(180deg, #2563c5, #60a5fa);
+  background: linear-gradient(180deg, var(--manager-blue-dark), var(--manager-blue));
 }
 
 /* =========================================================
@@ -519,7 +519,7 @@
 
   background: #ffffff;
 
-  box-shadow: 0 7px 20px rgba(37, 99, 197, 0.045);
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--manager-blue) 5%, transparent);
 }
 
 /* =========================================================
@@ -561,10 +561,10 @@
 
   overflow: hidden;
 
-  border: 1px solid #2563c5;
+  border: 1px solid var(--manager-blue);
   border-radius: 9px;
 
-  background: linear-gradient(120deg, #2563c5, #3478d5);
+  background: linear-gradient(120deg, var(--manager-blue), var(--manager-blue-dark));
 
   color: #ffffff;
 
@@ -574,7 +574,7 @@
 
   cursor: pointer;
 
-  box-shadow: 0 5px 14px rgba(37, 99, 197, 0.19);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--manager-blue) 19%, transparent);
 
   transition:
     transform 0.3s ease,
@@ -612,11 +612,11 @@
 
 .admin-club-managers-page .admin-manager-invite-button:hover,
 .admin-club-managers-page .admin-manager-refresh-button:hover {
-  background: linear-gradient(120deg, #174b9a, #2563c5);
+  background: linear-gradient(120deg, var(--manager-blue-dark), var(--manager-blue));
 
   box-shadow:
-    0 9px 22px rgba(37, 99, 197, 0.28),
-    0 0 0 3px rgba(37, 99, 197, 0.07);
+    0 9px 22px color-mix(in srgb, var(--manager-blue) 28%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--manager-blue) 7%, transparent);
 
   transform: translateY(-3px);
 }
@@ -711,7 +711,7 @@
 
   background: #f3f8ff;
 
-  box-shadow: 0 8px 22px rgba(37, 99, 197, 0.05);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--manager-blue) 5%, transparent);
 }
 
 /* =========================================================
@@ -728,7 +728,7 @@
 
 .admin-club-managers-page button:focus-visible,
 .admin-club-managers-page input:focus-visible {
-  outline: 2px solid #3478d5;
+  outline: 2px solid var(--manager-blue);
   outline-offset: 3px;
 }
 
@@ -755,7 +755,7 @@
 }
 
 .admin-club-managers-page::-webkit-scrollbar-thumb:hover {
-  background: #3478d5;
+  background: var(--manager-blue);
 }
 
 /* =========================================================

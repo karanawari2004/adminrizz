@@ -9,31 +9,13 @@ import {
 import { useNavigate } from "react-router-dom";
 import "./Login.css";
 
-/*
-  Logo files: put both PNGs in your project's /public folder:
-    public/rizztixx-logo-light-theme.png
-    public/rizztixx-logo-dark-theme.png
-  The CSS shows the right one for the current theme.
-*/
-const LOGO_LIGHT = "./rizztixx-logo-light-theme.png";
-const LOGO_DARK = "./rizztixx-logo-dark-theme.png";
-
-/* RIZZTIXX logo (light + dark versions) */
 function RizzTixLogo() {
   return (
-    <>
-      <img
-        src={LOGO_LIGHT}
-        alt="rizztixx"
-        className="rizztix-logo rizztix-logo-light"
-      />
-      <img
-        src={LOGO_DARK}
-        alt=""
-        aria-hidden="true"
-        className="rizztix-logo rizztix-logo-dark"
-      />
-    </>
+    <img
+      src="/rizztixx-logo-dark-theme.png"
+      alt="rizztixx"
+      className="rizztix-logo"
+    />
   );
 }
 

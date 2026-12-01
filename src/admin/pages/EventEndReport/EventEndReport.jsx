@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./EventEndReport.css";
 
 /* =====================================================
@@ -6,10 +6,10 @@ import "./EventEndReport.css";
 ===================================================== */
 
 const clubs = [
-  { name: "All Partners", initials: "AP", description: "Every club", tone: "all" },
-  { name: "Thalaasa", initials: "TH", description: "12 events", tone: "teal" },
-  { name: "Goa Club", initials: "GC", description: "8 events", tone: "orange" },
-  { name: "Rizztixx", initials: "RZ", description: "5 events", tone: "purple" },
+  { value: "All Partners", label: "All Partners", description: "Every club", initials: "AP" },
+  { value: "Thalaasa", label: "Thalaasa", description: "12 events", initials: "TH" },
+  { value: "Goa Club", label: "Goa Club", description: "8 events", initials: "GC" },
+  { value: "Rizztixx", label: "Rizztixx", description: "5 events", initials: "RZ" },
 ];
 
 const completedEvents = [
@@ -17,17 +17,18 @@ const completedEvents = [
   { id: "ev-2", club: "Goa Club", name: "After Dark", date: "2026-11-16" },
 ];
 
+const DEFAULT_FROM = "2026-11-15";
+const DEFAULT_TO = "2026-11-19";
+
 /* =====================================================
    DATE HELPERS
 ===================================================== */
 
-const fmtDate = (d) => d.split("-").reverse().join("-");
+const fmtDate = (d) => (d ? d.split("-").reverse().join("-") : "");
 
 const parseDate = (value) => {
   if (!value) return new Date();
-
   const [year, month, day] = value.split("-").map(Number);
-
   return new Date(year, month - 1, day);
 };
 
@@ -35,208 +36,371 @@ const formatISO = (date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 };
 
-const sameDate = (a, b) => {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-};
+const sameDate = (a, b) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
 
-const prefersReduced = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const quickRanges = [
+  {
+    key: "today",
+    label: "Today",
+    get: () => {
+      const t = new Date();
+      return [t, t];
+    },
+  },
+  {
+    key: "7d",
+    label: "Last 7 days",
+    get: () => {
+      const t = new Date();
+      return [new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6), t];
+    },
+  },
+  {
+    key: "month",
+    label: "This month",
+    get: () => {
+      const t = new Date();
+      return [
+        new Date(t.getFullYear(), t.getMonth(), 1),
+        new Date(t.getFullYear(), t.getMonth() + 1, 0),
+      ];
+    },
+  },
+  {
+    key: "last",
+    label: "Last month",
+    get: () => {
+      const t = new Date();
+      return [
+        new Date(t.getFullYear(), t.getMonth() - 1, 1),
+        new Date(t.getFullYear(), t.getMonth(), 0),
+      ];
+    },
+  },
+];
 
 /* =====================================================
-   FLOATING SPARKS
+   THEME DETECTION
+   Works with class / data-attribute toggles AND falls back
+   to reading the real background colour behind the page,
+   so it matches your dashboard's Light / Dark button.
 ===================================================== */
 
-function Sparks() {
-  const ref = useRef(null);
+const parseRgb = (str) => {
+  const m = str && str.match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const parts = m[1].split(/[,\s/]+/).filter(Boolean).map(parseFloat);
+  const [r, g, b] = parts;
+  const a = parts.length > 3 ? parts[3] : 1;
+  return { r, g, b, a };
+};
 
-  useEffect(() => {
-    if (prefersReduced()) return undefined;
+const luminance = ({ r, g, b }) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-    const cv = ref.current;
-    if (!cv) return undefined;
+const detectTheme = (el) => {
+  if (typeof document === "undefined") return "light";
 
-    const parent = cv.parentElement;
-    const cx = cv.getContext("2d");
+  /* 1. explicit attribute / class on <html> or <body> */
+  const roots = [document.documentElement, document.body];
 
-    const colors = ["#ff8a1f", "#ff3d81", "#8b5cf6", "#22d3ee"];
+  for (const root of roots) {
+    if (!root) continue;
 
-    let W = 0;
-    let H = 0;
-    let raf;
+    for (const attr of ["data-theme", "data-bs-theme", "data-mode", "data-color-mode"]) {
+      const v = (root.getAttribute(attr) || "").toLowerCase();
+      if (v === "dark") return "dark";
+      if (v === "light") return "light";
+    }
 
-    const size = () => {
-      W = cv.width = parent.clientWidth;
-      H = cv.height = parent.clientHeight;
+    const c = root.classList;
+    if (c.contains("dark") || c.contains("dark-mode") || c.contains("theme-dark") || c.contains("dark-theme")) {
+      return "dark";
+    }
+    if (c.contains("light") || c.contains("light-mode") || c.contains("theme-light") || c.contains("light-theme")) {
+      return "light";
+    }
+  }
+
+  /* 2. nearest solid background behind the page */
+  let node = el ? el.parentElement : null;
+  while (node) {
+    const bg = parseRgb(getComputedStyle(node).backgroundColor);
+    if (bg && bg.a > 0.5) return luminance(bg) < 0.5 ? "dark" : "light";
+    node = node.parentElement;
+  }
+
+  /* 3. inherited text colour (light text => dark theme) */
+  if (el && el.parentElement) {
+    const fg = parseRgb(getComputedStyle(el.parentElement).color);
+    if (fg) return luminance(fg) > 0.6 ? "dark" : "light";
+  }
+
+  return "light";
+};
+
+function useTheme(ref, forced) {
+  const [detected, setDetected] = useState("light");
+
+  useLayoutEffect(() => {
+    if (forced) return undefined;
+
+    let timers = [];
+
+    const run = () => {
+      const next = detectTheme(ref.current);
+      setDetected((prev) => (prev === next ? prev : next));
     };
 
-    size();
-
-    const ro = new ResizeObserver(size);
-    ro.observe(parent);
-
-    const particles = Array.from({ length: 55 }, (_, i) => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: Math.random() * 2.2 + 0.5,
-      v: Math.random() * 0.5 + 0.15,
-      c: colors[i % 4],
-      o: Math.random() * 0.6 + 0.2,
-    }));
-
-    const loop = () => {
-      cx.clearRect(0, 0, W, H);
-
-      particles.forEach((p) => {
-        p.y -= p.v;
-        p.x += Math.sin(p.y / 60) * 0.3;
-
-        if (p.y < -10) {
-          p.y = H + 10;
-          p.x = Math.random() * W;
-        }
-
-        cx.beginPath();
-        cx.arc(p.x, p.y, p.r, 0, 7);
-
-        cx.fillStyle = p.c;
-        cx.globalAlpha = p.o;
-        cx.shadowBlur = 12;
-        cx.shadowColor = p.c;
-
-        cx.fill();
-      });
-
-      cx.globalAlpha = 1;
-      raf = requestAnimationFrame(loop);
+    const schedule = () => {
+      timers.forEach(clearTimeout);
+      timers = [setTimeout(run, 0), setTimeout(run, 450)];
     };
 
-    loop();
+    run();
+
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["class", "data-theme", "data-bs-theme", "data-mode", "style"],
+    });
+
+    const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    if (media && media.addEventListener) media.addEventListener("change", schedule);
 
     return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
+      timers.forEach(clearTimeout);
+      observer.disconnect();
+      if (media && media.removeEventListener) media.removeEventListener("change", schedule);
     };
-  }, []);
+  }, [forced, ref]);
 
-  return <canvas ref={ref} className="er-sparks" />;
+  return forced || detected;
 }
 
 /* =====================================================
-   CUSTOM DATE PICKER
+   ICONS
+===================================================== */
+
+const Svg = ({ children, className = "", ...rest }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    {...rest}
+  >
+    {children}
+  </svg>
+);
+
+const IconClub = () => (
+  <Svg>
+    <rect x="4" y="3" width="16" height="18" rx="3" />
+    <path d="M9 8h6M9 12h6M10 21v-4h4v4" />
+  </Svg>
+);
+
+const IconCalendar = () => (
+  <Svg>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+    <path d="M8 3v4M16 3v4M3.5 10h17" />
+  </Svg>
+);
+
+const IconTicket = () => (
+  <Svg>
+    <path d="M4 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v1.5A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5V16a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6.5A1.5 1.5 0 0 0 18.5 5h-13A1.5 1.5 0 0 0 4 6.5Z" />
+    <path d="M14 5v14" strokeDasharray="2 2.4" />
+  </Svg>
+);
+
+const IconDownload = () => (
+  <Svg>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
+  </Svg>
+);
+
+const IconChevron = ({ open }) => (
+  <Svg className={`er-chevron${open ? " is-open" : ""}`}>
+    <path d="m6 9 6 6 6-6" />
+  </Svg>
+);
+
+const IconCheck = () => (
+  <Svg className="er-check">
+    <path d="m5 12.5 4.2 4.2L19 7" />
+  </Svg>
+);
+
+const IconClose = () => (
+  <Svg>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Svg>
+);
+
+/* =====================================================
+   OUTSIDE CLICK / ESC
+===================================================== */
+
+function useDismiss(ref, onClose, active) {
+  useEffect(() => {
+    if (!active) return undefined;
+
+    const onDown = (event) => {
+      if (ref.current && !ref.current.contains(event.target)) onClose();
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [active, ref, onClose]);
+}
+
+/* =====================================================
+   THEMED SELECT
+===================================================== */
+
+function Select({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = "Select",
+  disabled = false,
+  icon,
+  onClear,
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useDismiss(ref, () => setOpen(false), open);
+
+  const current = options.find((o) => o.value === value);
+
+  return (
+    <div className="er-field">
+      <span className="er-label">{label}</span>
+
+      <div className="er-control-wrap" ref={ref}>
+        <button
+          type="button"
+          className={`er-control${open ? " is-open" : ""}`}
+          disabled={disabled}
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`${label}: ${current ? current.label : placeholder}`}
+        >
+          <span className="er-icon-badge">
+            {current?.initials ? <b>{current.initials}</b> : icon}
+          </span>
+          <span className={`er-control-text${current ? "" : " is-placeholder"}`}>
+            {current ? current.label : placeholder}
+          </span>
+          <span className="er-control-end">
+            <IconChevron open={open} />
+          </span>
+        </button>
+
+        {onClear && (
+          <button
+            type="button"
+            className="er-clear"
+            onClick={onClear}
+            aria-label={`Clear ${label}`}
+          >
+            <IconClose />
+          </button>
+        )}
+
+        {open && (
+          <div className="er-menu" role="listbox" aria-label={label}>
+            {options.map((o) => {
+              const selected = o.value === value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`er-option${selected ? " is-selected" : ""}`}
+                  onClick={() => {
+                    onChange(o.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="er-icon-badge er-icon-badge--sm">
+                    {o.initials ? <b>{o.initials}</b> : icon}
+                  </span>
+                  <span className="er-option-copy">
+                    <span className="er-option-title">{o.label}</span>
+                    {o.description && (
+                      <span className="er-option-desc">{o.description}</span>
+                    )}
+                  </span>
+                  {selected && <IconCheck />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================
+   DATE PICKER
 ===================================================== */
 
 function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(() => parseDate(value));
+  const ref = useRef(null);
 
-  const [currentMonth, setCurrentMonth] = useState(() => {
-    return parseDate(value);
-  });
-
-  const pickerRef = useRef(null);
-
-  const selectedDate = parseDate(value);
-
-  const today = new Date();
-
-  /* Update calendar month when selected date changes */
+  useDismiss(ref, () => setIsOpen(false), isOpen);
 
   useEffect(() => {
-    if (value) {
-      setCurrentMonth(parseDate(value));
-    }
+    if (value) setCurrentMonth(parseDate(value));
   }, [value]);
 
-  /* Close calendar when clicking outside */
-
-  useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (
-        pickerRef.current &&
-        !pickerRef.current.contains(event.target)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  /* Previous month */
-
-  const previousMonth = () => {
-    setCurrentMonth(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
-    );
-  };
-
-  /* Next month */
-
-  const nextMonth = () => {
-    setCurrentMonth(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
-    );
-  };
-
-  /* Calendar month information */
+  const selectedDate = parseDate(value);
+  const today = new Date();
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
-
   const firstDay = new Date(year, month, 1);
-
   const lastDay = new Date(year, month + 1, 0);
+  const startOffset = (firstDay.getDay() + 6) % 7; /* Monday first */
+  const totalCells = Math.ceil((startOffset + lastDay.getDate()) / 7) * 7;
 
-  /* Monday as first day of week */
-
-  const startOffset = (firstDay.getDay() + 6) % 7;
-
-  const totalCells = Math.ceil(
-    (startOffset + lastDay.getDate()) / 7
-  ) * 7;
-
-  const calendarDays = Array.from({ length: totalCells }, (_, index) => {
-    const date = new Date(year, month, index - startOffset + 1);
-
-    return date;
-  });
+  const calendarDays = Array.from(
+    { length: totalCells },
+    (_, i) => new Date(year, month, i - startOffset + 1)
+  );
 
   const weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-  /* Select date */
-
-  const handleDateSelect = (date) => {
-    onChange(formatISO(date));
-    setCurrentMonth(date);
-    setIsOpen(false);
-  };
-
-  /* Range calculations */
-
   const start = rangeStart ? parseDate(rangeStart) : null;
   const end = rangeEnd ? parseDate(rangeEnd) : null;
-
   const rangeIsValid = start && end && start <= end;
 
   const monthTitle = currentMonth.toLocaleDateString("en-US", {
@@ -244,342 +408,252 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
     year: "numeric",
   });
 
+  const shiftMonth = (delta) =>
+    setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+
+  const pick = (date) => {
+    onChange(formatISO(date));
+    setIsOpen(false);
+  };
+
   return (
-    <div className="er-date-picker" ref={pickerRef}>
-      <label className="er-field">
-        {label}
+    <div className="er-field">
+      <span className="er-label">{label}</span>
 
-        <input
-          type="text"
-          value={value ? fmtDate(value) : ""}
-          placeholder="DD-MM-YYYY"
-          readOnly
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-label={`${label} date`}
+      <div className="er-control-wrap" ref={ref}>
+        <button
+          type="button"
+          className={`er-control${isOpen ? " is-open" : ""}`}
+          onClick={() => setIsOpen((o) => !o)}
+          aria-haspopup="dialog"
           aria-expanded={isOpen}
-        />
-      </label>
+          aria-label={`${label} date: ${fmtDate(value)}`}
+        >
+          <span className="er-icon-badge">
+            <IconCalendar />
+          </span>
+          <span className={`er-control-text${value ? "" : " is-placeholder"}`}>
+            {value ? fmtDate(value) : "DD-MM-YYYY"}
+          </span>
+          <span className="er-control-end">
+            <IconChevron open={isOpen} />
+          </span>
+        </button>
 
-      {isOpen && (
-        <div className="dp">
-          {/* CALENDAR EYEBROW */}
+        {isOpen && (
+          <div className="dp" role="dialog" aria-label={`${label} date picker`}>
+            <p className="dp-eyebrow">Select date</p>
 
-          <p className="dp-eyebrow">SELECT DATE</p>
+            <div className="dp-header">
+              <button
+                type="button"
+                className="dp-nav"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
+              >
+                <Svg>
+                  <path d="m15 6-6 6 6 6" />
+                </Svg>
+              </button>
 
-          {/* CALENDAR HEADER */}
+              <h3 className="dp-title">{monthTitle}</h3>
 
-          <div className="dp-header">
-            <button
-              type="button"
-              className="dp-nav"
-              onClick={previousMonth}
-              aria-label="Previous month"
-            >
-              &#10094;
-            </button>
+              <button
+                type="button"
+                className="dp-nav"
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
+              >
+                <Svg>
+                  <path d="m9 6 6 6-6 6" />
+                </Svg>
+              </button>
+            </div>
 
-            <h3 className="dp-title">{monthTitle}</h3>
+            <div className="dp-weekdays">
+              {weekdays.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
 
-            <button
-              type="button"
-              className="dp-nav"
-              onClick={nextMonth}
-              aria-label="Next month"
-            >
-              &#10095;
-            </button>
+            <div className="dp-grid">
+              {calendarDays.map((date, index) => {
+                const iso = formatISO(date);
+                const isOutside = date.getMonth() !== month;
+                const isSelected = sameDate(date, selectedDate);
+                const isToday = sameDate(date, today);
+                const isRangeStart = rangeIsValid && sameDate(date, start);
+                const isRangeEnd = rangeIsValid && sameDate(date, end);
+                const isInRange = rangeIsValid && date > start && date < end;
+
+                const classes = [
+                  "dp-day",
+                  isOutside && "is-outside",
+                  isToday && "is-today",
+                  isSelected && "is-selected",
+                  isInRange && "in-range",
+                  isRangeStart && "range-start",
+                  isRangeEnd && "range-end",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <button
+                    key={`${iso}-${index}`}
+                    type="button"
+                    className={classes}
+                    onClick={() => pick(date)}
+                    aria-label={date.toLocaleDateString("en-US", { dateStyle: "full" })}
+                    aria-pressed={isSelected}
+                  >
+                    <span className="dp-day-num">{date.getDate()}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="dp-footer">
+              {value ? `Selected: ${fmtDate(value)}` : "Choose a date"}
+            </p>
           </div>
-
-          {/* WEEKDAYS */}
-
-          <div className="dp-weekdays">
-            {weekdays.map((day) => (
-              <span key={day}>{day}</span>
-            ))}
-          </div>
-
-          {/* DATE GRID */}
-
-          <div className="dp-grid">
-            {calendarDays.map((date, index) => {
-              const isoDate = formatISO(date);
-
-              const isOutside = date.getMonth() !== month;
-
-              const isSelected = sameDate(date, selectedDate);
-
-              const isToday = sameDate(date, today);
-
-              const isRangeStart =
-                rangeIsValid && sameDate(date, start);
-
-              const isRangeEnd =
-                rangeIsValid && sameDate(date, end);
-
-              const isInRange =
-                rangeIsValid &&
-                date > start &&
-                date < end;
-
-              const isSingleDay =
-                isRangeStart && isRangeEnd;
-
-              const classes = [
-                "dp-day",
-                isOutside && "is-outside",
-                isToday && "is-today",
-                isSelected && "is-selected",
-                isInRange && "in-range",
-                isRangeStart && "range-start",
-                isRangeEnd && "range-end",
-                isSingleDay && "range-start range-end",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <button
-                  key={`${isoDate}-${index}`}
-                  type="button"
-                  className={classes}
-                  onClick={() => handleDateSelect(date)}
-                  aria-label={date.toLocaleDateString("en-US", {
-                    dateStyle: "full",
-                  })}
-                  aria-pressed={isSelected}
-                >
-                  <span className="dp-day-num">
-                    {date.getDate()}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* FOOTER */}
-
-          <p className="dp-footer">
-            {value ? `Selected: ${fmtDate(value)}` : "Choose a date"}
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
 
 /* =====================================================
    PAGE
+   Optional prop: theme="light" | "dark" forces a theme.
+   Without it, the page follows your dashboard theme.
 ===================================================== */
 
-export default function EventEndReport({ onDownload }) {
+export default function EventEndReport({ onDownload, theme }) {
+  const rootRef = useRef(null);
+  const activeTheme = useTheme(rootRef, theme);
+
   const [club, setClub] = useState("All Partners");
-
-  const [fromDate, setFromDate] = useState("2026-11-15");
-
-  const [toDate, setToDate] = useState("2026-11-19");
-
+  const [fromDate, setFromDate] = useState(DEFAULT_FROM);
+  const [toDate, setToDate] = useState(DEFAULT_TO);
   const [selectedEvent, setSelectedEvent] = useState("");
-  const [clubDropdownOpen, setClubDropdownOpen] = useState(false);
-  const clubDropdownRef = useRef(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (
-        clubDropdownRef.current &&
-        !clubDropdownRef.current.contains(event.target)
-      ) {
-        setClubDropdownOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setClubDropdownOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
 
   const clubSelected = club !== "All Partners";
 
-  /* Filter completed events */
-
   const available = completedEvents.filter(
-    (e) =>
-      e.club === club &&
-      e.date >= fromDate &&
-      e.date <= toDate
+    (e) => e.club === club && e.date >= fromDate && e.date <= toDate
   );
 
-  /* Change club */
+  const eventOptions = available.map((e) => ({
+    value: e.id,
+    label: e.name,
+    description: fmtDate(e.date),
+  }));
 
   const changeClub = (value) => {
     setClub(value);
     setSelectedEvent("");
-    setClubDropdownOpen(false);
   };
 
-  /* Download event */
+  const changeFrom = (date) => {
+    setFromDate(date);
+    if (date > toDate) setToDate(date);
+    setSelectedEvent("");
+  };
+
+  const changeTo = (date) => {
+    setToDate(date);
+    if (date < fromDate) setFromDate(date);
+    setSelectedEvent("");
+  };
+
+  const applyQuickRange = (range) => {
+    const [s, e] = range.get();
+    setFromDate(formatISO(s));
+    setToDate(formatISO(e));
+    setSelectedEvent("");
+  };
+
+  const resetFilters = () => {
+    setClub("All Partners");
+    setFromDate(DEFAULT_FROM);
+    setToDate(DEFAULT_TO);
+    setSelectedEvent("");
+  };
 
   const handleDownload = () => {
     const ev = available.find((e) => e.id === selectedEvent);
-
-    if (ev && onDownload) {
-      onDownload(ev);
-    }
+    if (ev && onDownload) onDownload(ev);
   };
 
+  const activeRangeKey = quickRanges.find((r) => {
+    const [s, e] = r.get();
+    return formatISO(s) === fromDate && formatISO(e) === toDate;
+  })?.key;
+
   return (
-    <div className="event-end-page">
-      <div className="er-bg" aria-hidden="true">
-        <div className="er-aurora">
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-
-        <div className="er-grid-bg" />
-
-        <Sparks />
-      </div>
-
+    <div className="event-end-page" data-theme={activeTheme} ref={rootRef}>
       {/* HEADER */}
-
       <header className="er-header">
-        <div>
-          <h2>Event End Report</h2>
-
-          <p className="er-subtitle">
-            {clubSelected
-              ? `${club} · ${fmtDate(fromDate)} to ${fmtDate(toDate)}`
-              : "Choose a club to begin"}
-          </p>
-        </div>
-
-        <div className="er-breadcrumb">
-          <span>⌂</span>
-          <span>Sales Analysis</span>
-          <b>/</b>
-          <span className="er-current">Event End Report</span>
-        </div>
+        <h2>
+          Event End <span>Report</span>
+        </h2>
+        <p className="er-subtitle">
+          {clubSelected
+            ? `${club} · ${fmtDate(fromDate)} to ${fmtDate(toDate)}`
+            : "Choose a club to begin"}
+        </p>
       </header>
 
       {/* CLUB FILTER */}
+      <section className="er-card er-club-card">
+        <div className="er-card-head">
+          <h3>Filters</h3>
+          <span className="er-status">
+            {clubSelected ? "1 filter applied" : "No filters applied"}
+          </span>
+        </div>
 
-      <div className="er-card er-club-card">
-        <label className="er-field">
-          Club (Admin)
-
-          <div className="er-select-wrap er-custom-select" ref={clubDropdownRef}>
-            <button
-              type="button"
-              className={`er-select-trigger${clubDropdownOpen ? " is-open" : ""}`}
-              onClick={() => setClubDropdownOpen((open) => !open)}
-              aria-haspopup="listbox"
-              aria-expanded={clubDropdownOpen}
-              aria-label={`Club (Admin): ${club}`}
-            >
-              <span className="er-select-value">
-                <span className={`er-option-avatar er-avatar-${clubs.find((item) => item.name === club)?.tone || "all"}`}>
-                  {clubs.find((item) => item.name === club)?.initials || "AP"}
-                </span>
-                <span className="er-select-current">{club}</span>
-              </span>
-              <span className={`er-select-chevron${clubDropdownOpen ? " is-open" : ""}`} aria-hidden="true" />
-            </button>
-
-            {clubDropdownOpen && (
-              <div className="er-select-menu" role="listbox" aria-label="Choose a club">
-                {clubs.map((item) => {
-                  const isSelected = club === item.name;
-
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      className={`er-select-option${isSelected ? " is-selected" : ""}`}
-                      onClick={() => changeClub(item.name)}
-                    >
-                      <span className={`er-option-avatar er-avatar-${item.tone}`}>
-                        {item.initials}
-                      </span>
-                      <span className="er-option-copy">
-                        <span className="er-option-title">{item.name}</span>
-                        <span className="er-option-description">{item.description}</span>
-                      </span>
-                      {isSelected && (
-                        <svg className="er-option-check" viewBox="0 0 20 20" aria-hidden="true">
-                          <path d="m5 10 3.2 3.2L15.5 6" />
-                        </svg>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {clubSelected && (
-              <button
-                aria-label="Clear club"
-                className="er-clear"
-                onClick={() => changeClub("All Partners")}
-                type="button"
-              >
-                ×
-              </button>
-            )}
-          </div>
-        </label>
+        <div className="er-club-field">
+          <Select
+            label="Club (Admin)"
+            value={club}
+            options={clubs}
+            onChange={changeClub}
+            icon={<IconClub />}
+            onClear={clubSelected ? () => changeClub("All Partners") : undefined}
+          />
+        </div>
 
         {!clubSelected && (
           <p className="er-hint">
             <i />
-            Select A Club To Set The Event Date Range And Load Sales.
+            Select a club to set the event date range and load completed events.
           </p>
         )}
-      </div>
+      </section>
 
-      {/* MAIN REPORT */}
-
+      {/* DATE RANGE + COMPLETED EVENTS (after a club is chosen) */}
       {clubSelected && (
-        <div className="er-card er-main-card">
-
+        <section className="er-card er-main-card">
           {/* DATE RANGE */}
-
-          <div className="er-heading-row">
+          <div className="er-card-head er-card-head--top">
             <div>
               <h3>Event Date Range</h3>
-
-              <p>
-                Filters Events By Start Date And Matches The Sales Report.
-                Pick Ongoing, Upcoming, Or Past, Then Click Load Report.
+              <p className="er-desc">
+                Filters events by start date and matches the sales report. Pick
+                ongoing, upcoming, or past dates.
               </p>
             </div>
 
             <span className="er-badge">{club}</span>
           </div>
 
-          {/* CUSTOM DATE PICKERS */}
-
           <div className="er-date-fields">
-
             <DatePicker
               label="From"
               value={fromDate}
-              onChange={(date) => {
-                setFromDate(date);
-                setSelectedEvent("");
-              }}
+              onChange={changeFrom}
               rangeStart={fromDate}
               rangeEnd={toDate}
             />
@@ -587,72 +661,78 @@ export default function EventEndReport({ onDownload }) {
             <DatePicker
               label="To"
               value={toDate}
-              onChange={(date) => {
-                setToDate(date);
-                setSelectedEvent("");
-              }}
+              onChange={changeTo}
               rangeStart={fromDate}
               rangeEnd={toDate}
             />
+          </div>
 
+          <div className="er-actions">
+            <div className="er-pills">
+              {quickRanges.map((r) => (
+                <button
+                  key={r.key}
+                  type="button"
+                  className={`er-pill${activeRangeKey === r.key ? " is-active" : ""}`}
+                  onClick={() => applyQuickRange(r)}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            <button type="button" className="er-reset" onClick={resetFilters}>
+              Reset filters
+            </button>
           </div>
 
           <div className="er-divider" />
 
           {/* COMPLETED EVENTS */}
-
-          <div className="er-heading-row">
+          <div className="er-card-head er-card-head--top">
             <div>
               <h3>Completed Events</h3>
-
-              <p>
-                Download The Full Event Summary After All Scanner Devices
-                Have Synced And Closed. Separate From The Sales Report
-                Event Filter Above.
+              <p className="er-desc">
+                Download the full event summary after all scanner devices have
+                synced and closed. Separate from the sales report event filter
+                above.
               </p>
             </div>
           </div>
 
-          <label className="er-field er-completed-field">
-            Completed Event
+          <div className="er-download-row">
+            <div className="er-completed-field">
+              <Select
+                label="Completed Event"
+                value={selectedEvent}
+                options={eventOptions}
+                onChange={setSelectedEvent}
+                icon={<IconTicket />}
+                disabled={available.length === 0}
+                placeholder={
+                  available.length === 0
+                    ? "No completed events in this date range"
+                    : "Select a completed event"
+                }
+              />
+            </div>
 
-            <select
-              disabled={available.length === 0}
-              value={selectedEvent}
-              onChange={(e) => setSelectedEvent(e.target.value)}
+            <button
+              className="er-download-button"
+              disabled={!selectedEvent}
+              onClick={handleDownload}
+              type="button"
             >
-              {available.length === 0 ? (
-                <option value="">
-                  No Completed Events In This Date Range
-                </option>
-              ) : (
-                <>
-                  <option value="">
-                    Select a completed event
-                  </option>
+              <IconDownload />
+              Download event summary
+            </button>
+          </div>
 
-                  {available.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name} · {fmtDate(e.date)}
-                    </option>
-                  ))}
-                </>
-              )}
-            </select>
-          </label>
-
-          {/* DOWNLOAD BUTTON */}
-
-          <button
-            className="er-download-button"
-            disabled={!selectedEvent}
-            onClick={handleDownload}
-            type="button"
-          >
-            ⬇ Download Event Summary
-          </button>
-
-        </div>
+          <p className="er-count">
+            {available.length} completed event{available.length === 1 ? "" : "s"} between{" "}
+            {fmtDate(fromDate)} and {fmtDate(toDate)}
+          </p>
+        </section>
       )}
     </div>
   );

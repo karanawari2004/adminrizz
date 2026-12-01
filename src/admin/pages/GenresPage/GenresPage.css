@@ -3,15 +3,15 @@
 ===================================================== */
 
 .admin-genres-page {
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
-  --primary-soft: #eff6ff;
-  --primary-border: #bfdbfe;
-  --text: #0f172a;
-  --muted: #64748b;
-  --border: #dbeafe;
+  --primary: #a45fa1;
+  --primary-dark: #874d84;
+  --primary-soft: #f1e4f1;
+  --primary-border: #e3d7e2;
+  --text: #241822;
+  --muted: #7a6a76;
+  --border: #e3d7e2;
   --surface: #ffffff;
-  --page-bg: #f5f8ff;
+  --page-bg: #e6dde4;
 
   width: 100%;
   min-width: 0;
@@ -45,7 +45,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.05);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 5%, transparent);
 }
 
 .admin-genres-page .admin-genres-search {
@@ -65,14 +65,14 @@
 }
 
 .admin-genres-page .admin-genres-search:hover {
-  border-color: #93c5fd;
+  border-color: var(--primary);
   background: var(--surface);
 }
 
 .admin-genres-page .admin-genres-search:focus-within {
   border-color: var(--primary);
   background: var(--surface);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
 }
 
 .admin-genres-page .admin-genres-search input,
@@ -107,14 +107,14 @@
   font-size: 13.5px;
   font-weight: 650;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 18%, transparent);
   transition: all 0.2s ease;
 }
 
 .admin-genres-page .admin-primary-button:hover {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.26);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 26%, transparent);
   transform: translateY(-1px);
 }
 
@@ -129,9 +129,9 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 6px 22px rgba(37, 99, 235, 0.06);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--primary) 6%, transparent);
   scrollbar-width: thin;
-  scrollbar-color: #93c5fd transparent;
+  scrollbar-color: var(--primary) transparent;
 }
 
 .admin-genres-page .admin-table-card::-webkit-scrollbar {
@@ -140,7 +140,7 @@
 
 .admin-genres-page .admin-table-card::-webkit-scrollbar-thumb {
   border-radius: 10px;
-  background: #93c5fd;
+  background: var(--primary);
 }
 
 .admin-genres-page .admin-genres-table {
@@ -412,7 +412,7 @@
 .admin-genres-field input:focus,
 .admin-genres-field textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
 }
 
 .admin-genres-error {
@@ -453,7 +453,7 @@
 .admin-genres-cancel-btn:hover {
   color: var(--primary-dark);
   background: var(--primary-soft);
-  border-color: #93c5fd;
+  border-color: var(--primary);
 }
 
 /* =====================================================
@@ -463,7 +463,7 @@
 .admin-shell[data-theme="dark"] .admin-genres-page .admin-genres-search {
   background: var(--admin-control-bg);
   border-color: var(--admin-control-border);
-  color: #93c5fd;
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme="dark"] .admin-genres-page .admin-genre-icon,
@@ -471,7 +471,7 @@
 .admin-shell[data-theme="dark"] .admin-genres-page .admin-genres-modal-icon {
   background: var(--admin-primary-soft);
   border-color: var(--admin-border);
-  color: #93c5fd;
+  color: var(--admin-primary);
 }
 
 .admin-shell[data-theme="dark"] .admin-genres-page .admin-genres-modal,

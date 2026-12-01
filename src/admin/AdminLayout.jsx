@@ -29,11 +29,13 @@ export default function AdminLayout() {
     setSidebarOpen((open) => !open);
   }
 
-  function toggleTheme() {
-    const nextTheme = theme === "light" ? "dark" : "light";
-
+  function changeTheme(nextTheme) {
     window.localStorage.setItem("rizztix-admin-theme", nextTheme);
     setTheme(nextTheme);
+  }
+
+  function toggleTheme() {
+    changeTheme(theme === "light" ? "dark" : "light");
   }
 
   return (
@@ -87,7 +89,7 @@ export default function AdminLayout() {
         {/* PAGE CONTENT */}
         <main className="admin-content">
           <PageTransition>
-            <Outlet />
+            <Outlet context={{ theme, setTheme: changeTheme }} />
           </PageTransition>
         </main>
 

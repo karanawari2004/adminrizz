@@ -1,19 +1,19 @@
 .admin-shell {
-  --admin-bg: #f3f6fb;
+  --admin-bg: #e6dde4;
   --admin-sidebar: #0b1b33;
   --admin-panel: #ffffff;
-  --admin-border: #d1d5dc;
-  --admin-text: #1d2939;
-  --admin-muted: #5e6b7d;
-  --admin-primary: #2563eb;
-  --admin-primary-hover: #1d4ed8;
-  --admin-primary-soft: #eaf2ff;
+  --admin-border: #e3d7e2;
+  --admin-text: #241822;
+  --admin-muted: #7a6a76;
+  --admin-primary: #a45fa1;
+  --admin-primary-hover: #874d84;
+  --admin-primary-soft: #f1e4f1;
   --admin-control-bg: #ffffff;
-  --admin-control-border: #cbd5e1;
-  --admin-table-head: #e5e7ec;
-  --admin-table-head-text: #ffffff;
-  --admin-row-hover: #f4f7fc;
-  --admin-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  --admin-control-border: #d8cbd8;
+  --admin-table-head: #f5edf4;
+  --admin-table-head-text: #3b2a3b;
+  --admin-row-hover: #fbf5fb;
+  --admin-shadow: 0 10px 28px rgba(60, 30, 55, 0.1);
   --admin-sidebar-text: #24364d;
   --admin-sidebar-muted: #667992;
   color-scheme: light;
@@ -33,21 +33,21 @@
 }
 
 .admin-shell[data-theme="dark"] {
-  --admin-bg: #0d0d22;
+  --admin-bg: #080608;
   --admin-sidebar: #0b1b33;
-  --admin-panel: #191d21;
-  --admin-border: #37465b;
-  --admin-text: #edf2f8;
-  --admin-muted: #aab6c6;
-  --admin-primary: #2f73d2;
-  --admin-primary-hover: #4485df;
-  --admin-primary-soft: #263b58;
-  --admin-control-bg: #202c3d;
-  --admin-control-border: #4a5a70;
-  --admin-table-head: #130a06b7;
+  --admin-panel: #0d090d;
+  --admin-border: rgba(255, 255, 255, 0.1);
+  --admin-text: #f4eef3;
+  --admin-muted: #a998a5;
+  --admin-primary: #d9a3d6;
+  --admin-primary-hover: #bd82b7;
+  --admin-primary-soft: rgba(217, 163, 214, 0.15);
+  --admin-control-bg: #151018;
+  --admin-control-border: #3b2d3b;
+  --admin-table-head: #171017;
   --admin-table-head-text: #ffffff;
-  --admin-row-hover: #26364a;
-  --admin-shadow: 0 8px 24px rgba(4, 10, 20, 0.22);
+  --admin-row-hover: #211621;
+  --admin-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
   --admin-sidebar-text: #edf2f8;
   --admin-sidebar-muted: #a2b1c5;
   color-scheme: dark;

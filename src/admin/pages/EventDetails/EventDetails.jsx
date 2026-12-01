@@ -1,20 +1,28 @@
 import { Fragment, useEffect, useState } from "react";
 import {
   ArrowLeft,
+  Armchair,
   Ban,
   Building2,
   CalendarDays,
+  CalendarRange,
   Check,
   CheckCircle2,
   Copy,
+  FileText,
   LayoutGrid,
+  Layers,
   MapPin,
+  Music,
   Pencil,
   Percent,
   RotateCcw,
+  ScrollText,
+  Ticket,
   Trash2,
   User,
   UsersRound,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -213,17 +221,45 @@ function RichText({ text, empty }) {
   );
 }
 
+function CardTitle({ icon, children, pad }) {
+  return (
+    <h3 className={`ed-card-title${pad ? " ed-card-title-pad" : ""}`}>
+      <span className="ed-title-icon" aria-hidden="true">
+        {icon}
+      </span>
+      {children}
+    </h3>
+  );
+}
+
 function Fact({ label, value, sub, icon }) {
   return (
     <div className="ed-fact">
       <span className="ed-fact-label">
-        {icon}
+        <i className="ed-fact-icon" aria-hidden="true">
+          {icon}
+        </i>
         {label}
       </span>
 
       <strong>{value}</strong>
 
       {sub && <small>{sub}</small>}
+    </div>
+  );
+}
+
+function Stat({ tone, icon, label, children }) {
+  return (
+    <div className={`ed-stat is-${tone}`}>
+      <span className="ed-stat-head">
+        <i className="ed-stat-icon" aria-hidden="true">
+          {icon}
+        </i>
+        {label}
+      </span>
+
+      {children}
     </div>
   );
 }
@@ -509,7 +545,11 @@ export default function EventDetails({
               icon={<User size={14} />}
               label="Organiser"
               value={event.organiser || "Not assigned"}
-              sub={event.club && event.club !== "None / Platform-Wide" ? event.club : ""}
+              sub={
+                event.club && event.club !== "None / Platform-Wide"
+                  ? event.club
+                  : ""
+              }
             />
 
             <Fact
@@ -521,19 +561,35 @@ export default function EventDetails({
                   ? `${event.bookingPercentage}%`
                   : "—"
               }
-              sub={
-                bookingFrom && bookingTo
-                  ? `Booking ${bookingFrom} → ${bookingTo}`
-                  : ""
-              }
+              sub="Platform commission"
             />
           </div>
 
-          <div className="ed-location">
-            <MapPin size={16} />
-            <div>
-              <span>Location</span>
-              <strong>{location}</strong>
+          <div className="ed-info-row">
+            <div className="ed-location">
+              <i className="ed-info-icon" aria-hidden="true">
+                <MapPin size={17} />
+              </i>
+
+              <div>
+                <span>Location</span>
+                <strong>{location}</strong>
+              </div>
+            </div>
+
+            <div className="ed-location">
+              <i className="ed-info-icon" aria-hidden="true">
+                <CalendarRange size={17} />
+              </i>
+
+              <div>
+                <span>Booking window</span>
+                <strong>
+                  {bookingFrom && bookingTo
+                    ? `${bookingFrom} → ${bookingTo}`
+                    : "Not set"}
+                </strong>
+              </div>
             </div>
           </div>
         </div>
@@ -542,52 +598,51 @@ export default function EventDetails({
       {/* SALES SNAPSHOT */}
 
       <section className="ed-stats" aria-label="Sales snapshot">
-        <div className="ed-stat">
-          <span>Tickets sold</span>
-
+        <Stat tone="primary" icon={<Ticket size={16} />} label="Tickets sold">
           <strong>
             {sold.toLocaleString("en-IN")}
             {capacity > 0 && <small>of {capacity.toLocaleString("en-IN")}</small>}
           </strong>
 
           {capacity > 0 && (
-            <div
-              className="ed-progress"
-              role="progressbar"
-              aria-label="Tickets sold"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(pct)}
-            >
-              <i style={{ width: `${pct}%` }} />
+            <div className="ed-meter">
+              <div
+                className="ed-progress"
+                role="progressbar"
+                aria-label="Tickets sold"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(pct)}
+              >
+                <i style={{ width: `${pct}%` }} />
+              </div>
+
+              <span>{Math.round(pct)}% sold</span>
             </div>
           )}
-        </div>
+        </Stat>
 
-        <div className="ed-stat">
-          <span>Potential revenue</span>
+        <Stat tone="ok" icon={<Wallet size={16} />} label="Potential revenue">
           <strong>{potential ? money(potential) : "—"}</strong>
-        </div>
+        </Stat>
 
-        <div className="ed-stat">
-          <span>Ticket types</span>
+        <Stat tone="upc" icon={<Layers size={16} />} label="Ticket types">
           <strong>{tickets.length}</strong>
-        </div>
+        </Stat>
 
-        <div className="ed-stat">
-          <span>Table booking fee</span>
+        <Stat tone="warn" icon={<Armchair size={16} />} label="Table booking fee">
           <strong>
             {event.clubTableBooking && event.fixedTableFee !== undefined
               ? money(event.fixedTableFee)
               : "Off"}
           </strong>
-        </div>
+        </Stat>
       </section>
 
       {/* LINE-UP */}
 
       <section className="ed-card">
-        <h3 className="ed-card-title">Line-up and tags</h3>
+        <CardTitle icon={<Music size={16} />}>Line-up and tags</CardTitle>
 
         <div className="ed-fields">
           <Labelled label="Language">
@@ -680,12 +735,12 @@ export default function EventDetails({
 
       <div className="ed-grid-2">
         <section className="ed-card">
-          <h3 className="ed-card-title">About</h3>
+          <CardTitle icon={<FileText size={16} />}>About</CardTitle>
           <RichText text={event.description} empty="No description added." />
         </section>
 
         <section className="ed-card">
-          <h3 className="ed-card-title">Terms</h3>
+          <CardTitle icon={<ScrollText size={16} />}>Terms</CardTitle>
           <RichText text={event.terms} empty="No terms added." />
         </section>
       </div>
@@ -693,7 +748,9 @@ export default function EventDetails({
       {/* TICKETS */}
 
       <section className="ed-card ed-card-flush">
-        <h3 className="ed-card-title ed-card-title-pad">Tickets</h3>
+        <CardTitle icon={<Ticket size={16} />} pad>
+          Tickets
+        </CardTitle>
 
         {tickets.length === 0 ? (
           <p className="ed-empty ed-empty-pad">

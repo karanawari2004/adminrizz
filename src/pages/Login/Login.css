@@ -149,22 +149,14 @@
   width: 190px;
   height: auto;
   max-width: 100%;
+  mix-blend-mode: multiply;
   user-select: none;
   -webkit-user-drag: none;
 }
 
-/* Light theme: show the dark-text logo */
-.rizztix-logo-dark {
-  display: none;
-}
-
-/* Dark theme: show the cream-text logo */
-:is(.dark, .dark-mode, .dark-theme, [data-theme="dark"]) .rizztix-logo-light {
-  display: none;
-}
-
-:is(.dark, .dark-mode, .dark-theme, [data-theme="dark"]) .rizztix-logo-dark {
-  display: block;
+:is(.dark, .dark-mode, .dark-theme, [data-theme="dark"]) .rizztix-logo {
+  filter: invert(1);
+  mix-blend-mode: screen;
 }
 
 /* ==========================================

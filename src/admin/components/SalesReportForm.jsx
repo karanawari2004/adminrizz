@@ -775,10 +775,16 @@ function TrendChart({ span, act, setAct }) {
 /* =====================================================
    MAIN PAGE
    ===================================================== */
-export default function SalesReportForm({ theme = "auto", onLoadReport }) {
+export default function SalesReportForm({
+  theme = "auto",
+  onLoadReport,
+  onThemeChange,
+}) {
   const systemDark = useSystemDark();
   const [themeOverride, setThemeOverride] = useState(theme === "auto" ? null : theme);
-  const dark = themeOverride ? themeOverride === "dark" : systemDark;
+  const dark = theme === "auto"
+    ? themeOverride === null ? systemDark : themeOverride === "dark"
+    : theme === "dark";
 
   /* -----------------------------------------------------
      THEME SYNC
@@ -789,6 +795,8 @@ export default function SalesReportForm({ theme = "auto", onLoadReport }) {
      (e.g. .admin-shell), and remembers it in localStorage.
      ----------------------------------------------------- */
   useEffect(() => {
+    if (onThemeChange) return;
+
     const mode = dark ? "dark" : "light";
 
     document.documentElement.setAttribute("data-theme", mode);
@@ -801,7 +809,7 @@ export default function SalesReportForm({ theme = "auto", onLoadReport }) {
     } catch {
       /* storage unavailable */
     }
-  }, [dark]);
+  }, [dark, onThemeChange]);
 
   /* -----------------------------------------------------
      FIT NEXT TO THE SIDEBAR
@@ -965,7 +973,14 @@ export default function SalesReportForm({ theme = "auto", onLoadReport }) {
                 className="rz-round"
                 type="button"
                 aria-label="Toggle light and dark mode"
-                onClick={() => setThemeOverride(dark ? "light" : "dark")}
+                onClick={() => {
+                  const nextTheme = dark ? "light" : "dark";
+                  if (onThemeChange) {
+                    onThemeChange(nextTheme);
+                  } else {
+                    setThemeOverride(nextTheme);
+                  }
+                }}
               >
                 <Icon name={dark ? "sun" : "moon"} size={18} />
               </button>

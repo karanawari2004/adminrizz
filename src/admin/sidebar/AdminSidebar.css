@@ -169,6 +169,7 @@
   display: grid;
   align-items: center;
   justify-items: start;
+  width: 100%;
   min-width: 0;
   text-decoration: none;
   border-radius: 12px;
@@ -178,12 +179,13 @@
   grid-area: 1 / 1;
 }
 
-/* ticket icon (collapsed) */
+/* logo mark (collapsed) */
 .mini-sidebar .mini-sidebar-icon {
+  position: relative;
   display: block;
   width: 40px;
   height: 40px;
-  object-fit: contain;
+  overflow: hidden;
   opacity: 0;
   transform: scale(0.6) rotate(-12deg);
   transition:
@@ -191,6 +193,23 @@
     transform var(--sb-speed) var(--sb-spring);
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.mini-sidebar-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transform: scale(1.65);
+  transform-origin: center top;
+  mix-blend-mode: multiply;
+}
+
+.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-icon img {
+  filter: invert(1);
+  mix-blend-mode: screen;
 }
 
 .mini-sidebar.collapsed .mini-sidebar-icon {
@@ -202,6 +221,8 @@
 /* full logo (expanded) */
 .mini-sidebar .mini-sidebar-wordmark {
   display: block;
+  width: 100%;
+  height: 56px;
   opacity: 1;
   transform: none;
   transition:
@@ -209,15 +230,21 @@
     transform var(--sb-speed) var(--sb-ease);
 }
 
-/* LOGO SIZE: change this height to make the logo bigger or smaller */
-.mini-sidebar .mini-sidebar-wordmark-img {
+.mini-sidebar .mini-sidebar-logo {
   display: block;
-  height: 48px;
-  width: auto;
-  max-width: none;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  mix-blend-mode: multiply;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-wordmark .mini-sidebar-logo,
+.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-icon img {
+  filter: invert(1);
+  mix-blend-mode: screen;
 }
 
 .mini-sidebar.collapsed .mini-sidebar-wordmark {
@@ -227,19 +254,6 @@
   transition:
     opacity 0.15s ease,
     transform var(--sb-speed) var(--sb-ease);
-}
-
-/* light theme: dark-text logo · dark theme: cream-text logo */
-.mini-sidebar .wordmark-dark {
-  display: none;
-}
-
-.mini-sidebar[data-sb-theme="dark"] .wordmark-light {
-  display: none;
-}
-
-.mini-sidebar[data-sb-theme="dark"] .wordmark-dark {
-  display: block;
 }
 
 /* =====================================================
