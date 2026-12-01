@@ -852,6 +852,39 @@ export default function SalesReportForm({
     };
   }, []);
 
+  /* -----------------------------------------------------
+     CARD HOVER SPOTLIGHT
+     One delegated listener (no per-card JSX changes).
+     Writes the cursor position into --mx / --my on the
+     card under the pointer; the CSS uses them to paint a
+     soft glow that follows the mouse.
+     ----------------------------------------------------- */
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    let raf = 0;
+
+    const onMove = (e) => {
+      const card = e.target.closest ? e.target.closest(".rz-glass") : null;
+      if (!card || !root.contains(card)) return;
+
+      const { clientX, clientY } = e;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${clientX - rect.left}px`);
+        card.style.setProperty("--my", `${clientY - rect.top}px`);
+      });
+    };
+
+    root.addEventListener("pointermove", onMove);
+    return () => {
+      cancelAnimationFrame(raf);
+      root.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+
   const [tab, setTab] = useState("overview");
   const [q, setQ] = useState("");
   const [filters, setFilters] = useState(DEFAULTS);

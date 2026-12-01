@@ -82,6 +82,159 @@ function resolveTheme(el) {
 }
 
 /* =====================================================
+   PROGRESS SCROLL
+   Custom scrollbar for the sidebar menu:
+   - a rail that FILLS as you scroll (reading progress)
+   - 10% tick marks
+   - a ring knob you can drag
+   - click the rail to jump
+   The native scrollbar is hidden (see the CSS).
+===================================================== */
+
+function ProgressScroll({ children }) {
+  const scrollRef = useRef(null);
+  const contentRef = useRef(null);
+  const railRef = useRef(null);
+  const fillRef = useRef(null);
+  const thumbRef = useRef(null);
+
+  useEffect(() => {
+    const sc = scrollRef.current;
+    const content = contentRef.current;
+    const rail = railRef.current;
+    const fill = fillRef.current;
+    const thumb = thumbRef.current;
+    if (!sc || !content || !rail || !fill || !thumb) return undefined;
+
+    const calm =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let C = 0; // where the knob currently is (eased)
+    let raf = 0;
+    let hideTimer = 0;
+    let drag = null;
+
+    const frame = () => {
+      raf = 0;
+
+      const railH = rail.clientHeight;
+      const max = sc.scrollHeight - sc.clientHeight;
+
+      /* nothing to scroll -> hide the rail */
+      if (max <= 1 || railH <= 0) {
+        rail.dataset.off = "true";
+        return;
+      }
+      rail.dataset.off = "false";
+
+      const progress = sc.scrollTop / max;
+      const thumbH = Math.max(40, (railH * sc.clientHeight) / sc.scrollHeight);
+      const target = (railH - thumbH) * progress;
+
+      C = calm ? target : C + (target - C) * 0.28;
+      if (Math.abs(target - C) < 0.2) C = target;
+
+      thumb.style.height = `${thumbH}px`;
+      thumb.style.transform = `translateY(${C}px)`;
+      fill.style.height = `${C + thumbH / 2}px`;
+
+      if (C !== target) raf = requestAnimationFrame(frame);
+    };
+
+    const request = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    /* keep the rail visible for a moment after scrolling */
+    const onScroll = () => {
+      rail.classList.add("show");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => rail.classList.remove("show"), 1000);
+      request();
+    };
+
+    /* drag the knob */
+    const onDown = (e) => {
+      drag = { y: e.clientY, top: sc.scrollTop };
+      rail.classList.add("drag");
+      thumb.setPointerCapture(e.pointerId);
+    };
+
+    const onMove = (e) => {
+      if (!drag) return;
+      const railH = rail.clientHeight;
+      const thumbH = thumb.offsetHeight;
+      const max = sc.scrollHeight - sc.clientHeight;
+      sc.scrollTop = drag.top + (e.clientY - drag.y) * (max / (railH - thumbH));
+    };
+
+    const onUp = () => {
+      drag = null;
+      rail.classList.remove("drag");
+    };
+
+    /* click the rail to jump there */
+    const onRailDown = (e) => {
+      if (e.target === thumb) return;
+      const rect = rail.getBoundingClientRect();
+      const max = sc.scrollHeight - sc.clientHeight;
+      sc.scrollTo({
+        top: ((e.clientY - rect.top) / rect.height) * max,
+        behavior: calm ? "auto" : "smooth",
+      });
+    };
+
+    sc.addEventListener("scroll", onScroll, { passive: true });
+    thumb.addEventListener("pointerdown", onDown);
+    thumb.addEventListener("pointermove", onMove);
+    thumb.addEventListener("pointerup", onUp);
+    thumb.addEventListener("pointercancel", onUp);
+    rail.addEventListener("pointerdown", onRailDown);
+
+    /* recalculate when the menu grows or shrinks (submenus, collapse, resize) */
+    let ro;
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(request);
+      ro.observe(sc);
+      ro.observe(content);
+    } else {
+      window.addEventListener("resize", request);
+    }
+
+    request();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(hideTimer);
+      sc.removeEventListener("scroll", onScroll);
+      thumb.removeEventListener("pointerdown", onDown);
+      thumb.removeEventListener("pointermove", onMove);
+      thumb.removeEventListener("pointerup", onUp);
+      thumb.removeEventListener("pointercancel", onUp);
+      rail.removeEventListener("pointerdown", onRailDown);
+      if (ro) ro.disconnect();
+      else window.removeEventListener("resize", request);
+    };
+  }, []);
+
+  return (
+    <div className="mini-sidebar-scroll-wrap">
+      <div className="mini-sidebar-scroll" ref={scrollRef}>
+        <div className="mini-sidebar-scroll-content" ref={contentRef}>
+          {children}
+        </div>
+      </div>
+
+      <div className="sb-rail" ref={railRef} data-off="true" aria-hidden="true">
+        <div className="sb-rail-fill" ref={fillRef} />
+        <div className="sb-rail-thumb" ref={thumbRef} />
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================
    NAVIGATION ITEM
    - sub   : smaller submenu variant
    - index : position inside a submenu (drives the stagger)
@@ -243,10 +396,7 @@ export default function AdminSidebar({
               title={collapsed ? "rizztixx" : undefined}
             >
               <span className="mini-sidebar-icon" aria-hidden="true">
-                <img
-                  src="/rizztixx-logo-dark-theme.png"
-                  alt=""
-                />
+                <img src="/rizztixx-logo-dark-theme.png" alt="" />
               </span>
 
               <span className="mini-sidebar-wordmark">
@@ -269,9 +419,9 @@ export default function AdminSidebar({
             </button>
           </div>
 
-          {/* NAVIGATION */}
+          {/* NAVIGATION (progress scrollbar) */}
 
-          <div className="mini-sidebar-scroll">
+          <ProgressScroll>
             {/* MAIN MENU */}
 
             <div className="mini-sidebar-section">
@@ -440,7 +590,7 @@ export default function AdminSidebar({
                 label="Change Password"
               />
             </div>
-          </div>
+          </ProgressScroll>
 
           {/* FOOTER */}
 

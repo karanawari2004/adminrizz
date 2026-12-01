@@ -1,6 +1,7 @@
 /* =====================================================
-   RIZZTIXX - ADMIN SIDEBAR  (v2)
+   RIZZTIXX - ADMIN SIDEBAR  (v3)
    Plum glass theme · mauve gradient pills · smooth rail
+   + Progress scrollbar
    -----------------------------------------------------
    Widths:  expanded 272px  ·  collapsed 80px
    Theme:   driven by data-sb-theme="dark|light" which the
@@ -29,7 +30,13 @@
   --sb-hover: rgba(138, 90, 153, 0.08);
   --sb-line: rgba(138, 90, 153, 0.25);
   --sb-shadow: 10px 0 40px -26px rgba(90, 50, 100, 0.35);
-  --sb-thumb: rgba(138, 90, 153, 0.3);
+
+  /* progress scrollbar */
+  --sb-track: rgba(138, 90, 153, 0.12);
+  --sb-tick: rgba(138, 90, 153, 0.3);
+  --sb-bar: #a67db2;
+  --sb-bar-glow: rgba(166, 125, 178, 0.7);
+  --sb-fill: linear-gradient(180deg, #d4abde 0%, #a67db2 55%, #80598c 100%);
 
   /* brand gradient (same family as "Load report" / "Overview") */
   --sb-grad: linear-gradient(135deg, #d4abde 0%, #a67db2 55%, #80598c 100%);
@@ -86,7 +93,12 @@
   --sb-hover: rgba(255, 255, 255, 0.06);
   --sb-line: rgba(230, 185, 238, 0.22);
   --sb-shadow: 14px 0 50px -26px rgba(0, 0, 0, 0.85);
-  --sb-thumb: rgba(230, 185, 238, 0.28);
+
+  --sb-track: rgba(255, 255, 255, 0.08);
+  --sb-tick: rgba(255, 255, 255, 0.24);
+  --sb-bar: #e6b9ee;
+  --sb-bar-glow: rgba(230, 185, 238, 0.6);
+  --sb-fill: linear-gradient(180deg, #a8a2f5 0%, #d9a3d6 55%, #f2a0b8 100%);
 }
 
 /* inner wrapper clips content; the edge toggle floats outside */
@@ -234,6 +246,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  margin-top: 5px;
   object-fit: cover;
   object-position: left center;
   mix-blend-mode: multiply;
@@ -257,10 +270,22 @@
 }
 
 /* =====================================================
-   SCROLL AREA
+   SCROLL AREA  +  PROGRESS SCROLLBAR
    Item width: expanded 248px · collapsed 56px.
    56 = 8 + 40 (icon chip) + 8, so the chip stays centred.
+
+   .mini-sidebar-scroll-wrap  holds the list + the custom rail
+   .mini-sidebar-scroll       the real scroller (native bar hidden)
+   .sb-rail                   the progress rail
    ===================================================== */
+
+.mini-sidebar-scroll-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 
 .mini-sidebar-scroll {
   flex: 1;
@@ -268,29 +293,100 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 16px 12px 10px;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
 
-.mini-sidebar-scroll:hover {
-  scrollbar-color: var(--sb-thumb) transparent;
+  /* hide the native scrollbar - the progress rail replaces it */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
 }
 
 .mini-sidebar-scroll::-webkit-scrollbar {
-  width: 4px;
+  display: none;
 }
 
-.mini-sidebar-scroll::-webkit-scrollbar-track {
-  background: transparent;
+/* ---------- the rail ---------- */
+
+.sb-rail {
+  position: absolute;
+  top: 14px;
+  right: 3px;
+  bottom: 14px;
+  z-index: 4;
+  width: 6px;
+  border-radius: 99px;
+  /* 10% tick marks on top of the track */
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(10% - 1px),
+      var(--sb-tick) calc(10% - 1px),
+      var(--sb-tick) 10%
+    ),
+    var(--sb-track);
+  opacity: 0.55;
+  transition:
+    opacity 0.35s ease,
+    width 0.35s var(--sb-ease);
 }
 
-.mini-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 4px;
+/* nothing to scroll -> rail disappears */
+.sb-rail[data-off="true"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
-.mini-sidebar-scroll:hover::-webkit-scrollbar-thumb {
-  background: var(--sb-thumb);
+.mini-sidebar-scroll-wrap:hover .sb-rail:not([data-off="true"]),
+.sb-rail.show:not([data-off="true"]),
+.sb-rail.drag {
+  opacity: 1;
+}
+
+.sb-rail:hover,
+.sb-rail.drag {
+  width: 8px;
+}
+
+/* the part that fills as you scroll */
+.sb-rail-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-radius: 99px;
+  background: var(--sb-fill);
+  box-shadow: 0 0 12px -3px var(--sb-bar-glow);
+  pointer-events: none;
+}
+
+/* the ring knob */
+.sb-rail-thumb {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  right: -3px;
+  height: 40px;
+  border-radius: 99px;
+  background: var(--sb-solid);
+  border: 3px solid var(--sb-bar);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--sb-bar) 22%, transparent),
+    0 6px 14px -4px var(--sb-bar-glow);
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+  transition: box-shadow 0.3s ease;
+}
+
+.sb-rail-thumb:hover {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--sb-bar) 26%, transparent),
+    0 6px 16px -4px var(--sb-bar-glow);
+}
+
+.sb-rail.drag .sb-rail-thumb {
+  cursor: grabbing;
 }
 
 /* =====================================================

@@ -520,7 +520,7 @@
 }
 
 .admin-shell[data-theme] * {
-  scrollbar-color: var(--admin-scroll-thumb, #9fb3ca) var(--admin-scroll-track, transparent);
+  scrollbar-color: var(--admin-scroll-thumb, #010911) var(--admin-scroll-track, transparent);
 }
 
 .admin-shell[data-theme] *::-webkit-scrollbar-track {
@@ -529,7 +529,7 @@
 
 .admin-shell[data-theme] *::-webkit-scrollbar-thumb {
   border-radius: 10px;
-  background: var(--admin-scroll-thumb, #9fb3ca);
+  background: var(--admin-scroll-thumb, #083b75);
 }
 
 .admin-shell[data-theme="light"] {
@@ -538,7 +538,7 @@
 }
 
 .admin-shell[data-theme="dark"] {
-  --admin-scroll-thumb: #50627a;
+  --admin-scroll-thumb: #020a15;
   --admin-scroll-track: #1a2738;
 }
 
