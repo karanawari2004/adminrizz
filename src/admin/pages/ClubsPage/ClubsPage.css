@@ -8,8 +8,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap");
 
 /* ---------- LIGHT (default) ---------- */
-.admin-clubs-page,
-.admin-club-modal-overlay {
+.admin-clubs-page, .admin-club-modal-overlay {
   --club-page: #e4dce2;
   --club-card: #ffffff;
   --club-glow: rgba(205, 150, 200, 0.32);
@@ -40,10 +39,7 @@
 }
 
 /* ---------- DARK ---------- */
-:root[data-theme="dark"] .admin-clubs-page,
-:root[data-theme="dark"] .admin-club-modal-overlay,
-[data-theme="dark"] .admin-clubs-page,
-[data-theme="dark"] .admin-club-modal-overlay {
+:root[data-theme="dark"] .admin-clubs-page, :root[data-theme="dark"] .admin-club-modal-overlay, [data-theme="dark"] .admin-clubs-page, [data-theme="dark"] .admin-club-modal-overlay {
   --club-page: #060406;
   --club-card: #0b090b;
   --club-glow: rgba(205, 150, 200, 0.4);
@@ -72,8 +68,7 @@
 
 /* follow the OS when no data-theme has been set yet */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .admin-clubs-page,
-  :root:not([data-theme]) .admin-club-modal-overlay {
+  :root:not([data-theme]) .admin-clubs-page, :root:not([data-theme]) .admin-club-modal-overlay {
     --club-page: #060406;
     --club-card: #0b090b;
     --club-glow: rgba(205, 150, 200, 0.4);
@@ -120,22 +115,16 @@
   transition: background 0.5s, color 0.5s;
 }
 
-.admin-clubs-page *,
-.admin-clubs-page *::before,
-.admin-clubs-page *::after,
-.admin-club-modal * {
+.admin-clubs-page *, .admin-clubs-page *::before, .admin-clubs-page *::after, .admin-club-modal * {
   box-sizing: border-box;
 }
 
-.admin-clubs-page h2,
-.admin-clubs-page h3,
-.admin-club-modal h2 {
+.admin-clubs-page h2, .admin-clubs-page h3, .admin-club-modal h2 {
   font-family: var(--club-f-d);
   font-weight: 400;
 }
 
-.admin-clubs-page button,
-.admin-club-modal button {
+.admin-clubs-page button, .admin-club-modal button {
   font: inherit;
 }
 
@@ -152,14 +141,7 @@
    --mx / --my are optional (see JSX snippet) and drive the
    cursor-following spotlight.
 ========================================================= */
-.admin-clubs-page .admin-club-stat-card,
-.admin-clubs-page .admin-clubs-toolbar,
-.admin-clubs-page .admin-table-card,
-.admin-clubs-page .admin-club-editor-header,
-.admin-clubs-page .admin-club-editor-footer,
-.admin-clubs-page .admin-club-section-card,
-.admin-clubs-page .admin-club-minisite-card,
-.admin-club-modal {
+.admin-clubs-page .admin-club-stat-card, .admin-clubs-page .admin-clubs-toolbar, .admin-clubs-page .admin-table-card, .admin-clubs-page .admin-club-minisite-card, .admin-club-modal {
   --mx: 50%;
   --my: 0%;
   position: relative;
@@ -184,20 +166,9 @@
 .admin-clubs-page .admin-club-stat-card:nth-child(3) { animation-delay: 0.14s; }
 .admin-clubs-page .admin-clubs-toolbar { animation-delay: 0.18s; }
 .admin-clubs-page .admin-table-card { animation-delay: 0.22s; }
-.admin-clubs-page .admin-club-section-card:nth-child(1) { animation-delay: 0.1s; }
-.admin-clubs-page .admin-club-section-card:nth-child(2) { animation-delay: 0.14s; }
-.admin-clubs-page .admin-club-section-card:nth-child(3) { animation-delay: 0.18s; }
-.admin-clubs-page .admin-club-section-card:nth-child(4) { animation-delay: 0.22s; }
-.admin-clubs-page .admin-club-section-card:nth-child(5) { animation-delay: 0.26s; }
 
 /* spotlight layer (never blocks clicks) */
-.admin-clubs-page .admin-club-stat-card::after,
-.admin-clubs-page .admin-clubs-toolbar::after,
-.admin-clubs-page .admin-club-editor-header::after,
-.admin-clubs-page .admin-club-editor-footer::after,
-.admin-clubs-page .admin-club-section-card::after,
-.admin-clubs-page .admin-club-minisite-card::after,
-.admin-club-modal::after {
+.admin-clubs-page .admin-club-stat-card::after, .admin-clubs-page .admin-clubs-toolbar::after, .admin-clubs-page .admin-club-minisite-card::after, .admin-club-modal::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -210,13 +181,7 @@
 }
 
 @media (hover: hover) {
-  .admin-clubs-page .admin-club-stat-card:hover,
-  .admin-clubs-page .admin-clubs-toolbar:hover,
-  .admin-clubs-page .admin-table-card:hover,
-  .admin-clubs-page .admin-club-editor-header:hover,
-  .admin-clubs-page .admin-club-editor-footer:hover,
-  .admin-clubs-page .admin-club-section-card:hover,
-  .admin-clubs-page .admin-club-minisite-card:hover {
+  .admin-clubs-page .admin-club-stat-card:hover, .admin-clubs-page .admin-clubs-toolbar:hover, .admin-clubs-page .admin-table-card:hover, .admin-clubs-page .admin-club-minisite-card:hover {
     transform: translateY(-6px);
     border-color: color-mix(in srgb, var(--club-accent) 55%, var(--club-line));
     box-shadow:
@@ -226,43 +191,21 @@
   }
 
   /* big cards that hold inputs lift less so fields don't jump */
-  .admin-clubs-page .admin-clubs-toolbar:hover,
-  .admin-clubs-page .admin-table-card:hover,
-  .admin-clubs-page .admin-club-editor-header:hover,
-  .admin-clubs-page .admin-club-editor-footer:hover,
-  .admin-clubs-page .admin-club-section-card:hover,
-  .admin-clubs-page .admin-club-minisite-card:hover {
+  .admin-clubs-page .admin-clubs-toolbar:hover, .admin-clubs-page .admin-table-card:hover, .admin-clubs-page .admin-club-minisite-card:hover {
     transform: translateY(-2px);
   }
 
-  .admin-clubs-page .admin-club-stat-card:hover::after,
-  .admin-clubs-page .admin-clubs-toolbar:hover::after,
-  .admin-clubs-page .admin-club-editor-header:hover::after,
-  .admin-clubs-page .admin-club-editor-footer:hover::after,
-  .admin-clubs-page .admin-club-section-card:hover::after,
-  .admin-clubs-page .admin-club-minisite-card:hover::after,
-  .admin-club-modal:hover::after {
+  .admin-clubs-page .admin-club-stat-card:hover::after, .admin-clubs-page .admin-clubs-toolbar:hover::after, .admin-clubs-page .admin-club-minisite-card:hover::after, .admin-club-modal:hover::after {
     opacity: 1;
   }
 
   .admin-clubs-page .admin-club-section-head h3 {
     transition: letter-spacing 0.6s var(--club-ease), color 0.4s;
   }
-
-  .admin-clubs-page .admin-club-section-card:hover .admin-club-section-head h3 {
-    letter-spacing: 0.02em;
-    color: var(--club-accent);
-  }
 }
 
 /* content sits above the spotlight */
-.admin-clubs-page .admin-club-stat-card > *,
-.admin-clubs-page .admin-club-section-card > *,
-.admin-clubs-page .admin-club-minisite-card > *,
-.admin-clubs-page .admin-club-editor-header > *,
-.admin-clubs-page .admin-club-editor-footer > *,
-.admin-clubs-page .admin-clubs-toolbar > *,
-.admin-club-modal > * {
+.admin-clubs-page .admin-club-stat-card > *, .admin-clubs-page .admin-club-minisite-card > *, .admin-clubs-page .admin-clubs-toolbar > *, .admin-club-modal > * {
   position: relative;
   z-index: 1;
 }
@@ -380,9 +323,7 @@
   transform: scale(1.15) rotate(-10deg);
 }
 
-.admin-clubs-page .admin-clubs-search input,
-.admin-shell[data-theme] .admin-clubs-page .admin-clubs-search input,
-.admin-shell[data-theme] .admin-clubs-page .admin-clubs-search input:focus {
+.admin-clubs-page .admin-clubs-search input, .admin-shell[data-theme] .admin-clubs-page .admin-clubs-search input, .admin-shell[data-theme] .admin-clubs-page .admin-clubs-search input:focus {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -403,8 +344,7 @@
 }
 
 /* ---- Primary button (same as Load report CTA) ---- */
-.admin-clubs-page .admin-primary-button,
-.admin-club-modal .admin-primary-button {
+.admin-clubs-page .admin-primary-button, .admin-club-modal .admin-primary-button {
   position: relative;
   overflow: hidden;
   display: inline-flex;
@@ -425,8 +365,7 @@
   transition: transform 0.3s var(--club-ease), filter 0.3s;
 }
 
-.admin-clubs-page .admin-primary-button::after,
-.admin-club-modal .admin-primary-button::after {
+.admin-clubs-page .admin-primary-button::after, .admin-club-modal .admin-primary-button::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -435,28 +374,23 @@
   pointer-events: none;
 }
 
-.admin-clubs-page .admin-primary-button:hover::after,
-.admin-club-modal .admin-primary-button:hover::after {
+.admin-clubs-page .admin-primary-button:hover::after, .admin-club-modal .admin-primary-button:hover::after {
   animation: club-sheen 0.9s var(--club-ease);
 }
 
-.admin-clubs-page .admin-primary-button:hover,
-.admin-club-modal .admin-primary-button:hover {
+.admin-clubs-page .admin-primary-button:hover, .admin-club-modal .admin-primary-button:hover {
   filter: brightness(1.07);
 }
 
-.admin-clubs-page .admin-primary-button:active,
-.admin-club-modal .admin-primary-button:active {
+.admin-clubs-page .admin-primary-button:active, .admin-club-modal .admin-primary-button:active {
   transform: translateY(1px);
 }
 
-.admin-clubs-page .admin-primary-button svg,
-.admin-club-modal .admin-primary-button svg {
+.admin-clubs-page .admin-primary-button svg, .admin-club-modal .admin-primary-button svg {
   transition: transform 0.5s var(--club-ease);
 }
 
-.admin-clubs-page .admin-primary-button:hover svg,
-.admin-club-modal .admin-primary-button:hover svg {
+.admin-clubs-page .admin-primary-button:hover svg, .admin-club-modal .admin-primary-button:hover svg {
   transform: rotate(90deg) scale(1.1);
 }
 
@@ -580,8 +514,7 @@
   transform: translateX(4px);
 }
 
-.admin-clubs-page .admin-club-avatar,
-.admin-clubs-page .admin-club-avatar-img {
+.admin-clubs-page .admin-club-avatar, .admin-clubs-page .admin-club-avatar-img {
   width: 38px;
   height: 38px;
   flex-shrink: 0;
@@ -589,8 +522,7 @@
   transition: transform 0.6s var(--club-ease), box-shadow 0.5s;
 }
 
-.admin-clubs-page .admin-clubs-table tbody tr:hover .admin-club-avatar,
-.admin-clubs-page .admin-clubs-table tbody tr:hover .admin-club-avatar-img {
+.admin-clubs-page .admin-clubs-table tbody tr:hover .admin-club-avatar, .admin-clubs-page .admin-clubs-table tbody tr:hover .admin-club-avatar-img {
   transform: scale(1.1);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--club-accent) 22%, transparent);
 }
@@ -683,16 +615,14 @@
   50% { box-shadow: 0 0 0 5px transparent; }
 }
 
-.admin-clubs-page .admin-club-colors-cell,
-.admin-club-modal .admin-club-colors-cell {
+.admin-clubs-page .admin-club-colors-cell, .admin-club-modal .admin-club-colors-cell {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
 }
 
-.admin-clubs-page .admin-color-swatch,
-.admin-club-modal .admin-color-swatch {
+.admin-clubs-page .admin-color-swatch, .admin-club-modal .admin-color-swatch {
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -702,8 +632,7 @@
   transition: transform 0.4s var(--club-ease);
 }
 
-.admin-clubs-page .admin-color-swatch:hover,
-.admin-club-modal .admin-color-swatch:hover {
+.admin-clubs-page .admin-color-swatch:hover, .admin-club-modal .admin-color-swatch:hover {
   transform: scale(1.35);
   z-index: 1;
 }
@@ -778,8 +707,7 @@
   75% { transform: rotate(14deg); }
 }
 
-.admin-clubs-page .admin-icon-action:active,
-.admin-clubs-page .admin-catalog-action-btn:active {
+.admin-clubs-page .admin-icon-action:active, .admin-clubs-page .admin-catalog-action-btn:active {
   transform: scale(0.92);
 }
 
@@ -811,47 +739,9 @@
 
 .admin-clubs-page .admin-catalog-action-btn:hover svg { transform: scale(1.2); }
 
-/* =========================================================
-   CREATE / EDIT CLUB WORKSPACE
-========================================================= */
-.admin-clubs-page .admin-club-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 
-.admin-clubs-page .admin-club-editor-header,
-.admin-clubs-page .admin-club-editor-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px;
-}
 
-.admin-clubs-page .admin-club-editor-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-}
-
-.admin-clubs-page .admin-club-editor-title h2 {
-  margin: 0;
-  font-size: clamp(1.2rem, 2.4vw, 1.5rem);
-  color: var(--club-fg);
-}
-
-.admin-clubs-page .admin-club-editor-title p {
-  margin: 4px 0 0;
-  font-size: 0.8rem;
-  color: var(--club-muted);
-}
-
-.admin-clubs-page .admin-club-back-btn,
-.admin-clubs-page .admin-club-cancel-btn,
-.admin-club-modal .admin-club-cancel-btn {
+.admin-clubs-page .admin-club-back-btn, .admin-clubs-page .admin-club-cancel-btn, .admin-club-modal .admin-club-cancel-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -868,74 +758,18 @@
     border-color 0.3s, color 0.3s;
 }
 
-.admin-clubs-page .admin-club-back-btn svg { transition: transform 0.4s var(--club-ease); }
-.admin-clubs-page .admin-club-back-btn:hover svg { transform: translateX(-4px); }
-
-.admin-clubs-page .admin-club-back-btn:hover,
-.admin-clubs-page .admin-club-cancel-btn:hover,
-.admin-club-modal .admin-club-cancel-btn:hover {
+.admin-clubs-page .admin-club-back-btn:hover, .admin-clubs-page .admin-club-cancel-btn:hover, .admin-club-modal .admin-club-cancel-btn:hover {
   color: var(--club-accent);
   background: var(--club-hl);
   border-color: var(--club-accent);
   transform: translateY(-2px);
 }
 
-.admin-clubs-page .admin-club-back-btn:active,
-.admin-clubs-page .admin-club-cancel-btn:active,
-.admin-club-modal .admin-club-cancel-btn:active {
+.admin-clubs-page .admin-club-back-btn:active, .admin-clubs-page .admin-club-cancel-btn:active, .admin-club-modal .admin-club-cancel-btn:active {
   transform: scale(0.96);
 }
 
-.admin-clubs-page .admin-club-editor-top-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.admin-clubs-page .admin-club-editor-footer { justify-content: flex-end; }
-
-.admin-clubs-page .admin-club-error-banner {
-  padding: 12px 16px;
-  color: var(--club-neg) !important;
-  background: color-mix(in srgb, var(--club-neg) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--club-neg) 40%, transparent);
-  border-radius: 16px;
-  font-size: 0.84rem;
-  font-weight: 500;
-  animation: club-shake 0.4s ease;
-}
-
-@keyframes club-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
-}
-
-.admin-clubs-page .admin-club-editor-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.admin-clubs-page .admin-club-section-card { padding: 24px; }
-
-.admin-clubs-page .admin-club-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--club-line);
-}
-
-.admin-clubs-page .admin-club-section-grow {
-  flex: 1;
-  min-width: 240px;
-}
-
-.admin-clubs-page .admin-club-section-icon,
-.admin-club-modal .admin-club-section-icon {
+.admin-clubs-page .admin-club-section-icon, .admin-club-modal .admin-club-section-icon {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -945,471 +779,7 @@
   background: linear-gradient(135deg, var(--club-pa1), var(--club-pa2));
   border-radius: 50%;
   transition: transform 0.6s var(--club-ease), box-shadow 0.5s;
-}
-
-.admin-clubs-page .admin-club-section-card:hover .admin-club-section-icon {
-  transform: scale(1.1) rotate(-6deg);
-  box-shadow: 0 8px 18px -8px var(--club-pa1);
-}
-
-.admin-clubs-page .admin-club-section-head h3 {
-  margin: 0;
-  font-size: 1.12rem;
-  color: var(--club-fg);
-}
-
-.admin-clubs-page .admin-club-section-head h3 b,
-.admin-clubs-page .admin-club-field label b {
-  color: var(--club-neg);
-}
-
-.admin-clubs-page .admin-club-section-head p {
-  margin: 4px 0 0;
-  color: var(--club-muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-/* =========================================================
-   FORM FIELDS
-========================================================= */
-.admin-clubs-page .admin-club-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 22px;
-}
-
-.admin-clubs-page .admin-club-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-
-.admin-clubs-page .admin-club-field-full { grid-column: 1 / -1; }
-
-.admin-clubs-page .admin-club-field label {
-  margin-left: 4px;
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--club-muted);
-  transition: color 0.3s;
-}
-
-.admin-clubs-page .admin-club-field input,
-.admin-clubs-page .admin-club-field select,
-.admin-clubs-page .admin-club-minisite-card input,
-.admin-clubs-page .admin-club-minisite-card textarea {
-  width: 100%;
-  padding: 10px 18px;
-  border: 1px solid var(--club-line);
-  border-radius: 999px;
-  background: var(--club-field);
-  color: var(--club-fg);
-  font-family: inherit;
-  font-size: 0.9rem;
-  outline: none;
-  transition: border-color 0.35s, box-shadow 0.5s var(--club-ease),
-    background-color 0.3s;
-}
-
-.admin-clubs-page .admin-club-field input::placeholder,
-.admin-clubs-page .admin-club-minisite-card input::placeholder,
-.admin-clubs-page .admin-club-minisite-card textarea::placeholder {
-  color: var(--club-muted);
-}
-
-.admin-clubs-page .admin-club-field input:hover,
-.admin-clubs-page .admin-club-field select:hover,
-.admin-clubs-page .admin-club-minisite-card input:hover,
-.admin-clubs-page .admin-club-minisite-card textarea:hover {
-  border-color: var(--club-pill-line);
-}
-
-.admin-clubs-page .admin-club-field input:focus,
-.admin-clubs-page .admin-club-field select:focus,
-.admin-clubs-page .admin-club-minisite-card input:focus,
-.admin-clubs-page .admin-club-minisite-card textarea:focus {
-  border-color: var(--club-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--club-accent) 22%, transparent);
-}
-
-.admin-clubs-page .admin-club-field:focus-within > label { color: var(--club-accent); }
-
-.admin-clubs-page .admin-club-field input,
-.admin-clubs-page .admin-club-field select,
-.admin-clubs-page .admin-club-minisite-card input {
-  height: 48px;
-}
-
-/* custom chevron so the select matches the themed dropdown buttons */
-.admin-clubs-page .admin-club-field select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 44px;
-  cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a7a86' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 16px center;
-}
-
-.admin-clubs-page .admin-club-field select option {
-  background: var(--club-card);
-  color: var(--club-fg);
-}
-
-.admin-clubs-page .admin-club-field input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  background: var(--club-track);
-}
-
-.admin-clubs-page .admin-club-field small {
-  margin-left: 4px;
-  font-size: 0.72rem;
-  color: var(--club-muted);
-  line-height: 1.45;
-}
-
-/* ---- Logo uploader ---- */
-.admin-clubs-page .admin-club-logo-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.admin-clubs-page .admin-club-logo-preview {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  overflow: hidden;
-  border: 1px dashed var(--club-pill-line);
-  border-radius: 18px;
-  background: var(--club-field);
-  color: var(--club-muted);
-  font-size: 0.68rem;
-  font-weight: 500;
-  transition: transform 0.5s var(--club-ease), border-color 0.3s;
-}
-
-.admin-clubs-page .admin-club-logo-preview:hover {
-  transform: scale(1.08) rotate(-3deg);
-  border-color: var(--club-accent);
-}
-
-.admin-clubs-page .admin-club-logo-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.admin-clubs-page .admin-club-logo-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.admin-clubs-page .admin-club-upload-btn,
-.admin-clubs-page .admin-club-add-images-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 18px;
-  color: var(--club-fg);
-  background: transparent;
-  border: 1px solid var(--club-pill-line);
-  border-radius: 999px;
-  font-size: 0.84rem;
-  cursor: pointer;
-  transition: transform 0.4s var(--club-ease), background 0.4s, color 0.3s,
-    border-color 0.3s, box-shadow 0.4s;
-}
-
-.admin-clubs-page .admin-club-upload-btn svg,
-.admin-clubs-page .admin-club-add-images-btn svg {
-  transition: transform 0.4s var(--club-ease);
-}
-
-.admin-clubs-page .admin-club-upload-btn:hover,
-.admin-clubs-page .admin-club-add-images-btn:hover:not(.is-disabled) {
-  color: var(--club-pa-fg);
-  background: linear-gradient(120deg, var(--club-pa1), var(--club-pa2));
-  border-color: transparent;
-  box-shadow: 0 10px 18px -10px var(--club-pa1);
-  transform: translateY(-3px);
-}
-
-.admin-clubs-page .admin-club-upload-btn:hover svg,
-.admin-clubs-page .admin-club-add-images-btn:hover:not(.is-disabled) svg {
-  transform: translateY(-2px) scale(1.15);
-}
-
-.admin-clubs-page .admin-club-add-images-btn.is-disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.admin-clubs-page .admin-club-remove-btn {
-  height: 42px;
-  padding: 0 16px;
-  color: var(--club-neg);
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--club-neg) 55%, transparent);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: transform 0.4s var(--club-ease), background 0.3s, color 0.3s;
-}
-
-.admin-clubs-page .admin-club-remove-btn:hover {
-  color: #ffffff;
-  background: var(--club-neg);
-  transform: translateY(-2px);
-}
-
-/* ---- Color pickers ---- */
-.admin-clubs-page .admin-club-color-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.admin-clubs-page input.admin-club-color-picker,
-.admin-shell[data-theme] .admin-clubs-page input.admin-club-color-picker {
-  width: 52px;
-  min-width: 52px;
-  height: 48px;
-  min-height: 48px;
-  padding: 4px !important;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.admin-clubs-page input.admin-club-color-picker:hover { transform: scale(1.08); }
-
-.admin-clubs-page .admin-club-theme-preview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 20px;
-  padding: 15px 18px;
-  border: 2px solid var(--club-pa2);
-  border-radius: 18px;
-  transition: transform 0.5s var(--club-ease), box-shadow 0.5s;
-}
-
-.admin-clubs-page .admin-club-theme-preview:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--club-pop);
-}
-
-.admin-clubs-page .admin-club-theme-preview span {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.admin-clubs-page .admin-club-preview-pill {
-  padding: 8px 18px;
-  border-radius: 999px;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: transform 0.4s var(--club-ease), box-shadow 0.4s;
-}
-
-.admin-clubs-page .admin-club-preview-pill:hover {
-  transform: scale(1.08);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
-}
-
-/* ---- Accordion ---- */
-.admin-clubs-page .admin-club-accordion {
-  margin-top: 20px;
-  border: 1px solid var(--club-line);
-  border-radius: 18px;
-  overflow: hidden;
-  transition: border-color 0.3s;
-}
-
-.admin-clubs-page .admin-club-accordion:hover { border-color: var(--club-pill-line); }
-
-.admin-clubs-page .admin-club-accordion-btn {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px;
-  background: color-mix(in srgb, var(--club-pa1) 8%, transparent) !important;
-  border: 0 !important;
-  color: var(--club-fg);
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background-color 0.3s, padding-left 0.4s var(--club-ease);
-}
-
-.admin-clubs-page .admin-club-accordion-btn:hover {
-  background: var(--club-hl) !important;
-  padding-left: 24px;
-}
-
-.admin-clubs-page .admin-club-accordion-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--club-accent);
-}
-
-.admin-clubs-page .admin-club-accordion-body {
-  padding: 18px;
-  border-top: 1px solid var(--club-line);
-  animation: club-slide-down 0.5s var(--club-ease);
-}
-
-@keyframes club-slide-down {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ---- Branding gallery ---- */
-.admin-clubs-page .admin-club-gallery-count {
-  padding: 5px 14px;
-  color: var(--club-accent);
-  background: color-mix(in srgb, var(--club-accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--club-accent) 35%, transparent);
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.admin-clubs-page .admin-club-gallery-empty {
-  margin-bottom: 14px;
-  padding: 24px;
-  text-align: center;
-  color: var(--club-muted);
-  background: transparent;
-  border: 1px dashed var(--club-pill-line);
-  border-radius: 18px;
-  font-size: 0.85rem;
-  transition: border-color 0.3s, background-color 0.3s;
-}
-
-.admin-clubs-page .admin-club-gallery-empty:hover {
-  border-color: var(--club-accent);
-  background: var(--club-hl);
-}
-
-.admin-clubs-page .admin-club-gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.admin-clubs-page .admin-club-gallery-item {
-  position: relative;
-  height: 92px;
-  overflow: hidden;
-  border: 1px solid var(--club-line);
-  border-radius: 16px;
-  cursor: grab;
-  transition: transform 0.5s var(--club-ease), box-shadow 0.5s, border-color 0.3s;
-}
-
-.admin-clubs-page .admin-club-gallery-item:hover {
-  border-color: var(--club-accent);
-  box-shadow: var(--club-lift);
-  transform: translateY(-4px);
-}
-
-.admin-clubs-page .admin-club-gallery-item:active { cursor: grabbing; }
-
-.admin-clubs-page .admin-club-gallery-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s var(--club-ease);
-}
-
-.admin-clubs-page .admin-club-gallery-item:hover img { transform: scale(1.12); }
-
-.admin-clubs-page .admin-club-gallery-remove {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  color: #ffffff !important;
-  background: rgba(10, 6, 12, 0.78) !important;
-  border: 0 !important;
-  border-radius: 50%;
-  cursor: pointer;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 0.3s, transform 0.5s var(--club-ease), background-color 0.3s;
-}
-
-.admin-clubs-page .admin-club-gallery-item:hover .admin-club-gallery-remove,
-.admin-clubs-page .admin-club-gallery-remove:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.admin-clubs-page .admin-club-gallery-remove:hover {
-  background: var(--club-neg) !important;
-  transform: scale(1.15) rotate(90deg);
-}
-
-/* ---- Mini-site pages ---- */
-.admin-clubs-page .admin-club-minisite-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.admin-clubs-page .admin-club-minisite-card {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  padding: 16px;
-  border-radius: 18px;
-  box-shadow: none;
-  background: color-mix(in srgb, var(--club-card) 80%, transparent);
-}
-
-.admin-clubs-page .admin-club-minisite-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--club-accent);
-  font-size: 0.9rem;
-}
-
-.admin-clubs-page .admin-club-minisite-head svg { transition: transform 0.5s var(--club-ease); }
-
-.admin-clubs-page .admin-club-minisite-card:hover .admin-club-minisite-head svg {
-  transform: scale(1.25) rotate(-8deg);
-}
-
-.admin-clubs-page .admin-club-minisite-card textarea {
-  min-height: 96px;
-  padding: 12px 18px;
-  border-radius: 20px;
-  resize: vertical;
-}
-
-/* =========================================================
+}/* =========================================================
    CATALOG MODAL
 ========================================================= */
 .admin-club-modal-overlay {
@@ -1551,10 +921,7 @@
 /* =========================================================
    FOCUS (keyboard accessibility)
 ========================================================= */
-.admin-clubs-page button:focus-visible,
-.admin-club-modal button:focus-visible,
-.admin-clubs-page label.admin-club-upload-btn:focus-within,
-.admin-clubs-page label.admin-club-add-images-btn:focus-within {
+.admin-clubs-page button:focus-visible, .admin-club-modal button:focus-visible, .admin-clubs-page label.admin-club-upload-btn:focus-within, .admin-clubs-page label.admin-club-add-images-btn:focus-within {
   outline: 2px solid var(--club-accent);
   outline-offset: 2px;
 }
@@ -1565,9 +932,7 @@
 @media (max-width: 900px) {
   .admin-clubs-page { padding: 18px; }
 
-  .admin-clubs-page .admin-clubs-stats,
-  .admin-clubs-page .admin-club-form-grid,
-  .admin-clubs-page .admin-club-minisite-grid {
+  .admin-clubs-page .admin-clubs-stats {
     grid-template-columns: 1fr;
   }
 }
@@ -1582,12 +947,6 @@
 
   .admin-clubs-page .admin-clubs-toolbar .admin-primary-button { width: 100%; }
 
-  .admin-clubs-page .admin-club-section-card,
-  .admin-clubs-page .admin-club-editor-header,
-  .admin-clubs-page .admin-club-editor-footer {
-    padding: 16px;
-  }
-
   .admin-club-catalog-grid { grid-template-columns: 1fr; }
 }
 
@@ -1595,12 +954,7 @@
    REDUCED MOTION
 ========================================================= */
 @media (prefers-reduced-motion: reduce) {
-  .admin-clubs-page *,
-  .admin-clubs-page *::before,
-  .admin-clubs-page *::after,
-  .admin-club-modal,
-  .admin-club-modal *,
-  .admin-club-modal-overlay {
+  .admin-clubs-page *, .admin-clubs-page *::before, .admin-clubs-page *::after, .admin-club-modal, .admin-club-modal *, .admin-club-modal-overlay {
     animation: none !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;

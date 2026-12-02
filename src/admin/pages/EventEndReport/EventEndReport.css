@@ -844,17 +844,17 @@
    CALENDAR POPOVER
    ===================================================== */
 .dp {
-  --dp-cell: 34px;
+  --dp-cell: 32px;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   z-index: 50;
-  width: min(296px, calc(100vw - 28px));
-  padding: 14px 14px 16px;
+  width: min(280px, calc(100vw - 24px));
+  padding: 12px 12px 14px;
   color: var(--rz-fg);
   background: var(--rz-card);
   border: 1px solid var(--rz-line);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: inset 0 1px 0 var(--rz-edge), var(--rz-pop);
   user-select: none;
   transform-origin: top;
@@ -875,7 +875,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .dp-title {
@@ -889,8 +889,8 @@
 .dp-nav {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   color: var(--rz-fg);
   background: transparent;
@@ -931,7 +931,7 @@
 }
 
 .dp-weekdays span {
-  padding: 4px 0;
+  padding: 3px 0;
 }
 
 .dp-grid {
@@ -1114,8 +1114,8 @@
 
 @media (max-width: 420px) {
   .dp {
-    --dp-cell: 32px;
-    padding: 12px 10px 14px;
+    --dp-cell: 30px;
+    padding: 10px 10px 12px;
   }
 }
 

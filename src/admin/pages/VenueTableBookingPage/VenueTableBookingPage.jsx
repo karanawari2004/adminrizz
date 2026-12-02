@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./VenueTableBookingPage.css";
+import AddLayout from "./AddLayout";
 
 /* =====================================================
    ICONS
@@ -608,340 +609,6 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
     </>
   );
 
-  const renderForm = () => (
-    <>
-      {renderClubHeader()}
-      {renderTabs(() => setView("layouts"))}
-
-      {/* top bar */}
-      <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".1s" }}>
-        <div className="vt-g-title vt-nomb">
-          <div>
-            <h3>New Layout</h3>
-            <span className="vt-muted vt-sm">Set up the areas and schedule</span>
-          </div>
-          <div className="vt-pills">
-            <button className="vt-pill sm ol" type="button" onClick={() => setView("layouts")}>
-              <Icon name="left" size={14} sw={2} /> Back To Layouts
-            </button>
-            <button
-              className="vt-pill sm ol"
-              type="button"
-              onClick={() => setShowSchedule((s) => !s)}
-            >
-              {showSchedule ? "Hide Layout & Schedule" : "Show Layout & Schedule"}
-            </button>
-            <button className="vt-cta sm" type="button" onClick={saveLayout}>
-              Save <Icon name="check" size={15} sw={2.4} />
-            </button>
-          </div>
-        </div>
-        {error && <div className="vt-error">{error}</div>}
-      </section>
-
-      {showSchedule && (
-        <>
-          {/* layout & schedule */}
-          <section className="vt-glass vt-pad vt-raise vt-flat" style={{ "--d": ".14s" }}>
-            <div className="vt-g-title">
-              <h3>Layout &amp; Schedule</h3>
-            </div>
-            <div className="vt-grid4">
-              <div>
-                <span className="vt-dd-label">View key (slug, unique per club)</span>
-                <input
-                  className="vt-input"
-                  value={form.viewKey}
-                  onChange={(e) => setField("viewKey", e.target.value)}
-                />
-              </div>
-              <div>
-                <span className="vt-dd-label">Title</span>
-                <input
-                  className="vt-input"
-                  placeholder="e.g. Main Floor"
-                  value={form.title}
-                  onChange={(e) => setField("title", e.target.value)}
-                />
-              </div>
-              <Dropdown
-                label="Timezone (IANA)"
-                icon="clock"
-                value={form.timezone}
-                options={TIMEZONES}
-                onChange={(v) => setField("timezone", v)}
-              />
-              <div>
-                <span className="vt-dd-label">Sort order</span>
-                <input
-                  type="number"
-                  className="vt-input"
-                  value={form.sort}
-                  onChange={(e) => setField("sort", e.target.value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* time slots */}
-          <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".18s" }}>
-            <div className="vt-g-title">
-              <h3>Time Slots</h3>
-              <button className="vt-pill sm ol" type="button" onClick={addSlot}>
-                <Icon name="plus" size={14} sw={2.2} /> Add Slot
-              </button>
-            </div>
-            <div className="vt-tbl">
-              <table className="vt-slot-table">
-                <thead>
-                  <tr>
-                    <th>Key</th>
-                    <th>Label</th>
-                    <th>Start (HH:mm)</th>
-                    <th>End (HH:mm)</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {form.slots.map((s) => (
-                    <tr key={s.key}>
-                      <td>
-                        <input
-                          className="vt-input sm"
-                          value={s.key}
-                          onChange={(e) => updateSlot(s.key, "key", e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="vt-input sm"
-                          placeholder="e.g. Dinner"
-                          value={s.label}
-                          onChange={(e) => updateSlot(s.key, "label", e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="vt-input sm"
-                          value={s.start}
-                          onChange={(e) => updateSlot(s.key, "start", e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="vt-input sm"
-                          value={s.end}
-                          onChange={(e) => updateSlot(s.key, "end", e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <button className="vt-btn-o danger" type="button" onClick={() => deleteSlot(s.key)}>
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {form.slots.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="vt-none">
-                        No slots yet. Click Add Slot.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      )}
-
-      {/* legend */}
-      <div className="vt-legend">
-        {AVAILABILITY.map((a) => (
-          <span key={a.v}>
-            <i style={{ "--c": statusColor(a.v) }} /> {a.l}
-          </span>
-        ))}
-      </div>
-
-      {/* workspace */}
-      <div className="vt-workspace">
-        {/* areas */}
-        <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".22s" }}>
-          <div className="vt-g-title">
-            <h3>Areas</h3>
-            <span className="vt-muted vt-sm">{form.areas.length}</span>
-          </div>
-
-          <button className="vt-pill sm ol vt-block" type="button" onClick={addArea}>
-            <Icon name="plus" size={14} sw={2.2} /> Add Party Area
-          </button>
-
-          <div className="vt-areas">
-            {form.areas.map((a) => (
-              <div
-                key={a.id}
-                role="button"
-                tabIndex={0}
-                className={`vt-area${a.id === selectedAreaId ? " on" : ""}`}
-                style={{ "--c": statusColor(a.availability) }}
-                onClick={() => setSelectedAreaId(a.id)}
-                onKeyDown={(e) => e.key === "Enter" && setSelectedAreaId(a.id)}
-              >
-                <span className="vt-area-dot" />
-                <div className="vt-area-txt">
-                  <b>{a.label || "Untitled"}</b>
-                  <small>
-                    INR / pax · {a.minGuests}-{a.maxGuests} guests
-                  </small>
-                </div>
-                <span className="vt-status">
-                  <i />
-                  Auto
-                </span>
-                <button
-                  className="vt-x"
-                  type="button"
-                  aria-label="Remove area"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeArea(a.id);
-                  }}
-                >
-                  <Icon name="x" size={14} sw={2.2} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* details */}
-        <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".26s" }}>
-          <div className="vt-g-title">
-            <h3>Area Details</h3>
-          </div>
-
-          <div className="vt-info">
-            Guest checkout: if this zone has nested tables, pass the table document _id as areaId. If
-            the zone has no tables, pass the zone document _id.
-          </div>
-
-          {selectedArea ? (
-            <div className="vt-details">
-              <div className="vt-grid2">
-                <div>
-                  <span className="vt-dd-label">
-                    Label <em className="vt-req">*</em>
-                  </span>
-                  <input
-                    className="vt-input"
-                    value={selectedArea.label}
-                    onChange={(e) => updateArea(selectedArea.id, { label: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <span className="vt-dd-label">Code (optional)</span>
-                  <input
-                    className="vt-input"
-                    value={selectedArea.code}
-                    onChange={(e) => updateArea(selectedArea.id, { code: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div className="vt-grid3">
-                <div>
-                  <span className="vt-dd-label">Price / pax</span>
-                  <input
-                    type="number"
-                    className="vt-input"
-                    value={selectedArea.price}
-                    onChange={(e) => updateArea(selectedArea.id, { price: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <span className="vt-dd-label">Min guests</span>
-                  <input
-                    type="number"
-                    className="vt-input"
-                    value={selectedArea.minGuests}
-                    onChange={(e) =>
-                      updateArea(selectedArea.id, { minGuests: Number(e.target.value) })
-                    }
-                  />
-                </div>
-                <div>
-                  <span className="vt-dd-label">Max guests</span>
-                  <input
-                    type="number"
-                    className="vt-input"
-                    value={selectedArea.maxGuests}
-                    onChange={(e) =>
-                      updateArea(selectedArea.id, { maxGuests: Number(e.target.value) })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <span className="vt-dd-label">Manual availability</span>
-                <div className="vt-pills">
-                  {AVAILABILITY.map((a) => (
-                    <button
-                      key={a.v}
-                      type="button"
-                      className={`vt-pill sm${selectedArea.availability === a.v ? " on" : " ol"}`}
-                      onClick={() => updateArea(selectedArea.id, { availability: a.v })}
-                    >
-                      {a.l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="vt-toggle">
-                <div>
-                  <b>Online Sold Out</b>
-                  <small>Guests cannot book this table online. Staff POS can still sell it.</small>
-                </div>
-                <label className="vt-switch">
-                  <input
-                    type="checkbox"
-                    checked={selectedArea.onlineSoldOut}
-                    onChange={(e) =>
-                      updateArea(selectedArea.id, { onlineSoldOut: e.target.checked })
-                    }
-                  />
-                  <span />
-                </label>
-              </div>
-
-              <div className="vt-toggle">
-                <div>
-                  <b>Offline Sold Out</b>
-                  <small>Hide this table from staff POS sales.</small>
-                </div>
-                <label className="vt-switch">
-                  <input
-                    type="checkbox"
-                    checked={selectedArea.offlineSoldOut}
-                    onChange={(e) =>
-                      updateArea(selectedArea.id, { offlineSoldOut: e.target.checked })
-                    }
-                  />
-                  <span />
-                </label>
-              </div>
-            </div>
-          ) : (
-            <p className="vt-none">Select an area to edit its details.</p>
-          )}
-        </section>
-      </div>
-    </>
-  );
-
   /* =====================================================
      PAGE
      ===================================================== */
@@ -961,7 +628,35 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
 
           {view === "clubs" && renderClubs()}
           {view === "layouts" && renderLayouts()}
-          {view === "form" && renderForm()}
+          {view === "form" && (
+            <>
+              {renderClubHeader()}
+              {renderTabs(() => setView("layouts"))}
+              <AddLayout
+                AVAILABILITY={AVAILABILITY}
+                Dropdown={Dropdown}
+                Icon={Icon}
+                TIMEZONES={TIMEZONES}
+                addArea={addArea}
+                addSlot={addSlot}
+                deleteSlot={deleteSlot}
+                error={error}
+                form={form}
+                removeArea={removeArea}
+                saveLayout={saveLayout}
+                selectedArea={selectedArea}
+                selectedAreaId={selectedAreaId}
+                setField={setField}
+                setSelectedAreaId={setSelectedAreaId}
+                setShowSchedule={setShowSchedule}
+                setView={setView}
+                showSchedule={showSchedule}
+                statusColor={statusColor}
+                updateArea={updateArea}
+                updateSlot={updateSlot}
+              />
+            </>
+          )}
         </main>
       </div>
     </div>

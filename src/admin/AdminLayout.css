@@ -64,6 +64,7 @@
 .admin-main { flex: 1 1 0%; width: auto; min-width: 0; min-height: 100vh; min-height: 100dvh; margin-left: 0; }
 .admin-sidebar { align-self: start; height: 100vh; height: 100dvh; }
 .admin-mobile-menu-toggle { display: none; }
+.admin-mobile-top-space { display: none; }
 
 .admin-content {
   width: 100%;
@@ -137,7 +138,7 @@
     color: #f1f5fb;
     cursor: pointer;
   }
-  .admin-content { padding-top: 66px; }
+  .admin-mobile-top-space { display: block; height: 66px; }
   .admin-heading-row { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 23px; }
   .admin-breadcrumb { flex-wrap: wrap; font-size: 12px; }
 }

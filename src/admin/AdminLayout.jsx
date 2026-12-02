@@ -86,6 +86,8 @@ export default function AdminLayout() {
           <Menu size={21} />
         </button>
 
+        <div className="admin-mobile-top-space" aria-hidden="true" />
+
         {/* PAGE CONTENT */}
         <main className="admin-content">
           <PageTransition>
