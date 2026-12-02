@@ -22,7 +22,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
 
   function logout() {
-    navigate("/");
+    navigate("/", { replace: true });
   }
 
   function toggleMenu() {
@@ -91,7 +91,7 @@ export default function AdminLayout() {
         {/* PAGE CONTENT */}
         <main className="admin-content">
           <PageTransition>
-            <Outlet context={{ theme, setTheme: changeTheme }} />
+            <Outlet context={{ theme, setTheme: changeTheme, onLogout: logout }} />
           </PageTransition>
         </main>
 

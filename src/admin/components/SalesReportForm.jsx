@@ -148,6 +148,12 @@ const P = {
     </>
   ),
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  logout: (
+    <>
+      <path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3" />
+      <path d="M16 8l4 4-4 4M20 12H9" />
+    </>
+  ),
 };
 
 function Icon({ name, size = 18, sw = 1.8 }) {
@@ -286,6 +292,188 @@ function useSystemDark() {
   }, []);
 
   return dark;
+}
+
+/* =====================================================
+   PROFILE MENU (glass popup on the avatar)
+   Name, email, language selector and logout.
+   Language is remembered in localStorage ("rz-lang").
+   ===================================================== */
+const LANGUAGES = [
+  { code: "en", c: "EN", n: "English", s: "English", language: "Language", logout: "Logout", ask: "Sign out of the admin panel?", stay: "Stay", role: "Admin" },
+  { code: "hi", c: "HI", n: "हिन्दी", s: "Hindi", language: "भाषा", logout: "लॉग आउट", ask: "क्या आप एडमिन पैनल से साइन आउट करना चाहते हैं?", stay: "रुकें", role: "एडमिन" },
+  { code: "mr", c: "MR", n: "मराठी", s: "Marathi", language: "भाषा", logout: "लॉग आउट", ask: "अ‍ॅडमिन पॅनेलमधून साइन आउट करायचे?", stay: "थांबा", role: "अ‍ॅडमिन" },
+];
+
+function ProfileMenu({ name, email, role, onLogout, onLanguageChange }) {
+  const [open, setOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [langIdx, setLangIdx] = useState(() => {
+    try {
+      const i = LANGUAGES.findIndex((l) => l.code === localStorage.getItem("rz-lang"));
+      return i >= 0 ? i : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const ref = useRef(null);
+  const btnRef = useRef(null);
+
+  const L = LANGUAGES[langIdx];
+  const initials = name
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const close = () => {
+      setOpen(false);
+      setLangOpen(false);
+      setConfirm(false);
+    };
+    const down = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) close();
+    };
+    const key = (e) => {
+      if (e.key === "Escape") {
+        close();
+        if (btnRef.current) btnRef.current.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    if (open) {
+      setLangOpen(false);
+      setConfirm(false);
+    }
+    setOpen((o) => !o);
+  };
+
+  const pickLang = (i) => {
+    setLangIdx(i);
+    setLangOpen(false);
+    try {
+      localStorage.setItem("rz-lang", LANGUAGES[i].code);
+    } catch {
+      /* storage unavailable */
+    }
+    if (onLanguageChange) onLanguageChange(LANGUAGES[i].code);
+  };
+
+  const doLogout = () => {
+    setOpen(false);
+    setLangOpen(false);
+    setConfirm(false);
+    if (onLogout) onLogout();
+  };
+
+  return (
+    <div className="rz-profile" ref={ref}>
+      <button
+        ref={btnRef}
+        type="button"
+        className={`rz-profile-btn${open ? " open" : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={toggle}
+      >
+        <span className="rz-av">{initials}</span>
+        <span className="rz-who">
+          <b>{name}</b>
+          <small>{email}</small>
+        </span>
+        <span className="rz-profile-caret">
+          <Icon name="chev" size={16} sw={2.2} />
+        </span>
+      </button>
+
+      <div className={`rz-pop-menu${open ? " open" : ""}`} role="menu" aria-hidden={!open}>
+        <div className="rz-pm-card">
+          <span className="rz-av">{initials}</span>
+          <div>
+            <b>{name}</b>
+            <small>{email}</small>
+            <span className="rz-pm-role">{role || L.role}</span>
+          </div>
+        </div>
+
+        <div className="rz-pm-sec">
+          <span className="rz-pm-lbl">{L.language}</span>
+
+          <button
+            type="button"
+            className={`rz-pm-lang${langOpen ? " open" : ""}`}
+            aria-haspopup="listbox"
+            aria-expanded={langOpen}
+            onClick={() => setLangOpen((o) => !o)}
+          >
+            <span className="rz-pm-badge">
+              <Icon name="globe" size={16} />
+            </span>
+            <span className="rz-pm-name">{L.n}</span>
+            <span className="rz-pm-chev">
+              <Icon name="chev" size={16} sw={2.2} />
+            </span>
+          </button>
+
+          <ul className={`rz-pm-list${langOpen ? " open" : ""}`} role="listbox" aria-label={L.language}>
+            {LANGUAGES.map((l, i) => (
+              <li key={l.code}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={i === langIdx}
+                  className={`rz-pm-opt${i === langIdx ? " sel" : ""}`}
+                  onClick={() => pickLang(i)}
+                >
+                  <span className="rz-pm-code">{l.c}</span>
+                  <span className="rz-pm-txt">
+                    {l.n}
+                    <small>{l.s}</small>
+                  </span>
+                  <span className="rz-pm-tick">
+                    <Icon name="check" size={15} sw={2.6} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rz-pm-foot">
+          {!confirm ? (
+            <button type="button" className="rz-pm-logout" onClick={() => setConfirm(true)}>
+              <Icon name="logout" size={18} />
+              {L.logout}
+            </button>
+          ) : (
+            <div className="rz-pm-confirm">
+              <p>{L.ask}</p>
+              <button type="button" className="rz-pm-stay" onClick={() => setConfirm(false)}>
+                {L.stay}
+              </button>
+              <button type="button" className="rz-pm-go" onClick={doLogout}>
+                {L.logout}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* groups grid children without adding a wrapper element */
@@ -779,6 +967,9 @@ export default function SalesReportForm({
   theme = "auto",
   onLoadReport,
   onThemeChange,
+  onLogout,
+  onLanguageChange,
+  user = { name: "Karan Awari", email: "karan@rizztixx.com", role: "Admin" },
 }) {
   const systemDark = useSystemDark();
   const [themeOverride, setThemeOverride] = useState(theme === "auto" ? null : theme);
@@ -1017,13 +1208,13 @@ export default function SalesReportForm({
               >
                 <Icon name={dark ? "sun" : "moon"} size={18} />
               </button>
-              <div className="rz-user">
-                <span className="rz-av">KA</span>
-                <div>
-                  <b>Karan Awari</b>
-                  <small>karan@rizztixx.com</small>
-                </div>
-              </div>
+              <ProfileMenu
+                name={user.name}
+                email={user.email}
+                role={user.role}
+                onLogout={onLogout}
+                onLanguageChange={onLanguageChange}
+              />
             </div>
           </header>
 
