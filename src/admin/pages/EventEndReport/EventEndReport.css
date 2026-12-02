@@ -1,13 +1,19 @@
 /* =====================================================
-   RIZZTIXX · EVENT END REPORT  (Plum theme)
-   Uses the exact same tokens as the Sales Report (.rz-page)
-   so colours, fonts and surfaces match in Light and Dark.
+   RIZZTIXX · EVENT END REPORT  (Plum theme + animations)
+   Uses the same tokens and the same card / dropdown / pill
+   animations as the Sales Report (.rz-page).
 
    THEME
    Dark is applied when ANY of these is true:
      - <EventEndReport theme="dark" />            (recommended)
      - .event-end-page[data-theme="dark"]         (set by the JSX)
      - an ancestor has .rz-dark
+
+   CARD SPOTLIGHT
+   The glow that follows the cursor needs the small
+   pointermove effect added to EventEndReport.jsx
+   (it writes --mx / --my on the card under the pointer).
+   Without it the lift + colour animations still work.
    ===================================================== */
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap");
 
@@ -32,10 +38,19 @@
   --rz-field: #faf6f9;
   --rz-track: rgba(70, 40, 64, 0.1);
   --rz-hl: rgba(168, 104, 159, 0.12);
+  --rz-h1: #a45fa1;
+  --rz-h2: #d6577d;
+  --rz-h3: #d9822f;
+  --rz-h4: #6a63d6;
+  --rz-pos: #138a55;
+  --rz-neg: #c93b55;
   --rz-accent: #a45fa1;
   --rz-welcome: #a45fa1;
   --rz-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
   --rz-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
+  /* card hover */
+  --rz-lift-shadow: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
+  --rz-spot: rgba(190, 110, 185, 0.2);
   --rz-f-d: "Outfit", system-ui, sans-serif;
   --rz-f-b: "Inter", system-ui, sans-serif;
   --rz-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -98,10 +113,18 @@
   --rz-field: #120e12;
   --rz-track: rgba(255, 255, 255, 0.1);
   --rz-hl: rgba(216, 168, 211, 0.12);
+  --rz-h1: #d9a3d6;
+  --rz-h2: #f2a0b8;
+  --rz-h3: #f4bb92;
+  --rz-h4: #a8a2f5;
+  --rz-pos: #6fe0a8;
+  --rz-neg: #ff8aa0;
   --rz-accent: #d9a3d6;
   --rz-welcome: #e6aee0;
   --rz-shadow: 0 24px 44px -26px rgba(0, 0, 0, 0.9);
   --rz-pop: 0 34px 60px -18px rgba(0, 0, 0, 0.9);
+  --rz-lift-shadow: 0 36px 60px -22px rgba(0, 0, 0, 0.95), 0 0 46px -14px rgba(216, 168, 211, 0.4);
+  --rz-spot: rgba(216, 168, 211, 0.16);
   color-scheme: dark;
 }
 
@@ -129,6 +152,9 @@
   flex: none;
 }
 
+/* =====================================================
+   KEYFRAMES
+   ===================================================== */
 @keyframes er-rise {
   from { transform: translateY(12px); opacity: 0; }
 }
@@ -137,8 +163,23 @@
   from { transform: translateY(-8px); opacity: 0; }
 }
 
+/* dropdown / calendar open: slides down and unrolls */
 @keyframes er-pop {
-  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+    clip-path: inset(0 0 100% 0 round 18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(-24px -24px -48px -24px round 18px);
+  }
+}
+
+@keyframes er-opt-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes er-sheen {
@@ -175,9 +216,13 @@
 }
 
 /* =====================================================
-   GLASS CARDS
+   GLASS CARDS  +  HOVER ANIMATION
+   --mx / --my are written by the pointermove effect in
+   EventEndReport.jsx (the spotlight follows them).
    ===================================================== */
 .er-card {
+  --mx: 50%;
+  --my: 0%;
   position: relative;
   min-width: 0;
   width: 100%;
@@ -189,7 +234,28 @@
     radial-gradient(120% 95% at 0% 0%, var(--rz-glow) 0%, transparent 58%),
     var(--rz-card);
   color: var(--rz-fg);
-  transition: background 0.5s, border-color 0.4s;
+  transition:
+    transform 0.7s var(--rz-ease),
+    box-shadow 0.7s var(--rz-ease),
+    background 0.5s,
+    border-color 0.45s;
+}
+
+/* cursor-following spotlight (sits on top, never blocks clicks) */
+.er-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--mx) var(--my),
+    var(--rz-spot),
+    transparent 68%
+  );
+  transition: opacity 0.5s ease;
 }
 
 /* club card sits above the next card so its menu overlays it */
@@ -205,6 +271,8 @@
 }
 
 .er-card-head {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -242,17 +310,76 @@
   border: 1px solid var(--rz-pill-line);
   font-size: 0.8rem;
   white-space: nowrap;
+  transition: border-color 0.4s, color 0.4s, background 0.4s;
+}
+
+/* inner details come alive on card hover */
+.er-icon-badge,
+.er-card-head h3,
+.er-badge {
+  transition:
+    transform 0.6s var(--rz-ease),
+    box-shadow 0.5s,
+    letter-spacing 0.6s var(--rz-ease),
+    color 0.4s,
+    border-color 0.4s,
+    background 0.4s;
+}
+
+@media (hover: hover) {
+  .er-card:hover {
+    transform: translateY(-6px);
+    border-color: color-mix(in srgb, var(--rz-accent) 55%, var(--rz-line));
+    box-shadow:
+      inset 0 1px 0 var(--rz-edge),
+      0 0 0 1px color-mix(in srgb, var(--rz-accent) 22%, transparent),
+      var(--rz-lift-shadow);
+  }
+
+  .er-card:hover::after {
+    opacity: 1;
+  }
+
+  /* keep the card with the open menu steadier so menus don't jump */
+  .er-club-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .er-card:hover .er-card-head h3 {
+    letter-spacing: 0.02em;
+    color: var(--rz-accent);
+  }
+
+  .er-card:hover .er-badge {
+    border-color: var(--rz-accent);
+    color: var(--rz-accent);
+    background: color-mix(in srgb, var(--rz-accent) 10%, transparent);
+  }
+
+  .er-card:hover .er-icon-badge {
+    transform: scale(1.08) rotate(-6deg);
+    box-shadow: 0 8px 18px -8px var(--rz-pa2);
+  }
+
+  .er-card:hover .er-status,
+  .er-card:hover .er-count {
+    color: var(--rz-fg);
+  }
 }
 
 /* =====================================================
    FIELDS
    ===================================================== */
 .er-club-field {
+  position: relative;
+  z-index: 8; /* above the hint text below it, so the club menu is never covered */
   width: 100%;
   max-width: 360px;
 }
 
 .er-date-fields {
+  position: relative;
+  z-index: 8; /* above the rows below it, so the open calendar is never covered */
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -272,6 +399,12 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--rz-muted);
+  transition: color 0.4s;
+}
+
+.er-field:hover .er-label,
+.er-field:focus-within .er-label {
+  color: var(--rz-accent);
 }
 
 /* =====================================================
@@ -297,11 +430,19 @@
   font-size: 0.9rem;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.35s, box-shadow 0.5s var(--rz-ease), background 0.5s;
+  transition:
+    border-color 0.35s,
+    box-shadow 0.5s var(--rz-ease),
+    background 0.5s,
+    transform 0.3s var(--rz-ease);
 }
 
 .er-control:hover:not(:disabled) {
   border-color: var(--rz-pill-line);
+}
+
+.er-control:active:not(:disabled) {
+  transform: scale(0.99);
 }
 
 .er-control:focus-visible {
@@ -399,7 +540,7 @@
   color: var(--rz-muted);
   cursor: pointer;
   transform: translateY(-50%);
-  transition: color 0.3s, border-color 0.3s, background 0.3s;
+  transition: color 0.3s, border-color 0.3s, background 0.3s, transform 0.4s var(--rz-ease);
 }
 
 .er-clear svg {
@@ -411,10 +552,11 @@
   color: var(--rz-accent);
   border-color: var(--rz-accent);
   background: var(--rz-hl);
+  transform: translateY(-50%) rotate(90deg);
 }
 
 /* =====================================================
-   DROPDOWN MENU
+   DROPDOWN MENU  (unrolls, options stagger in)
    ===================================================== */
 .er-menu {
   position: absolute;
@@ -431,7 +573,8 @@
   border: 1px solid var(--rz-line);
   border-radius: 18px;
   box-shadow: var(--rz-pop);
-  animation: er-pop 0.35s var(--rz-ease);
+  transform-origin: top;
+  animation: er-pop 0.6s var(--rz-ease) both;
 }
 
 .er-option {
@@ -445,11 +588,26 @@
   border: 0;
   border-radius: 14px;
   cursor: pointer;
-  transition: background 0.25s;
+  transition: background 0.25s, transform 0.4s var(--rz-ease);
+  animation: er-opt-in 0.5s var(--rz-ease) both;
 }
+
+.er-option:nth-child(1) { animation-delay: 120ms; }
+.er-option:nth-child(2) { animation-delay: 165ms; }
+.er-option:nth-child(3) { animation-delay: 210ms; }
+.er-option:nth-child(4) { animation-delay: 255ms; }
+.er-option:nth-child(5) { animation-delay: 300ms; }
+.er-option:nth-child(6) { animation-delay: 345ms; }
+.er-option:nth-child(7) { animation-delay: 390ms; }
+.er-option:nth-child(n + 8) { animation-delay: 435ms; }
 
 .er-option:hover {
   background: var(--rz-hl);
+  transform: translateX(3px);
+}
+
+.er-option:hover .er-icon-badge {
+  transform: scale(1.1) rotate(-6deg);
 }
 
 .er-option.is-selected {
@@ -487,12 +645,15 @@
   width: 18px;
   height: 18px;
   color: var(--rz-accent);
+  animation: er-opt-in 0.5s var(--rz-ease) both;
 }
 
 /* =====================================================
    HINT
    ===================================================== */
 .er-hint {
+  position: relative;
+  z-index: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -514,6 +675,8 @@
    QUICK PILLS + RESET
    ===================================================== */
 .er-actions {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -532,6 +695,7 @@
 
 .er-pill {
   position: relative;
+  overflow: hidden;
   padding: 6px 14px;
   border-radius: 99px;
   background: var(--rz-side);
@@ -544,6 +708,7 @@
 
 .er-pill:hover {
   border-color: var(--rz-pill-line);
+  transform: translateY(-2px);
 }
 
 .er-pill:active {
@@ -577,6 +742,8 @@
 }
 
 .er-divider {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 1px;
   margin: 22px 0;
@@ -587,6 +754,8 @@
    COMPLETED EVENTS + DOWNLOAD
    ===================================================== */
 .er-download-row {
+  position: relative;
+  z-index: 4; /* above the count line so the event menu is never covered */
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
@@ -616,12 +785,13 @@
   cursor: pointer;
   background: linear-gradient(120deg, var(--rz-pa1), var(--rz-pa2));
   box-shadow: 0 12px 24px -14px var(--rz-pa1);
-  transition: transform 0.3s var(--rz-ease), filter 0.3s, opacity 0.3s;
+  transition: transform 0.3s var(--rz-ease), filter 0.3s, opacity 0.3s, box-shadow 0.4s;
 }
 
 .er-download-button svg {
   width: 18px;
   height: 18px;
+  transition: transform 0.5s var(--rz-ease);
 }
 
 .er-download-button::after {
@@ -638,6 +808,12 @@
 
 .er-download-button:hover:not(:disabled) {
   filter: brightness(1.07);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 28px -14px var(--rz-pa1);
+}
+
+.er-download-button:hover:not(:disabled) svg {
+  transform: translateY(2px);
 }
 
 .er-download-button:active:not(:disabled) {
@@ -656,34 +832,38 @@
 }
 
 .er-count {
+  position: relative;
+  z-index: 1;
   margin: 14px 0 0;
   font-size: 0.76rem;
   color: var(--rz-muted);
+  transition: color 0.4s;
 }
 
 /* =====================================================
    CALENDAR POPOVER
    ===================================================== */
 .dp {
-  --dp-cell: 44px;
+  --dp-cell: 34px;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   z-index: 50;
-  width: min(360px, calc(100vw - 28px));
-  padding: 18px 20px 20px;
+  width: min(296px, calc(100vw - 28px));
+  padding: 14px 14px 16px;
   color: var(--rz-fg);
   background: var(--rz-card);
   border: 1px solid var(--rz-line);
-  border-radius: 24px;
+  border-radius: 20px;
   box-shadow: inset 0 1px 0 var(--rz-edge), var(--rz-pop);
   user-select: none;
-  animation: er-pop 0.35s var(--rz-ease);
+  transform-origin: top;
+  animation: er-pop 0.6s var(--rz-ease) both;
 }
 
 .dp-eyebrow {
-  margin: 0 0 10px;
-  font-size: 0.66rem;
+  margin: 0 0 6px;
+  font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-align: center;
@@ -695,12 +875,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .dp-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 0.92rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -709,8 +889,8 @@
 .dp-nav {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   color: var(--rz-fg);
   background: transparent;
@@ -721,8 +901,8 @@
 }
 
 .dp-nav svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 .dp-nav:hover {
@@ -743,21 +923,21 @@
 .dp-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  margin-bottom: 4px;
-  font-size: 0.75rem;
+  margin-bottom: 2px;
+  font-size: 0.68rem;
   font-weight: 600;
   text-align: center;
   color: var(--rz-muted);
 }
 
 .dp-weekdays span {
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 .dp-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  row-gap: 2px;
+  row-gap: 1px;
 }
 
 .dp-day {
@@ -766,13 +946,17 @@
   place-items: center;
   height: var(--dp-cell);
   padding: 0;
-  font-size: 0.95rem;
+  font-size: 0.82rem;
   color: var(--rz-fg);
   background: transparent;
   border: 0;
   border-radius: 99px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, transform 0.3s var(--rz-ease);
+}
+
+.dp-day:not(.is-selected):active {
+  transform: scale(0.92);
 }
 
 .dp-day-num {
@@ -801,8 +985,8 @@
 .dp-day.range-end::before {
   content: "";
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 2px;
+  bottom: 2px;
   left: 0;
   right: 0;
   z-index: 0;
@@ -859,10 +1043,10 @@
 }
 
 .dp-footer {
-  margin: 14px 0 0;
-  font-size: 0.68rem;
+  margin: 10px 0 0;
+  font-size: 0.6rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-align: center;
   text-transform: uppercase;
   color: var(--rz-muted);
@@ -930,8 +1114,8 @@
 
 @media (max-width: 420px) {
   .dp {
-    --dp-cell: 39px;
-    padding: 16px 12px 18px;
+    --dp-cell: 32px;
+    padding: 12px 10px 14px;
   }
 }
 

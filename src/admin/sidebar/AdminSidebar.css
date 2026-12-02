@@ -1,13 +1,17 @@
 /* =====================================================
-   RIZZTIXX - ADMIN SIDEBAR  (v3)
+   RIZZTIXX - ADMIN SIDEBAR  (v4)
    Plum glass theme · mauve gradient pills · smooth rail
-   + Progress scrollbar
+   + Progress scrollbar + Logo morph
    -----------------------------------------------------
    Widths:  expanded 272px  ·  collapsed 80px
    Theme:   driven by data-sb-theme="dark|light" which the
             component sets automatically from your page.
    Icons keep the SAME x-position in both states, so the
    collapse animation only changes width + fades labels.
+   Logo:    ONE image. When the sidebar collapses, the
+            wordmark is clipped away from the right and the
+            ticket stub stays (same speed + easing as the
+            sidebar, so they move together).
    ===================================================== */
 
 .mini-sidebar,
@@ -50,6 +54,25 @@
   /* size */
   --sb-w: 272px;
   --sb-w-collapsed: 80px;
+  /* ---- LOGO SIZE (the only numbers you need to change) ----
+     --sb-logo-h-open : logo height, expanded
+     --sb-logo-h-mini : logo height, collapsed
+     --sb-logo-ratio  : width / height.  2.2231 = the real shape of the
+                        logo. 3.2 = stretched to 144% (logo 230 x 72px).
+                        Expanded logo can be at most 232px wide.
+     --sb-header-pad  : space above + below the logo in the header */
+  --sb-logo-h-open: 50px;
+  --sb-logo-h-mini: min(48px, var(--sb-logo-h-open));
+  --sb-logo-ratio: 3.9;
+  --sb-header-pad: 22px;
+  --sb-logo-h: var(--sb-logo-h-open);
+  --sb-logo-w: calc(var(--sb-logo-h) * var(--sb-logo-ratio));
+  --sb-header-h: calc(var(--sb-logo-h-open) + var(--sb-header-pad));
+
+  /* collapsed: width of the ticket stub, and the shift that centres
+     it in the rail (header has 20px left padding) */
+  --sb-stub-w: calc(var(--sb-logo-w) * 0.32);
+  --sb-stub-shift: calc((var(--sb-w-collapsed) - var(--sb-stub-w)) / 2 - 20px);
 
   width: var(--sb-w);
   min-width: 0;
@@ -75,6 +98,7 @@
 
 .mini-sidebar.collapsed {
   width: var(--sb-w-collapsed);
+  --sb-logo-h: var(--sb-logo-h-mini);
 }
 
 /* ---------- DARK tokens (matches your plum cards) ---------- */
@@ -115,7 +139,7 @@
 
 .mini-sidebar-edge-toggle {
   position: absolute;
-  top: 26px;
+  top: calc(var(--sb-header-h) / 2 - 13px);
   right: -13px;
   z-index: 5;
   width: 26px;
@@ -162,15 +186,18 @@
 }
 
 /* =====================================================
-   HEADER + LOGO
-   Same left padding in both states: the ticket icon sits
-   where the wordmark starts, then they crossfade.
+   HEADER + LOGO MORPH
+   .mini-sidebar-wordmark is a window that is exactly as
+   big as the logo artwork. The image inside never changes
+   size - only the window narrows when the sidebar
+   collapses, so the wordmark is clipped away from the
+   right and the ticket stub is left behind.
    ===================================================== */
 
 .mini-sidebar-header {
   position: relative;
-  height: 76px;
-  min-height: 76px;
+  height: var(--sb-header-h);
+  min-height: var(--sb-header-h);
   padding: 0 20px;
   display: flex;
   align-items: center;
@@ -178,95 +205,63 @@
 }
 
 .mini-sidebar-brand {
-  display: grid;
+  display: flex;
   align-items: center;
-  justify-items: start;
   width: 100%;
   min-width: 0;
   text-decoration: none;
   border-radius: 12px;
 }
 
-.mini-sidebar-brand > * {
-  grid-area: 1 / 1;
-}
-
-/* logo mark (collapsed) */
-.mini-sidebar .mini-sidebar-icon {
+/* the window */
+.mini-sidebar .mini-sidebar-wordmark {
   position: relative;
   display: block;
-  width: 40px;
-  height: 40px;
+  flex: none;
+  width: var(--sb-logo-w);
+  height: var(--sb-logo-h);
+  margin-left: 0;
   overflow: hidden;
-  opacity: 0;
-  transform: scale(0.6) rotate(-12deg);
   transition:
-    opacity 0.2s ease,
-    transform var(--sb-speed) var(--sb-spring);
-  user-select: none;
-  -webkit-user-drag: none;
+    width var(--sb-speed) var(--sb-ease),
+    height var(--sb-speed) var(--sb-ease),
+    margin-left var(--sb-speed) var(--sb-ease);
 }
 
-.mini-sidebar-icon img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  transform: scale(1.65);
-  transform-origin: center top;
-  mix-blend-mode: multiply;
-}
-
-.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-icon img {
-  filter: invert(1);
-  mix-blend-mode: screen;
-}
-
-.mini-sidebar.collapsed .mini-sidebar-icon {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.1s;
-}
-
-/* full logo (expanded) */
-.mini-sidebar .mini-sidebar-wordmark {
-  display: block;
-  width: 100%;
-  height: 56px;
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.25s ease 0.12s,
-    transform var(--sb-speed) var(--sb-ease);
-}
-
+/* the artwork.
+   Your PNG is a square canvas with the ticket in the middle,
+   so the image is scaled up and shifted until the ticket
+   fills the window exactly (no cut edges, no empty margins). */
 .mini-sidebar .mini-sidebar-logo {
+  position: absolute;
+  left: calc(var(--sb-logo-w) * -0.016512);
+  top: calc(var(--sb-logo-h) * -0.50954);
   display: block;
-  width: 100%;
-  height: 100%;
-  margin-top: 5px;
-  object-fit: cover;
-  object-position: left center;
+  width: calc(var(--sb-logo-w) * 1.03236);
+  height: calc(var(--sb-logo-h) * 2.29515);
+  max-width: none;
+  object-fit: fill;
   mix-blend-mode: multiply;
+  transition:
+    left var(--sb-speed) var(--sb-ease),
+    top var(--sb-speed) var(--sb-ease),
+    width var(--sb-speed) var(--sb-ease),
+    height var(--sb-speed) var(--sb-ease);
   user-select: none;
   -webkit-user-drag: none;
 }
 
-.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-wordmark .mini-sidebar-logo,
-.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-icon img {
+/* dark theme: black logo -> white */
+.mini-sidebar[data-sb-theme="dark"] .mini-sidebar-logo {
   filter: invert(1);
   mix-blend-mode: screen;
 }
 
+/* collapsed: window shrinks to the ticket stub and sits in the
+   middle of the 80px rail */
 .mini-sidebar.collapsed .mini-sidebar-wordmark {
-  opacity: 0;
-  transform: translateX(-10px) scale(0.92);
-  pointer-events: none;
-  transition:
-    opacity 0.15s ease,
-    transform var(--sb-speed) var(--sb-ease);
+  width: var(--sb-stub-w);
+  margin-left: var(--sb-stub-shift);
 }
 
 /* =====================================================
@@ -753,6 +748,9 @@
 
 @media (max-width: 768px) {
   .mini-sidebar {
+    /* smaller logo on phones so it never runs under the close button */
+    --sb-logo-h-open: 56px;
+
     position: fixed;
     top: 0;
     left: 0;
@@ -771,21 +769,17 @@
   /* the collapsed rail is desktop-only: show everything on mobile */
   .mini-sidebar.collapsed {
     width: 284px;
+    --sb-logo-h: var(--sb-logo-h-open);
   }
 
   .mini-sidebar-edge-toggle {
     display: none;
   }
 
-  .mini-sidebar.collapsed .mini-sidebar-icon {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
+  /* full logo on mobile, even if the desktop rail is collapsed */
   .mini-sidebar.collapsed .mini-sidebar-wordmark {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
+    width: var(--sb-logo-w);
+    margin-left: 0;
   }
 
   .mini-sidebar.collapsed .mini-sidebar-section-title span,

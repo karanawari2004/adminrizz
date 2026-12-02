@@ -10,7 +10,6 @@ import {
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
-  Bell,
   Bold,
   Building2,
   CalendarDays,
@@ -26,12 +25,10 @@ import {
   List,
   MapPin,
   MoreVertical,
-  Moon,
   Percent,
   Plus,
   Save,
   Search,
-  Sun,
   Ticket,
   Trash2,
   Underline,
@@ -1262,8 +1259,8 @@ function RichField({
   );
 }
 
-/* Page header: title with a lilac accent word, subtitle, bell, theme toggle, user */
-function PageTop({ title, accent, subtitle, dark, onToggleTheme, userName, userEmail }) {
+/* Page header: title with a lilac accent word and a subtitle */
+function PageTop({ title, accent, subtitle }) {
   return (
     <header className="rz-top">
       <div>
@@ -1271,30 +1268,6 @@ function PageTop({ title, accent, subtitle, dark, onToggleTheme, userName, userE
           {title} {accent && <em>{accent}</em>}
         </h1>
         {subtitle && <p>{subtitle}</p>}
-      </div>
-
-      <div className="rz-top-r">
-        <button type="button" className="rz-round" aria-label="Notifications">
-          <Bell size={18} />
-        </button>
-
-        <button
-          type="button"
-          className="rz-round"
-          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-          onClick={onToggleTheme}
-        >
-          {dark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
-        <div className="rz-user">
-          <span className="rz-av">{initialsOf(userName)}</span>
-
-          <div>
-            <b>{userName}</b>
-            <small>{userEmail}</small>
-          </div>
-        </div>
       </div>
     </header>
   );
@@ -1304,14 +1277,7 @@ function PageTop({ title, accent, subtitle, dark, onToggleTheme, userName, userE
    ADD EVENT FORM
 ===================================================== */
 
-function AddEventForm({
-  onBack,
-  onSave,
-  theme = "auto",
-  onToggleTheme,
-  userName,
-  userEmail,
-}) {
+function AddEventForm({ onBack, onSave, theme = "auto" }) {
   const rootRef = useRef(null);
   const dark = useDarkMode(theme, rootRef);
 
@@ -1577,10 +1543,6 @@ function AddEventForm({
           title="Add"
           accent="Event"
           subtitle="Fill in the required sections, then create the event"
-          dark={dark}
-          onToggleTheme={onToggleTheme}
-          userName={userName}
-          userEmail={userEmail}
         />
 
         <div className="add-event-header">
@@ -2155,7 +2117,7 @@ function AddEventForm({
                           </div>
                         </Field>
 
-                        <Field label="Total Number Of Tickets" required>
+                        <Field label="Total Tickets" required>
                           <input
                             type="number"
                             min="0"
@@ -2594,19 +2556,11 @@ function RowMenu({ name, onView, onDelete }) {
    EVENTS PAGE
 ===================================================== */
 
-export default function EventsPage({
-  theme = "auto",
-  userName = "Karan Awari",
-  userEmail = "karan@rizztixx.com",
-}) {
+export default function EventsPage({ theme = "auto" }) {
   const rootRef = useRef(null);
   const searchRef = useRef(null);
 
-  // The sun / moon button in the header overrides the detected theme for this page
-  const [forced, setForced] = useState(null);
-  const effectiveTheme = forced || theme;
-  const dark = useDarkMode(effectiveTheme, rootRef);
-  const toggleTheme = () => setForced(dark ? "light" : "dark");
+  const dark = useDarkMode(theme, rootRef);
 
   const [tab, setTab] = useState("current");
   const [query, setQuery] = useState("");
@@ -2775,10 +2729,7 @@ export default function EventsPage({
   if (showAdd) {
     return (
       <AddEventForm
-        theme={effectiveTheme}
-        onToggleTheme={toggleTheme}
-        userName={userName}
-        userEmail={userEmail}
+        theme={theme}
         onBack={() => setShowAdd(false)}
         onSave={handleSaveEvent}
       />
@@ -2813,10 +2764,6 @@ export default function EventsPage({
           title="Events"
           accent="List"
           subtitle={`${counts.current} current · ${counts.past} past events`}
-          dark={dark}
-          onToggleTheme={toggleTheme}
-          userName={userName}
-          userEmail={userEmail}
         />
 
         <div className="ev-content">

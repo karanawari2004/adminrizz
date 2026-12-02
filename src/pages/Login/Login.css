@@ -60,6 +60,14 @@
   --lp-divider: rgba(255, 255, 255, 0.1);
   --lp-divider-text: #8a7f92;
 
+  /* ---------- LOGO SIZE (same as the sidebar) ----------
+     --lp-logo-h     : logo height
+     --lp-logo-ratio : width / height. 2.2231 = the real shape of the
+                       logo, 3.2 = stretched to 144% (logo 230 x 72px) */
+  --lp-logo-h: 72px;
+  --lp-logo-ratio: 3.2;
+  --lp-logo-w: calc(var(--lp-logo-h) * var(--lp-logo-ratio));
+
   min-height: 100vh;
   width: 100%;
   position: relative;
@@ -126,24 +134,30 @@
 
 /* ==========================================
    LOGO
+   .login-logo is a window exactly as big as the logo artwork.
+   Your PNG is a square canvas with the ticket in the middle, so the
+   image is scaled and shifted until the ticket fills the window
+   exactly (no cut edges, no empty margins).
 ========================================== */
 
 .login-logo {
   position: relative;
-  width: min(220px, 100%);
-  aspect-ratio: 2.24;
+  flex: none;
+  width: var(--lp-logo-w);
+  height: var(--lp-logo-h);
   overflow: hidden;
   margin-bottom: 18px;
 }
 
 .rizztix-logo {
   position: absolute;
-  top: -66%;
-  left: -4.2%;
+  left: calc(var(--lp-logo-w) * -0.016512);
+  top: calc(var(--lp-logo-h) * -0.50954);
   display: block;
-  width: 184%;
+  width: calc(var(--lp-logo-w) * 1.03236);
+  height: calc(var(--lp-logo-h) * 2.29515);
   max-width: none;
-  height: auto;
+  object-fit: fill;
   mix-blend-mode: multiply;
   user-select: none;
   -webkit-user-drag: none;
@@ -591,8 +605,6 @@
 ========================================== */
 
 @media (max-width: 768px) {
-  .login-logo { width: min(170px, 100%); }
-
   .login-card {
     max-width: 500px;
     padding: 36px 26px 26px;
@@ -620,8 +632,12 @@
 ========================================== */
 
 @media (max-width: 480px) {
-  .login-page { padding: 15px; }
-  .login-logo { width: min(140px, 100%); }
+  .login-page {
+    padding: 15px;
+    /* a little smaller on phones (192 x 60px) */
+    --lp-logo-h: 60px;
+  }
+
   .login-logo { margin-bottom: 12px; }
 
   .login-card {

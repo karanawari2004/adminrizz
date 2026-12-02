@@ -533,6 +533,33 @@ export default function EventEndReport({ onDownload, theme }) {
   const rootRef = useRef(null);
   const activeTheme = useTheme(rootRef, theme);
 
+  /* card hover spotlight: writes --mx / --my on the card under the pointer */
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    let raf = 0;
+
+    const onMove = (e) => {
+      const card = e.target.closest ? e.target.closest(".er-card") : null;
+      if (!card || !root.contains(card)) return;
+
+      const { clientX, clientY } = e;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${clientX - rect.left}px`);
+        card.style.setProperty("--my", `${clientY - rect.top}px`);
+      });
+    };
+
+    root.addEventListener("pointermove", onMove);
+    return () => {
+      cancelAnimationFrame(raf);
+      root.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+
   const [club, setClub] = useState("All Partners");
   const [fromDate, setFromDate] = useState(DEFAULT_FROM);
   const [toDate, setToDate] = useState(DEFAULT_TO);

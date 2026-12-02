@@ -24,6 +24,11 @@ import AdminHeading from "../../AdminHeading";
 import { clubs as seedClubs } from "../../data";
 import "./ClubsPage.css";
 
+/* Default brand colors (Almost Black Plum theme) */
+const DEFAULT_PRIMARY = "#2a1430";
+const DEFAULT_SECONDARY = "#ffffff";
+const DEFAULT_ACCENT = "#7a4a78";
+
 const MINI_SITE_SECTIONS = [
   { key: "eventsIntro", label: "Events Page Intro" },
   { key: "ourServices", label: "Our Services" },
@@ -58,9 +63,9 @@ const INITIAL_CLUBS = [
     name: "Bandra Gymkhana",
     slug: "bandra-gymkhana",
     status: "Active",
-    primaryColor: "#0f172a",
+    primaryColor: "#2a1430",
     secondaryColor: "#ffffff",
-    accentColor: "#2563eb",
+    accentColor: DEFAULT_PRIMARY,
     buttonStyle: "Rounded",
     tagline: "Iconic members & nightlife destination",
     logo: null,
@@ -80,9 +85,9 @@ const INITIAL_CLUBS = [
     name: club.name,
     slug: club.slug,
     status: "Active",
-    primaryColor: index % 2 === 0 ? "#1e3a8a" : "#0f172a",
-    secondaryColor: index % 2 === 0 ? "#eff6ff" : "#ffffff",
-    accentColor: "#2563eb",
+    primaryColor: index % 2 === 0 ? "#7a4a78" : "#2a1430",
+    secondaryColor: index % 2 === 0 ? "#f6eff6" : "#ffffff",
+    accentColor: DEFAULT_PRIMARY,
     buttonStyle: "Rounded",
     tagline: "",
     logo: null,
@@ -105,9 +110,9 @@ function createEmptyForm() {
     slug: "",
     status: "Active",
     logo: null,
-    primaryColor: "#2563eb",
-    secondaryColor: "#ffffff",
-    accentColor: "#1d4ed8",
+    primaryColor: DEFAULT_PRIMARY,
+    secondaryColor: DEFAULT_SECONDARY,
+    accentColor: DEFAULT_ACCENT,
     buttonStyle: "Rounded",
     tagline: "",
     tableMdr: "1.75",
@@ -165,7 +170,7 @@ export default function ClubsPage() {
       logo: club.logo,
       primaryColor: club.primaryColor,
       secondaryColor: club.secondaryColor,
-      accentColor: club.accentColor || "#2563eb",
+      accentColor: club.accentColor || DEFAULT_PRIMARY,
       buttonStyle: club.buttonStyle || "Rounded",
       tagline: club.tagline || "",
       tableMdr: club.tableMdr ?? "1.75",
@@ -310,7 +315,9 @@ export default function ClubsPage() {
       return;
     }
     if (!isValidHex(form.primaryColor) || !isValidHex(form.secondaryColor)) {
-      setError("Primary Color and Secondary Color must be valid 6-digit hex codes (e.g. #2563eb).");
+      setError(
+        "Primary Color and Secondary Color must be valid 6-digit hex codes (e.g. #2a1430).",
+      );
       return;
     }
     if (form.tableMdr === "" || form.tableGst === "") {
@@ -506,16 +513,13 @@ export default function ClubsPage() {
                         <div
                           className="admin-color-swatch"
                           style={{ backgroundColor: club.primaryColor }}
-                          title={`Primary: ${club.primaryColor}`}
+                          title={`Primary color: ${club.primaryColor}`}
                         />
                         <div
                           className="admin-color-swatch"
                           style={{ backgroundColor: club.secondaryColor }}
-                          title={`Secondary: ${club.secondaryColor}`}
+                          title={`Secondary color: ${club.secondaryColor}`}
                         />
-                        <code className="admin-color-codes">
-                          {club.primaryColor} · {club.secondaryColor}
-                        </code>
                       </div>
                     </td>
 
@@ -567,7 +571,7 @@ export default function ClubsPage() {
         </>
       ) : (
         /* =====================================================
-           CREATE / EDIT CLUB WORKSPACE (WHITE & BLUE THEME)
+           CREATE / EDIT CLUB WORKSPACE
         ===================================================== */
         <form className="admin-club-editor" noValidate onSubmit={handleSubmit}>
           <div className="admin-club-editor-header">
@@ -732,7 +736,7 @@ export default function ClubsPage() {
                       value={
                         isValidHex(form.primaryColor)
                           ? form.primaryColor
-                          : "#2563eb"
+                          : DEFAULT_PRIMARY
                       }
                     />
                     <input
@@ -743,7 +747,7 @@ export default function ClubsPage() {
                           primaryColor: event.target.value,
                         }))
                       }
-                      placeholder="#2563eb"
+                      placeholder={DEFAULT_PRIMARY}
                       type="text"
                       value={form.primaryColor}
                     />
@@ -768,7 +772,7 @@ export default function ClubsPage() {
                       value={
                         isValidHex(form.secondaryColor)
                           ? form.secondaryColor
-                          : "#ffffff"
+                          : DEFAULT_SECONDARY
                       }
                     />
                     <input
@@ -779,7 +783,7 @@ export default function ClubsPage() {
                           secondaryColor: event.target.value,
                         }))
                       }
-                      placeholder="#ffffff"
+                      placeholder={DEFAULT_SECONDARY}
                       type="text"
                       value={form.secondaryColor}
                     />
@@ -793,10 +797,10 @@ export default function ClubsPage() {
                 style={{
                   borderColor: isValidHex(form.primaryColor)
                     ? form.primaryColor
-                    : "#2563eb",
+                    : DEFAULT_PRIMARY,
                   backgroundColor: isValidHex(form.secondaryColor)
                     ? form.secondaryColor
-                    : "#ffffff",
+                    : DEFAULT_SECONDARY,
                 }}
               >
                 <div>
@@ -817,7 +821,7 @@ export default function ClubsPage() {
                   style={{
                     backgroundColor: isValidHex(form.primaryColor)
                       ? form.primaryColor
-                      : "#2563eb",
+                      : DEFAULT_PRIMARY,
                   }}
                 >
                   Book Table
@@ -921,7 +925,7 @@ export default function ClubsPage() {
                             value={
                               isValidHex(form.accentColor)
                                 ? form.accentColor
-                                : "#1d4ed8"
+                                : DEFAULT_ACCENT
                             }
                           />
                           <input
@@ -1240,9 +1244,6 @@ export default function ClubsPage() {
                       className="admin-color-swatch"
                       style={{ backgroundColor: catalogClub.secondaryColor }}
                     />
-                    <code>
-                      {catalogClub.primaryColor} / {catalogClub.secondaryColor}
-                    </code>
                   </div>
                 </div>
 

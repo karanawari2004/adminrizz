@@ -14,6 +14,7 @@ import ClubManagersPage from "./admin/pages/ClubManagersPage/ClubManagersPage";
 import CategoriesPage from "./admin/pages/CategoriesPage/CategoriesPage";
 import GenresPage from "./admin/pages/GenresPage/GenresPage";
 import UtilityPage from "./admin/pages/UtilityPage/UtilityPage";
+import VenueTableBookingPage from "./admin/pages/VenueTableBookingPage/VenueTableBookingPage";
 
 function RoutedApp() {
   const location = useLocation();
@@ -40,7 +41,7 @@ function RoutedApp() {
             <Route path="club-managers" element={<ClubManagersPage />} />
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="genres" element={<GenresPage />} />
-            <Route path="venue-booking" element={<UtilityPage title="Venue & Table Booking" />} />
+            <Route path="venue-booking" element={<VenueTableBookingPage />} />
             <Route path="change-password" element={<UtilityPage section="Apps" title="Change Password" />} />
             <Route path="*" element={<Navigate replace to="/admin/sales-report" />} />
           </Route>

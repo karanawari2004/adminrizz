@@ -1,42 +1,125 @@
 /* =========================================================
-   RIZZTIX - CLUB MANAGERS
-   Modern White + Royal Blue + Black Theme
+   RIZZTIX · CLUB MANAGERS  (Plum theme)
+   Same tokens, glass panel, animated dropdown, inputs and
+   buttons as the Sales Report page. Light / Dark follow the
+   data-theme attribute the Sales Report page sets on <html>.
+   The dropdown menu is portaled INTO .admin-club-managers-page,
+   so it inherits the same theme variables.
 ========================================================= */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap");
 
+/* ---------- LIGHT (default) ---------- */
 .admin-club-managers-page {
-  --manager-blue: #a45fa1;
-  --manager-blue-dark: #874d84;
-  --manager-blue-light: #f1e4f1;
-  --manager-blue-soft: #faf5fa;
+  --mgr-page: #e4dce2;
+  --mgr-card: #ffffff;
+  --mgr-glow: rgba(205, 150, 200, 0.32);
+  --mgr-fg: #241822;
+  --mgr-muted: #7a6a76;
+  --mgr-line: rgba(70, 40, 64, 0.13);
+  --mgr-edge: rgba(255, 255, 255, 0.9);
+  --mgr-pill-line: rgba(36, 24, 34, 0.55);
+  --mgr-pa1: #dba9d6;
+  --mgr-pa2: #a8689f;
+  --mgr-pa-fg: #2a1226;
+  --mgr-field: #faf6f9;
+  --mgr-track: rgba(70, 40, 64, 0.1);
+  --mgr-hl: rgba(168, 104, 159, 0.12);
+  --mgr-h3: #d9822f;
+  --mgr-h4: #6a63d6;
+  --mgr-accent: #a45fa1;
+  --mgr-pos: #138a55;
+  --mgr-neg: #c93b55;
+  --mgr-blob-1: rgba(205, 150, 200, 0.28);
+  --mgr-blob-2: rgba(168, 104, 159, 0.2);
+  --mgr-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
+  --mgr-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
+  --mgr-lift: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
+  --mgr-spot: rgba(190, 110, 185, 0.2);
+  --mgr-f-d: "Outfit", system-ui, sans-serif;
+  --mgr-f-b: "Inter", system-ui, sans-serif;
+  --mgr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-  --manager-bg: #e6dde4;
-  --manager-white: #ffffff;
+/* ---------- DARK ---------- */
+:root[data-theme="dark"] .admin-club-managers-page,
+[data-theme="dark"] .admin-club-managers-page {
+  --mgr-page: #060406;
+  --mgr-card: #0b090b;
+  --mgr-glow: rgba(205, 150, 200, 0.4);
+  --mgr-fg: #f4eef3;
+  --mgr-muted: #a998a5;
+  --mgr-line: rgba(255, 255, 255, 0.1);
+  --mgr-edge: rgba(255, 255, 255, 0.08);
+  --mgr-pill-line: rgba(255, 255, 255, 0.62);
+  --mgr-pa1: #d8a8d3;
+  --mgr-pa2: #6e4a6b;
+  --mgr-pa-fg: #ffffff;
+  --mgr-field: #120e12;
+  --mgr-track: rgba(255, 255, 255, 0.1);
+  --mgr-hl: rgba(216, 168, 211, 0.12);
+  --mgr-h3: #f4bb92;
+  --mgr-h4: #a8a2f5;
+  --mgr-accent: #d9a3d6;
+  --mgr-pos: #6fe0a8;
+  --mgr-neg: #ff8aa0;
+  --mgr-blob-1: rgba(216, 168, 211, 0.16);
+  --mgr-blob-2: rgba(110, 74, 107, 0.3);
+  --mgr-shadow: 0 24px 44px -26px rgba(0, 0, 0, 0.9);
+  --mgr-pop: 0 34px 60px -18px rgba(0, 0, 0, 0.9);
+  --mgr-lift: 0 36px 60px -22px rgba(0, 0, 0, 0.95), 0 0 46px -14px rgba(216, 168, 211, 0.4);
+  --mgr-spot: rgba(216, 168, 211, 0.16);
+}
 
-  --manager-text: #241822;
-  --manager-muted: #7a6a76;
+/* follow the OS when no data-theme has been set yet */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .admin-club-managers-page {
+    --mgr-page: #060406;
+    --mgr-card: #0b090b;
+    --mgr-glow: rgba(205, 150, 200, 0.4);
+    --mgr-fg: #f4eef3;
+    --mgr-muted: #a998a5;
+    --mgr-line: rgba(255, 255, 255, 0.1);
+    --mgr-edge: rgba(255, 255, 255, 0.08);
+    --mgr-pill-line: rgba(255, 255, 255, 0.62);
+    --mgr-pa1: #d8a8d3;
+    --mgr-pa2: #6e4a6b;
+    --mgr-pa-fg: #ffffff;
+    --mgr-field: #120e12;
+    --mgr-track: rgba(255, 255, 255, 0.1);
+    --mgr-hl: rgba(216, 168, 211, 0.12);
+    --mgr-h3: #f4bb92;
+    --mgr-h4: #a8a2f5;
+    --mgr-accent: #d9a3d6;
+    --mgr-pos: #6fe0a8;
+    --mgr-neg: #ff8aa0;
+    --mgr-blob-1: rgba(216, 168, 211, 0.16);
+    --mgr-blob-2: rgba(110, 74, 107, 0.3);
+    --mgr-shadow: 0 24px 44px -26px rgba(0, 0, 0, 0.9);
+    --mgr-pop: 0 34px 60px -18px rgba(0, 0, 0, 0.9);
+    --mgr-lift: 0 36px 60px -22px rgba(0, 0, 0, 0.95), 0 0 46px -14px rgba(216, 168, 211, 0.4);
+    --mgr-spot: rgba(216, 168, 211, 0.16);
+  }
+}
 
-  --manager-border: #e3d7e2;
-  --manager-green: #15945b;
-  --manager-red: #dc3545;
-
+/* =========================================================
+   PAGE
+========================================================= */
+.admin-club-managers-page {
   position: relative;
   isolation: isolate;
-
   width: 100%;
   min-width: 0;
   min-height: 100vh;
-
   padding: 28px;
-
   overflow: hidden;
-
-  color: var(--manager-text);
-
-  background:
-    radial-gradient(circle at 90% 5%, color-mix(in srgb, var(--manager-blue) 8%, transparent), transparent 30%),
-    linear-gradient(135deg, #f8faff 0%, #f1f5fc 55%, #edf3fc 100%);
-
-  font-family: inherit;
+  color: var(--mgr-fg);
+  background: var(--mgr-page);
+  font-family: var(--mgr-f-b);
+  font-size: 14px;
+  line-height: 1.5;
+  transition: background 0.5s, color 0.5s;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mgr-pa2) transparent;
 }
 
 .admin-club-managers-page *,
@@ -45,192 +128,193 @@
   box-sizing: border-box;
 }
 
-/* =========================================================
-   BACKGROUND DECORATION
-========================================================= */
+.admin-club-managers-page h2 {
+  margin: 0;
+  font-family: var(--mgr-f-d);
+  font-weight: 400;
+}
 
+@keyframes mgr-rise {
+  from { transform: translateY(12px); }
+}
+
+@keyframes mgr-sheen {
+  to { transform: translateX(130%); }
+}
+
+@keyframes mgr-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mgr-glow {
+  from { transform: translate(0, 0) scale(0.9); }
+  to { transform: translate(35px, 25px) scale(1.15); }
+}
+
+@keyframes mgr-check-in {
+  from { opacity: 0; transform: scale(0.4) rotate(-30deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mgr-slide-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- soft background glow blobs ---------- */
 .admin-club-managers-page::before,
 .admin-club-managers-page::after {
   content: "";
-
   position: absolute;
   z-index: -1;
-
-  width: 350px;
-  height: 350px;
-
+  width: 380px;
+  height: 380px;
   border-radius: 50%;
-
-  filter: blur(100px);
-
+  filter: blur(110px);
   pointer-events: none;
-
-  animation: managerGlow 12s ease-in-out infinite alternate;
+  animation: mgr-glow 12s ease-in-out infinite alternate;
 }
 
 .admin-club-managers-page::before {
   top: -140px;
   right: -100px;
-
-  background: color-mix(in srgb, var(--manager-blue) 10%, transparent);
+  background: var(--mgr-blob-1);
 }
 
 .admin-club-managers-page::after {
-  bottom: -150px;
+  bottom: -160px;
   left: -120px;
-
-  background: color-mix(in srgb, var(--manager-blue) 9%, transparent);
-
+  background: var(--mgr-blob-2);
   animation-delay: 2s;
 }
 
-@keyframes managerGlow {
-  from {
-    transform: translate(0, 0) scale(0.9);
-  }
-
-  to {
-    transform: translate(35px, 25px) scale(1.15);
-  }
-}
-
 /* =========================================================
-   MAIN CONTENT
+   MAIN PANEL  (glass card + hover + spotlight)
+   --mx / --my are optional; without JS the glow stays put.
 ========================================================= */
-
 .admin-club-managers-page .admin-managers-content {
+  --mx: 50%;
+  --my: 0%;
   position: relative;
-
   width: 100%;
   max-width: 1150px;
-
   margin: 30px auto;
-
   padding: 30px;
-
-  border: 1px solid #e0e8f3;
-  border-radius: 17px;
-
-  background: #ffffff;
-
-  box-shadow:
-    0 4px 15px rgba(30, 65, 110, 0.035),
-    0 12px 35px color-mix(in srgb, var(--manager-blue) 5%, transparent);
-
-  animation: managerPanelEnter 0.65s ease both;
-
+  border: 1px solid var(--mgr-line);
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 var(--mgr-edge), var(--mgr-shadow);
+  background:
+    radial-gradient(120% 95% at 0% 0%, var(--mgr-glow) 0%, transparent 58%),
+    var(--mgr-card);
+  animation: mgr-rise 0.6s var(--mgr-ease) backwards;
   transition:
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+    transform 0.7s var(--mgr-ease),
+    box-shadow 0.7s var(--mgr-ease),
+    background 0.5s,
+    border-color 0.45s;
 }
 
-.admin-club-managers-page .admin-managers-content:hover {
-  border-color: #c9dcf5;
-
-  box-shadow: 0 12px 35px color-mix(in srgb, var(--manager-blue) 8%, transparent);
+.admin-club-managers-page .admin-managers-content::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(340px circle at var(--mx) var(--my), var(--mgr-spot), transparent 68%);
+  transition: opacity 0.5s ease;
 }
 
-@keyframes managerPanelEnter {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
+.admin-club-managers-page .admin-managers-content > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .admin-club-managers-page .admin-managers-content:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--mgr-accent) 55%, var(--mgr-line));
+    box-shadow:
+      inset 0 1px 0 var(--mgr-edge),
+      0 0 0 1px color-mix(in srgb, var(--mgr-accent) 22%, transparent),
+      var(--mgr-lift);
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  .admin-club-managers-page .admin-managers-content:hover::after { opacity: 1; }
 }
 
 /* =========================================================
-   CLUB SELECT
+   CLUB SELECT LABEL
 ========================================================= */
-
 .admin-club-managers-page .admin-manager-club {
   width: 100%;
   max-width: 480px;
-
   margin-bottom: 30px;
 }
 
-.admin-club-managers-page .admin-manager-club label {
+.admin-club-managers-page .admin-manager-club label,
+.admin-club-managers-page .admin-manager-field label {
   display: block;
+  margin: 0 0 6px 4px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mgr-muted);
+  transition: color 0.3s;
+}
 
-  margin-bottom: 10px;
-
-  color: #111827;
-
-  font-size: 13px;
-  font-weight: 750;
-  letter-spacing: 0.4px;
+.admin-club-managers-page .admin-manager-club:focus-within label,
+.admin-club-managers-page .admin-manager-field:focus-within label {
+  color: var(--mgr-accent);
 }
 
 /* =========================================================
    TEXT INPUTS
 ========================================================= */
-
 .admin-club-managers-page .admin-manager-field input {
   display: block;
-
   width: 100%;
-  min-height: 47px;
-
-  padding: 11px 14px;
-
-  border: 1px solid #dce5f1;
-  border-radius: 9px;
-
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--mgr-line);
+  border-radius: 999px;
   outline: none;
-
-  background-color: #ffffff;
-
-  color: #111827;
-
+  background: var(--mgr-field);
+  color: var(--mgr-fg);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 550;
-
-  box-shadow: 0 1px 3px rgba(20, 50, 90, 0.025);
-
-  transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    background 0.25s ease,
-    transform 0.25s ease;
+  font-size: 0.9rem;
+  transition: border-color 0.35s, box-shadow 0.5s var(--mgr-ease), background 0.3s;
 }
 
 .admin-club-managers-page .admin-manager-field input::placeholder {
-  color: #8490a3;
-  font-weight: 400;
+  color: var(--mgr-muted);
+  opacity: 1;
 }
 
-.admin-club-managers-page .admin-manager-field input:hover {
-  border-color: #8eb6ec;
-
-  background-color: #fbfdff;
-
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--manager-blue) 6%, transparent);
-}
+.admin-club-managers-page .admin-manager-field input:hover { border-color: var(--mgr-pill-line); }
 
 .admin-club-managers-page .admin-manager-field input:focus {
-  border-color: var(--manager-blue);
+  border-color: var(--mgr-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mgr-accent) 22%, transparent);
+}
 
-  background: #ffffff;
-
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--manager-blue) 11%, transparent),
-    0 5px 13px color-mix(in srgb, var(--manager-blue) 6%, transparent);
-
-  transform: translateY(-1px);
+.admin-club-managers-page .admin-manager-field input:-webkit-autofill,
+.admin-club-managers-page .admin-manager-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--mgr-fg);
+  caret-color: var(--mgr-fg);
+  box-shadow: 0 0 0 1000px var(--mgr-field) inset;
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 /* =========================================================
-   CUSTOM SELECT  (.ux-select)
+   CUSTOM SELECT  (.ux-select)  -  same look as the Sales
+   Report dropdown button
 ========================================================= */
-
 .admin-club-managers-page .ux-select {
   position: relative;
-
   width: 100%;
   min-width: 0;
 }
@@ -238,188 +322,158 @@
 .admin-club-managers-page .ux-trigger {
   display: flex;
   align-items: center;
-  gap: 12px;
-
+  gap: 10px;
   width: 100%;
-  min-height: 52px;
-
-  padding: 7px 14px 7px 8px;
-
-  border: 1px solid #dce5f1;
-  border-radius: 12px;
-
-  background: #ffffff;
-  color: #111827;
-
+  height: 48px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--mgr-line);
+  border-radius: 999px;
+  background: var(--mgr-field);
+  color: var(--mgr-fg);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 0.9rem;
   text-align: left;
-
   cursor: pointer;
-
-  box-shadow: 0 1px 3px rgba(20, 50, 90, 0.025);
-
-  transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+  transition: border-color 0.35s, box-shadow 0.5s var(--mgr-ease),
+    background 0.3s, transform 0.3s var(--mgr-ease);
 }
 
-.admin-club-managers-page .ux-trigger:hover {
-  border-color: #8eb6ec;
-
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--manager-blue) 6%, transparent);
-}
+.admin-club-managers-page .ux-trigger:hover { border-color: var(--mgr-pill-line); }
 
 .admin-club-managers-page .ux-trigger.is-open,
 .admin-club-managers-page .ux-trigger:focus-visible {
-  border-color: var(--manager-blue);
-
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--manager-blue) 12%, transparent),
-    0 5px 13px color-mix(in srgb, var(--manager-blue) 6%, transparent);
-
+  border-color: var(--mgr-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mgr-accent) 22%, transparent);
   outline: none;
 }
+
+.admin-club-managers-page .ux-trigger:active { transform: scale(0.99); }
 
 .admin-club-managers-page .ux-icon {
   display: grid;
   place-items: center;
-
-  width: 34px;
-  height: 34px;
-
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--mgr-pa-fg);
+  background: linear-gradient(135deg, var(--mgr-pa1), var(--mgr-pa2));
+  transition: transform 0.6s var(--mgr-ease), box-shadow 0.5s;
+}
 
-  border-radius: 9px;
-
-  background: var(--manager-blue-light);
-  color: var(--manager-blue);
+.admin-club-managers-page .ux-trigger:hover .ux-icon,
+.admin-club-managers-page .ux-trigger.is-open .ux-icon {
+  transform: scale(1.1) rotate(-8deg);
+  box-shadow: 0 8px 18px -8px var(--mgr-pa1);
 }
 
 .admin-club-managers-page .ux-value {
   flex: 1;
   min-width: 0;
-
   overflow: hidden;
-
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.admin-club-managers-page .ux-value.is-placeholder {
-  color: #8490a3;
-  font-weight: 500;
-}
+.admin-club-managers-page .ux-value.is-placeholder { color: var(--mgr-muted); }
 
 .admin-club-managers-page .ux-chevron {
   flex-shrink: 0;
-
-  color: #596579;
-
-  transition: transform 0.2s ease;
+  color: var(--mgr-muted);
+  transition: transform 0.6s var(--mgr-ease), color 0.3s;
 }
+
+.admin-club-managers-page .ux-trigger:hover .ux-chevron { color: var(--mgr-fg); }
 
 .admin-club-managers-page .ux-trigger.is-open .ux-chevron {
   transform: rotate(180deg);
+  color: var(--mgr-accent);
 }
 
-/* ---------- menu (portal, fixed) ---------- */
-
+/* ---------- dropdown menu (portal, fixed) ---------- */
 .admin-club-managers-page .ux-pop {
   position: fixed;
   z-index: 1000;
-
   overflow-y: auto;
-
-  border: 1px solid #e1e9f4;
-  border-radius: 14px;
-
-  background: #ffffff;
-  color: #111827;
-
-  box-shadow:
-    0 4px 12px rgba(30, 65, 110, 0.06),
-    0 18px 40px color-mix(in srgb, var(--manager-blue) 14%, transparent);
-
-  animation: uxPop 0.16s ease both;
-
+  padding: 6px;
+  border: 1px solid var(--mgr-line);
+  border-radius: 18px;
+  background: var(--mgr-card);
+  color: var(--mgr-fg);
+  box-shadow: var(--mgr-pop);
+  transform-origin: top;
+  animation: mgr-pop 0.4s var(--mgr-ease) both;
   scrollbar-width: thin;
-}
-
-@keyframes uxPop {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  scrollbar-color: var(--mgr-pa2) transparent;
 }
 
 .admin-club-managers-page .ux-menu {
   margin: 0;
-  padding: 8px;
-
   list-style: none;
 }
 
 .admin-club-managers-page .ux-option {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-
-  padding: 9px 12px 9px 9px;
-
-  border-radius: 10px;
-
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
   cursor: pointer;
-
-  transition: background 0.15s ease;
+  animation: mgr-slide-in 0.45s var(--mgr-ease) both;
+  transition: background 0.25s, transform 0.4s var(--mgr-ease);
 }
 
-.admin-club-managers-page .ux-option + .ux-option {
-  margin-top: 2px;
-}
+/* staggered option entrance */
+.admin-club-managers-page .ux-option:nth-child(1) { animation-delay: 0.05s; }
+.admin-club-managers-page .ux-option:nth-child(2) { animation-delay: 0.1s; }
+.admin-club-managers-page .ux-option:nth-child(3) { animation-delay: 0.15s; }
+.admin-club-managers-page .ux-option:nth-child(4) { animation-delay: 0.2s; }
+.admin-club-managers-page .ux-option:nth-child(5) { animation-delay: 0.25s; }
+.admin-club-managers-page .ux-option:nth-child(6) { animation-delay: 0.3s; }
+.admin-club-managers-page .ux-option:nth-child(n + 7) { animation-delay: 0.35s; }
+
+.admin-club-managers-page .ux-option + .ux-option { margin-top: 2px; }
 
 .admin-club-managers-page .ux-option.is-active {
-  background: #f3f7ff;
+  background: var(--mgr-hl);
+  transform: translateX(3px);
 }
 
 .admin-club-managers-page .ux-option.is-selected {
-  background: #eaf0ff;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgr-pa1) 38%, transparent), transparent);
 }
 
 .admin-club-managers-page .ux-avatar {
   display: grid;
   place-items: center;
-
-  width: 32px;
-  height: 32px;
-
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-
   border-radius: 50%;
+  font-size: 0.64rem;
+  font-weight: 600;
+  transition: transform 0.4s var(--mgr-ease), box-shadow 0.4s;
+}
 
-  font-size: 11px;
-  font-weight: 800;
+.admin-club-managers-page .ux-option.is-active .ux-avatar {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mgr-accent) 18%, transparent);
 }
 
 .admin-club-managers-page .ux-avatar.tone-mint {
-  background: #dcf5ec;
-  color: #0f6e4c;
+  color: var(--mgr-pos);
+  background: color-mix(in srgb, var(--mgr-pos) 16%, transparent);
 }
 
 .admin-club-managers-page .ux-avatar.tone-amber {
-  background: #fdebd2;
-  color: #96560b;
+  color: var(--mgr-h3);
+  background: color-mix(in srgb, var(--mgr-h3) 16%, transparent);
 }
 
 .admin-club-managers-page .ux-avatar.tone-lavender {
-  background: #e7e6fb;
-  color: #3d3a9e;
+  color: var(--mgr-h4);
+  background: color-mix(in srgb, var(--mgr-h4) 16%, transparent);
 }
 
 .admin-club-managers-page .ux-option-text {
@@ -427,249 +481,65 @@
   flex: 1;
   flex-direction: column;
   gap: 1px;
-
   min-width: 0;
+  line-height: 1.25;
 }
 
 .admin-club-managers-page .ux-option-text strong {
-  color: #111827;
-
-  font-size: 13px;
-  font-weight: 750;
+  color: var(--mgr-fg);
+  font-size: 0.88rem;
+  font-weight: 500;
 }
 
 .admin-club-managers-page .ux-option-text small {
-  color: #596579;
-
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--mgr-muted);
+  font-size: 0.72rem;
 }
 
 .admin-club-managers-page .ux-check {
   flex-shrink: 0;
-
-  color: var(--manager-blue);
+  color: var(--mgr-accent);
+  animation: mgr-check-in 0.5s var(--mgr-ease) both;
 }
 
 /* =========================================================
    SECTION HEADINGS
 ========================================================= */
-
 .admin-club-managers-page .admin-manager-heading,
 .admin-club-managers-page .admin-manager-list-heading {
   position: relative;
+  margin: 0 0 20px;
+  padding-left: 16px;
+  color: var(--mgr-fg);
+  font-size: 1.2rem;
+  transition: color 0.4s, padding-left 0.5s var(--mgr-ease), letter-spacing 0.6s var(--mgr-ease);
+}
 
-  margin: 0 0 22px;
-
-  padding-left: 14px;
-
-  color: #111827;
-
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.3px;
+.admin-club-managers-page .admin-manager-heading:hover,
+.admin-club-managers-page .admin-manager-list-heading:hover {
+  color: var(--mgr-accent);
+  padding-left: 22px;
+  letter-spacing: 0.02em;
 }
 
 .admin-club-managers-page .admin-manager-heading::before,
 .admin-club-managers-page .admin-manager-list-heading::before {
   content: "";
-
   position: absolute;
-
-  top: 2px;
+  top: 3px;
   left: 0;
-
   width: 4px;
-  height: 21px;
-
+  height: 22px;
   border-radius: 5px;
-
-  background: linear-gradient(180deg, var(--manager-blue-dark), var(--manager-blue));
+  background: linear-gradient(180deg, var(--mgr-pa1), var(--mgr-pa2));
+  transition: height 0.4s var(--mgr-ease), box-shadow 0.4s;
 }
 
-/* =========================================================
-   INVITE FORM
-========================================================= */
-
-.admin-club-managers-page .admin-manager-invite-form {
-  display: grid;
-
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-
-  align-items: end;
-
-  gap: 18px;
-
-  margin-bottom: 28px;
-  padding: 24px;
-
-  border: 1px solid #e1e9f4;
-  border-radius: 13px;
-
-  background: #fbfdff;
-
-  transition:
-    border-color 0.3s ease,
-    box-shadow 0.3s ease,
-    background 0.3s ease;
+.admin-club-managers-page .admin-manager-heading:hover::before,
+.admin-club-managers-page .admin-manager-list-heading:hover::before {
+  height: 28px;
+  box-shadow: 0 0 12px -2px var(--mgr-pa1);
 }
-
-.admin-club-managers-page .admin-manager-invite-form:hover {
-  border-color: #c5d9f4;
-
-  background: #ffffff;
-
-  box-shadow: 0 7px 20px color-mix(in srgb, var(--manager-blue) 5%, transparent);
-}
-
-/* =========================================================
-   FORM FIELDS
-========================================================= */
-
-.admin-club-managers-page .admin-manager-field {
-  display: flex;
-  flex-direction: column;
-
-  gap: 10px;
-
-  min-width: 0;
-}
-
-.admin-club-managers-page .admin-manager-field label {
-  color: #111827;
-
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.4px;
-}
-
-/* =========================================================
-   SEND INVITE + REFRESH BUTTONS
-========================================================= */
-
-.admin-club-managers-page .admin-manager-invite-button,
-.admin-club-managers-page .admin-manager-refresh-button {
-  position: relative;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: 45px;
-
-  padding: 12px 24px;
-
-  overflow: hidden;
-
-  border: 1px solid var(--manager-blue);
-  border-radius: 9px;
-
-  background: linear-gradient(120deg, var(--manager-blue), var(--manager-blue-dark));
-
-  color: #ffffff;
-
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 750;
-
-  cursor: pointer;
-
-  box-shadow: 0 5px 14px color-mix(in srgb, var(--manager-blue) 19%, transparent);
-
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease,
-    background 0.3s ease,
-    opacity 0.3s ease;
-}
-
-.admin-club-managers-page .admin-manager-invite-button::before,
-.admin-club-managers-page .admin-manager-refresh-button::before {
-  content: "";
-
-  position: absolute;
-
-  top: 0;
-  left: -130%;
-
-  width: 65%;
-  height: 100%;
-
-  background: linear-gradient(
-    100deg,
-    transparent,
-    rgba(255, 255, 255, 0.35),
-    transparent
-  );
-
-  transition: left 0.65s ease;
-}
-
-.admin-club-managers-page .admin-manager-invite-button:hover::before,
-.admin-club-managers-page .admin-manager-refresh-button:hover::before {
-  left: 140%;
-}
-
-.admin-club-managers-page .admin-manager-invite-button:hover,
-.admin-club-managers-page .admin-manager-refresh-button:hover {
-  background: linear-gradient(120deg, var(--manager-blue-dark), var(--manager-blue));
-
-  box-shadow:
-    0 9px 22px color-mix(in srgb, var(--manager-blue) 28%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--manager-blue) 7%, transparent);
-
-  transform: translateY(-3px);
-}
-
-.admin-club-managers-page .admin-manager-invite-button:active,
-.admin-club-managers-page .admin-manager-refresh-button:active {
-  transform: translateY(-1px) scale(0.97);
-}
-
-.admin-club-managers-page .admin-manager-invite-button:disabled {
-  opacity: 0.45;
-
-  cursor: not-allowed;
-
-  box-shadow: none;
-
-  transform: none;
-}
-
-.admin-club-managers-page .admin-manager-invite-button:disabled::before {
-  display: none;
-}
-
-/* =========================================================
-   FEEDBACK MESSAGE
-========================================================= */
-
-.admin-club-managers-page .admin-manager-message {
-  display: flex;
-  align-items: center;
-
-  margin: 0 0 25px;
-
-  padding: 14px 17px;
-
-  border: 1px solid #bce7cd;
-  border-left: 4px solid #15945b;
-  border-radius: 9px;
-
-  background: #edfaf2;
-
-  color: #166534;
-
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.6;
-
-  animation: managerPanelEnter 0.4s ease both;
-}
-
-/* =========================================================
-   MANAGER LIST HEADING
-========================================================= */
 
 .admin-club-managers-page .admin-manager-list-heading {
   margin-top: 30px;
@@ -677,99 +547,183 @@
 }
 
 /* =========================================================
-   EMPTY STATE
+   INVITE FORM
 ========================================================= */
-
-.admin-club-managers-page .admin-manager-empty {
-  display: flex;
-  align-items: center;
-
-  min-height: 75px;
-
-  margin: 0 0 20px;
-
-  padding: 20px 22px;
-
-  border: 1px dashed #cbdcf1;
-  border-radius: 10px;
-
-  background: linear-gradient(135deg, #fbfdff, #f3f7ff);
-
-  color: #718096;
-
-  font-size: 13px;
-  font-weight: 550;
-
-  transition:
-    background 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+.admin-club-managers-page .admin-manager-invite-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 18px;
+  margin-bottom: 28px;
+  padding: 22px;
+  border: 1px solid var(--mgr-line);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--mgr-card) 80%, transparent);
+  transition: border-color 0.35s, background 0.4s, transform 0.6s var(--mgr-ease),
+    box-shadow 0.6s var(--mgr-ease);
 }
 
-.admin-club-managers-page .admin-manager-empty:hover {
-  border-color: #8eb6ec;
+.admin-club-managers-page .admin-manager-invite-form:hover {
+  border-color: var(--mgr-pill-line);
+  background: var(--mgr-hl);
+  transform: translateY(-2px);
+}
 
-  background: #f3f8ff;
-
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--manager-blue) 5%, transparent);
+.admin-club-managers-page .admin-manager-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 /* =========================================================
-   REFRESH BUTTON
+   SEND INVITE  (same as the Load report CTA)
 ========================================================= */
+.admin-club-managers-page .admin-manager-invite-button {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--mgr-pa-fg);
+  background: linear-gradient(120deg, var(--mgr-pa1), var(--mgr-pa2));
+  box-shadow: 0 12px 24px -14px var(--mgr-pa1);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.3s var(--mgr-ease), filter 0.3s, opacity 0.3s;
+}
 
+.admin-club-managers-page .admin-manager-invite-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.4) 48%, transparent 62%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+
+.admin-club-managers-page .admin-manager-invite-button:hover:not(:disabled)::before {
+  animation: mgr-sheen 0.9s var(--mgr-ease);
+}
+
+.admin-club-managers-page .admin-manager-invite-button:hover:not(:disabled) { filter: brightness(1.07); }
+.admin-club-managers-page .admin-manager-invite-button:active:not(:disabled) { transform: translateY(1px); }
+
+.admin-club-managers-page .admin-manager-invite-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* =========================================================
+   REFRESH  (outline pill, fills with the gradient on hover)
+========================================================= */
 .admin-club-managers-page .admin-manager-refresh-button {
-  min-width: 105px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  height: 40px;
+  padding: 0 22px;
+  border: 1px solid var(--mgr-pill-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mgr-fg);
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.3s var(--mgr-ease), background 0.4s, color 0.3s,
+    border-color 0.3s, box-shadow 0.4s;
+}
+
+.admin-club-managers-page .admin-manager-refresh-button:hover {
+  color: var(--mgr-pa-fg);
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--mgr-pa1), var(--mgr-pa2));
+  box-shadow: 0 10px 18px -10px var(--mgr-pa1);
+  transform: translateY(-2px);
+}
+
+.admin-club-managers-page .admin-manager-refresh-button:active { transform: scale(0.96); }
+
+/* =========================================================
+   FEEDBACK MESSAGE
+========================================================= */
+.admin-club-managers-page .admin-manager-message {
+  display: flex;
+  align-items: center;
+  margin: 0 0 25px;
+  padding: 13px 18px;
+  border: 1px solid color-mix(in srgb, var(--mgr-pos) 40%, transparent);
+  border-left: 4px solid var(--mgr-pos);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--mgr-pos) 12%, transparent);
+  color: var(--mgr-pos);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.6;
+  animation: mgr-slide-in 0.45s var(--mgr-ease) both;
+  transition: transform 0.4s var(--mgr-ease);
+}
+
+.admin-club-managers-page .admin-manager-message:hover { transform: translateX(4px); }
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+.admin-club-managers-page .admin-manager-empty {
+  display: flex;
+  align-items: center;
+  min-height: 75px;
+  margin: 0 0 20px;
+  padding: 20px 22px;
+  border: 1px dashed var(--mgr-pill-line);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--mgr-muted);
+  font-size: 0.86rem;
+  transition: background 0.4s, border-color 0.3s, color 0.3s, transform 0.5s var(--mgr-ease);
+}
+
+.admin-club-managers-page .admin-manager-empty:hover {
+  border-color: var(--mgr-accent);
+  background: var(--mgr-hl);
+  color: var(--mgr-fg);
+  transform: translateY(-2px);
 }
 
 /* =========================================================
    ACCESSIBILITY
 ========================================================= */
-
 .admin-club-managers-page button:focus-visible,
 .admin-club-managers-page input:focus-visible {
-  outline: 2px solid var(--manager-blue);
+  outline: 2px solid var(--mgr-accent);
   outline-offset: 3px;
 }
 
-.admin-club-managers-page .ux-trigger:focus-visible {
-  outline: none;
-}
+.admin-club-managers-page .ux-trigger:focus-visible { outline: none; }
 
 /* =========================================================
    SCROLLBAR
 ========================================================= */
-
-.admin-club-managers-page {
-  scrollbar-width: thin;
-  scrollbar-color: #a9c5e8 transparent;
-}
-
-.admin-club-managers-page::-webkit-scrollbar {
-  width: 4px;
-}
+.admin-club-managers-page::-webkit-scrollbar { width: 4px; }
 
 .admin-club-managers-page::-webkit-scrollbar-thumb {
   border-radius: 20px;
-  background: #a9c5e8;
-}
-
-.admin-club-managers-page::-webkit-scrollbar-thumb:hover {
-  background: var(--manager-blue);
+  background: var(--mgr-pa2);
 }
 
 /* =========================================================
-   RESPONSIVE DESIGN
+   RESPONSIVE
 ========================================================= */
-
 @media (max-width: 900px) {
-  .admin-club-managers-page {
-    padding: 22px 18px;
-  }
-
-  .admin-club-managers-page .admin-managers-content {
-    padding: 23px;
-  }
+  .admin-club-managers-page { padding: 22px 18px; }
+  .admin-club-managers-page .admin-managers-content { padding: 23px; }
 
   .admin-club-managers-page .admin-manager-invite-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -782,15 +736,12 @@
 }
 
 @media (max-width: 650px) {
-  .admin-club-managers-page {
-    padding: 17px 12px;
-  }
+  .admin-club-managers-page { padding: 17px 12px; }
 
   .admin-club-managers-page .admin-managers-content {
     margin-top: 22px;
     padding: 17px;
-
-    border-radius: 13px;
+    border-radius: 18px;
   }
 
   .admin-club-managers-page .admin-manager-club {
@@ -799,15 +750,11 @@
   }
 
   .admin-club-managers-page .admin-manager-heading,
-  .admin-club-managers-page .admin-manager-list-heading {
-    font-size: 17px;
-  }
+  .admin-club-managers-page .admin-manager-list-heading { font-size: 1.05rem; }
 
   .admin-club-managers-page .admin-manager-invite-form {
     grid-template-columns: 1fr;
-
     gap: 17px;
-
     padding: 18px;
   }
 
@@ -816,9 +763,7 @@
     width: 100%;
   }
 
-  .admin-club-managers-page .admin-manager-refresh-button {
-    width: 100%;
-  }
+  .admin-club-managers-page .admin-manager-refresh-button { width: 100%; }
 
   .admin-club-managers-page .admin-manager-empty {
     min-height: 65px;
@@ -829,13 +774,12 @@
 /* =========================================================
    REDUCED MOTION
 ========================================================= */
-
 @media (prefers-reduced-motion: reduce) {
   .admin-club-managers-page *,
   .admin-club-managers-page *::before,
   .admin-club-managers-page *::after {
     animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

@@ -6,6 +6,13 @@
    [data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark
    on an ancestor (html / body / app root). If your toggle uses
    something else, add it to every :is(...) list below.
+
+   CHANGES IN THIS VERSION
+   - Dark panel / fields / menu are a bit lighter (was too dark).
+     Tune them in the DARK TOKENS block: --ep-panel, --ep-panel-tint,
+     --ep-field, --ep-menu.
+   - Extra hover animations are in the last block, "EXTRA HOVER
+     ANIMATIONS". Delete that block to remove them.
 ========================================================= */
 
 .admin-event-phases-page {
@@ -35,11 +42,14 @@
   --ep-menu-selected: linear-gradient(90deg, #ecd5f1, #f6e9f9);
 
   --ep-shadow: 0 10px 30px rgba(110, 60, 130, 0.1);
+  --ep-shadow-hover: 0 18px 38px rgba(110, 60, 130, 0.18);
   --ep-shadow-pop: 0 6px 16px rgba(80, 40, 100, 0.1),
     0 24px 48px rgba(110, 60, 130, 0.18);
 
   --ep-success-bg: #eaf8f0;
   --ep-success-border: #b9e3cb;
+
+  --ep-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: relative;
   width: 100%;
@@ -50,39 +60,45 @@
   background: transparent; /* the app shell already paints the background */
 }
 
-/* ---------- DARK TOKENS ---------- */
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
-  .admin-event-phases-page {
-  --ep-text: #f4edf7;
-  --ep-muted: #ac9fb5;
-  --ep-faint: #7f7389;
+/* ---------- DARK TOKENS (a little lighter, light mode is untouched) ----------
+   Panel  = the big rounded frame   : --ep-panel-tint / --ep-panel
+   Glass  = cards inside the panel  : --ep-accent-wash
+   Pills  = tabs, fields, rows      : --ep-field (dark navy)
+   Lighter: raise the two colours in --ep-panel-tint.
+   Darker : lower them.                                                  */
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
+  .admin-event-phases-page.admin-event-phases-page {
+  --ep-text: #f4eef3;
+  --ep-muted: #b3a2af;
+  --ep-faint: #8f7f8b;
 
-  --ep-accent: #d6a0dc;
-  --ep-accent-strong: #e6b9ea;
-  --ep-accent-soft: rgba(214, 160, 220, 0.14);
-  --ep-accent-wash: rgba(214, 160, 220, 0.08);
-  --ep-grad: linear-gradient(120deg, #e3b0e6 0%, #c288cb 55%, #a56bb0 100%);
-  --ep-grad-hover: linear-gradient(120deg, #edc0ef 0%, #b878c2 100%);
-  --ep-end: #ee7fb0;
+  --ep-accent: #d9a3d6;
+  --ep-accent-strong: #e6aee0;
+  --ep-accent-soft: rgba(216, 168, 211, 0.18);
+  /* glass card: dark base with a purple glow in the top-left */
+  --ep-accent-wash: radial-gradient(120% 95% at 0% 0%, rgba(205, 150, 200, 0.34) 0%, transparent 58%), #17111a;
+  --ep-grad: linear-gradient(120deg, #dba9d6 0%, #7a4f77 100%);
+  --ep-grad-hover: linear-gradient(120deg, #e6bce2 0%, #8c5a89 100%);
+  --ep-end: #f2a0b8;
 
-  --ep-panel: #120a17;
-  --ep-panel-tint: linear-gradient(180deg, #43294b 0%, #150b1a 45%, #0f0813 100%);
-  --ep-field: #15112a;
-  --ep-field-disabled: #100d1f;
-  --ep-border: rgba(255, 255, 255, 0.09);
-  --ep-border-strong: rgba(214, 160, 220, 0.5);
-  --ep-ring: rgba(214, 160, 220, 0.25);
+  --ep-panel: #2a2229;
+  --ep-panel-tint: linear-gradient(160deg, #433740 0%, #2a2229 55%, #241d23 100%);
+  --ep-field: #1b2040;                 /* inputs, tabs, dropdown trigger, rows */
+  --ep-field-disabled: #191d3c;
+  --ep-border: rgba(255, 255, 255, 0.14);
+  --ep-border-strong: rgba(255, 255, 255, 0.45);
+  --ep-ring: rgba(217, 163, 214, 0.28);
 
-  --ep-menu: #1a1124;
-  --ep-menu-hover: linear-gradient(90deg, rgba(214, 160, 220, 0.18), rgba(214, 160, 220, 0.06));
-  --ep-menu-selected: linear-gradient(90deg, rgba(214, 160, 220, 0.3), rgba(214, 160, 220, 0.12));
+  --ep-menu: #1d1523;
+  --ep-menu-hover: linear-gradient(90deg, rgba(216, 168, 211, 0.22), rgba(216, 168, 211, 0.07));
+  --ep-menu-selected: linear-gradient(90deg, rgba(219, 169, 214, 0.4), rgba(216, 168, 211, 0.12));
 
-  --ep-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-  --ep-shadow-pop: 0 8px 20px rgba(0, 0, 0, 0.5),
-    0 28px 60px rgba(0, 0, 0, 0.65);
+  --ep-shadow: 0 24px 44px -26px rgba(0, 0, 0, 0.85);
+  --ep-shadow-hover: 0 30px 50px -22px rgba(0, 0, 0, 0.9);
+  --ep-shadow-pop: 0 34px 60px -18px rgba(0, 0, 0, 0.9);
 
-  --ep-success-bg: rgba(60, 190, 130, 0.12);
-  --ep-success-border: rgba(60, 190, 130, 0.4);
+  --ep-success-bg: rgba(111, 224, 168, 0.12);
+  --ep-success-border: rgba(111, 224, 168, 0.4);
 }
 
 .admin-event-phases-page *,
@@ -99,6 +115,17 @@
 @keyframes epPop {
   from { opacity: 0; transform: translateY(-8px) scale(0.97); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes epBounce {
+  0%, 100% { transform: translateY(0); }
+  40%      { transform: translateY(-6px); }
+  70%      { transform: translateY(1px); }
+}
+
+@keyframes epShine {
+  from { transform: translateX(-130%); }
+  to   { transform: translateX(330%); }
 }
 
 /* =========================================================
@@ -328,7 +355,7 @@
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
   .admin-event-phases-page .admin-phases-panel input {
   color-scheme: dark;
 }
@@ -534,12 +561,12 @@
 .admin-event-phases-page .admin-avatar.tone-amber    { background: #fbe8cc; color: #8f520a; }
 .admin-event-phases-page .admin-avatar.tone-lavender { background: #e9dffa; color: #5a3a9e; }
 
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
   .admin-event-phases-page .admin-avatar.tone-mint     { background: rgba(80, 210, 150, 0.2);  color: #7fe6b8; }
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
   .admin-event-phases-page .admin-avatar.tone-amber    { background: rgba(245, 175, 70, 0.2);  color: #f6c777; }
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
-  .admin-event-phases-page .admin-avatar.tone-lavender { background: rgba(160, 130, 240, 0.22); color: #c3adff; }
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
+  .admin-event-phases-page .admin-avatar.tone-lavender { background: rgba(160, 130, 240, 0.22); color: #aa86f3; }
 
 .admin-event-phases-page .admin-option-text {
   display: flex;
@@ -995,9 +1022,9 @@
 .admin-event-phases-page .admin-badge.is-available { background: rgba(40, 170, 110, 0.16); color: #17895a; }
 .admin-event-phases-page .admin-badge.is-sold      { background: rgba(212, 103, 156, 0.16); color: #c0457f; }
 
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
   .admin-event-phases-page .admin-badge.is-available { color: #7fe6b8; }
-:is([data-theme="dark"], .dark, .dark-mode, .dark-theme, .theme-dark)
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
   .admin-event-phases-page .admin-badge.is-sold { color: #f59cc4; }
 
 /* =========================================================
@@ -1117,6 +1144,195 @@
 }
 
 /* =========================================================
+   EXTRA HOVER ANIMATIONS
+   Only adds motion. Delete this whole block to remove it.
+   These rules come last so they win over the earlier ones.
+========================================================= */
+
+/* ---------- panel + cards: soft lift and glow edge ---------- */
+.admin-event-phases-page .admin-phases-panel {
+  transition: box-shadow 0.5s var(--ep-ease), border-color 0.4s;
+}
+
+.admin-event-phases-page .admin-phases-panel:hover {
+  border-color: color-mix(in srgb, var(--ep-accent) 30%, var(--ep-border));
+  box-shadow: var(--ep-shadow-hover);
+}
+
+.admin-event-phases-page .admin-card,
+.admin-event-phases-page .admin-phase-selects,
+.admin-event-phases-page .admin-pricing-banner {
+  transition: transform 0.45s var(--ep-ease), box-shadow 0.45s var(--ep-ease), border-color 0.3s;
+}
+
+.admin-event-phases-page .admin-card:hover,
+.admin-event-phases-page .admin-pricing-banner:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ep-shadow-hover);
+}
+
+.admin-event-phases-page .admin-phase-selects:hover {
+  border-color: var(--ep-border-strong);
+}
+
+/* ---------- pricing banner ---------- */
+.admin-event-phases-page .admin-pricing-tag {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.4s var(--ep-ease), background 0.3s;
+}
+
+.admin-event-phases-page .admin-pricing-tag::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+
+.admin-event-phases-page .admin-pricing-banner:hover .admin-pricing-tag { transform: scale(1.06); }
+.admin-event-phases-page .admin-pricing-banner:hover .admin-pricing-tag::after { animation: epShine 0.9s var(--ep-ease); }
+
+.admin-event-phases-page .admin-pricing-banner h2 { transition: transform 0.45s var(--ep-ease), color 0.3s; }
+.admin-event-phases-page .admin-pricing-banner:hover h2 { transform: translateX(4px); color: var(--ep-accent-strong); }
+
+/* ---------- save button ---------- */
+.admin-event-phases-page .admin-primary-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 30px rgba(164, 104, 176, 0.5);
+}
+
+.admin-event-phases-page .admin-primary-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 6px 14px rgba(164, 104, 176, 0.35);
+}
+
+/* ---------- inputs + select triggers ---------- */
+.admin-event-phases-page .admin-phases-panel input {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.35s var(--ep-ease);
+}
+
+.admin-event-phases-page .admin-phases-panel input:hover:not(:focus) { transform: translateY(-1px); }
+
+.admin-event-phases-page .admin-select-trigger:hover:not(:disabled):not(.is-open) {
+  box-shadow: 0 12px 22px -14px rgba(164, 104, 176, 0.55);
+}
+
+.admin-event-phases-page .admin-field:hover .admin-field-label {
+  color: var(--ep-accent-strong);
+}
+
+.admin-event-phases-page .admin-field-label { transition: color 0.3s; }
+
+.admin-event-phases-page .admin-select-chevron { transition: color 0.2s ease, transform 0.35s var(--ep-ease); }
+.admin-event-phases-page .admin-select-trigger:hover:not(:disabled):not(.is-open) .admin-select-chevron {
+  transform: translateY(2px);
+}
+
+/* ---------- dropdown option text ---------- */
+.admin-event-phases-page .admin-option-text strong { transition: color 0.25s; }
+.admin-event-phases-page .admin-select-option.is-active .admin-option-text strong { color: var(--ep-accent-strong); }
+
+/* ---------- tabs ---------- */
+.admin-event-phases-page .admin-tab svg { transition: transform 0.45s var(--ep-ease); }
+.admin-event-phases-page .admin-tab:hover svg { transform: scale(1.2) rotate(-8deg); }
+.admin-event-phases-page .admin-tab:active { transform: scale(0.97); }
+
+.admin-event-phases-page .admin-tab.is-active:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(164, 104, 176, 0.45);
+}
+
+/* ---------- chips ---------- */
+.admin-event-phases-page .admin-chip:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 20px -12px rgba(164, 104, 176, 0.6);
+}
+
+.admin-event-phases-page .admin-chip:active { transform: translateY(0) scale(0.96); box-shadow: none; }
+
+.admin-event-phases-page .admin-chip.is-active:hover {
+  box-shadow: 0 14px 22px -10px rgba(164, 104, 176, 0.65);
+}
+
+.admin-event-phases-page .admin-chip svg { transition: transform 0.4s var(--ep-ease); }
+.admin-event-phases-page .admin-chip:hover svg { transform: scale(1.2); }
+
+/* ---------- switch ---------- */
+.admin-event-phases-page .admin-switch { transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.3s var(--ep-ease); }
+.admin-event-phases-page .admin-switch:hover { transform: scale(1.06); }
+.admin-event-phases-page .admin-switch:active { transform: scale(0.95); }
+
+.admin-event-phases-page .admin-switch-thumb {
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3), background 0.25s ease, width 0.25s var(--ep-ease);
+}
+
+.admin-event-phases-page .admin-switch:hover .admin-switch-thumb { width: 22px; }
+.admin-event-phases-page .admin-switch.is-on:hover .admin-switch-thumb { transform: translateX(16px); }
+
+/* ---------- ticket tiers ---------- */
+.admin-event-phases-page .admin-phase-item { transition: transform 0.35s var(--ep-ease), border-color 0.25s ease, box-shadow 0.35s var(--ep-ease); }
+.admin-event-phases-page .admin-phase-item:hover {
+  transform: translateX(6px);
+  box-shadow: 0 14px 24px -16px rgba(164, 104, 176, 0.6);
+}
+
+.admin-event-phases-page .admin-phase-index { transition: transform 0.45s var(--ep-ease), box-shadow 0.35s; }
+.admin-event-phases-page .admin-phase-item:hover .admin-phase-index {
+  transform: scale(1.14) rotate(-8deg);
+  box-shadow: 0 8px 16px -6px rgba(164, 104, 176, 0.7);
+}
+
+/* ---------- ladder rows ---------- */
+.admin-event-phases-page .admin-ladder-row { transition: transform 0.35s var(--ep-ease), border-color 0.25s ease, background 0.25s ease, box-shadow 0.35s var(--ep-ease); }
+.admin-event-phases-page .admin-ladder-row:hover {
+  transform: translateX(6px);
+  box-shadow: 0 14px 24px -16px rgba(164, 104, 176, 0.6);
+}
+
+.admin-event-phases-page .admin-ladder-row strong { transition: transform 0.4s var(--ep-ease), color 0.3s; transform-origin: right center; }
+.admin-event-phases-page .admin-ladder-row:hover strong { transform: scale(1.1); color: var(--ep-accent-strong); }
+
+/* ---------- live box ---------- */
+.admin-event-phases-page .admin-live-box { transition: border-color 0.3s, background 0.3s, transform 0.4s var(--ep-ease); }
+.admin-event-phases-page .admin-live-box:hover {
+  transform: translateY(-2px);
+  border-color: var(--ep-accent);
+  background: var(--ep-menu-hover);
+}
+
+/* ---------- floor price table ---------- */
+.admin-event-phases-page .admin-table td { transition: background 0.25s, box-shadow 0.35s var(--ep-ease), padding 0.35s var(--ep-ease); }
+.admin-event-phases-page .admin-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--ep-accent); padding-left: 22px; }
+
+.admin-event-phases-page .admin-badge { transition: transform 0.35s var(--ep-ease); }
+.admin-event-phases-page .admin-table tbody tr:hover .admin-badge { transform: scale(1.1); }
+
+.admin-event-phases-page .admin-table td:last-child { transition: color 0.25s, background 0.25s; }
+.admin-event-phases-page .admin-table tbody tr:hover td:last-child { color: var(--ep-accent-strong); }
+
+/* ---------- empty / pick-an-event states ---------- */
+.admin-event-phases-page .admin-empty-card p { transition: transform 0.4s var(--ep-ease), color 0.3s; }
+.admin-event-phases-page .admin-empty-card:hover p { transform: translateY(-2px); color: var(--ep-accent-strong); }
+
+.admin-event-phases-page .admin-pick-night { transition: border-color 0.3s, transform 0.45s var(--ep-ease), box-shadow 0.45s var(--ep-ease); }
+.admin-event-phases-page .admin-pick-night:hover {
+  transform: translateY(-3px);
+  border-color: var(--ep-accent);
+  box-shadow: var(--ep-shadow-hover);
+}
+
+.admin-event-phases-page .admin-pick-night:hover .admin-pick-icon { animation: epBounce 0.8s var(--ep-ease); }
+
+/* ---------- success message ---------- */
+.admin-event-phases-page .admin-report-feedback { transition: transform 0.35s var(--ep-ease), box-shadow 0.35s var(--ep-ease); }
+.admin-event-phases-page .admin-report-feedback:hover { transform: translateY(-2px); box-shadow: 0 12px 22px -14px rgba(40, 170, 110, 0.6); }
+
+/* =========================================================
    REDUCED MOTION
 ========================================================= */
 
@@ -1127,4 +1343,45 @@
     animation: none !important;
     transition: none !important;
   }
+
+  .admin-event-phases-page *:hover { transform: none !important; }
+}
+
+/* =========================================================
+   DARK MODE SURFACE LOCK
+   Only inside dark mode. Forces the surfaces to use the dark
+   tokens above, even if another stylesheet in the app paints
+   these classes (that is why the colours looked unchanged).
+   Light mode is not affected by anything in this block.
+========================================================= */
+
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark) .admin-event-phases-page .admin-phases-panel {
+  background: var(--ep-panel-tint), var(--ep-panel) !important;
+}
+
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark) .admin-event-phases-page :is(.admin-pricing-banner, .admin-phase-selects, .admin-card, .admin-pick-night) {
+  background: var(--ep-accent-wash) !important;
+}
+
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark) .admin-event-phases-page :is(
+  .admin-tabs,
+  .admin-select-trigger:not(:disabled),
+  .admin-phases-panel input,
+  .admin-chip:not(.is-active):not(:hover),
+  .admin-switch:not(.is-on),
+  .admin-phase-item,
+  .admin-ladder-row:not(:hover),
+  .admin-live-box,
+  .admin-table-wrap,
+  .admin-table th
+) {
+  background: var(--ep-field) !important;
+}
+
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark) .admin-event-phases-page .admin-select-menu {
+  background: var(--ep-menu) !important;
+}
+
+:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark) .admin-event-phases-page :is(.admin-tab.is-active, .admin-chip.is-active, .admin-switch.is-on, .admin-primary-button:not(:disabled)) {
+  background: var(--ep-grad) !important;
 }

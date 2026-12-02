@@ -6,14 +6,15 @@
 
    Structure:  .rz-page (page + gutter)  >  .rz-app (rounded frame)  >  content
    Light = lilac page, white glass cards, orchid accent
-   Dark  = near-black page, plum frame, soft orchid accent
+   Dark  = near-black page, soft dark-plum frame, orchid accent
 ========================================================= */
 
 /* ---------- LIGHT (default) ---------- */
 .admin-events-page,
 .add-event-page {
-  /* space between the sidebar and the frame; 0px = touching */
-  --rz-gutter: 12px;
+  /* space between the sidebar and the frame; 0px = touching.
+     Fluid: 6px on small phones up to 12px on large screens. */
+  --rz-gutter: clamp(6px, 1.2vw, 12px);
 
   --rz-page: #e6dde4;
   --rz-frame: linear-gradient(160deg, #f5eff4, #ebe1e9);
@@ -40,6 +41,7 @@
   --rz-accent: #a45fa1;
   --rz-welcome: #a45fa1;
   --rz-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
+  --rz-shadow-hover: 0 26px 46px -22px rgba(60, 30, 55, 0.55);
   --rz-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
   --rz-f-d: "Outfit", system-ui, sans-serif;
   --rz-f-b: "Inter", system-ui, sans-serif;
@@ -61,9 +63,13 @@
   --ring: color-mix(in srgb, var(--rz-accent) 24%, transparent);
   --danger: var(--rz-neg);
   --ok: var(--rz-pos);
-  --switch-off: color-mix(in srgb, var(--rz-fg) 22%, transparent);
   --cal-band: color-mix(in srgb, var(--rz-pa1) 34%, transparent);
   --cal-band-hover: color-mix(in srgb, var(--rz-pa1) 52%, transparent);
+
+  /* ON / OFF switch (clearly visible on white cards) */
+  --switch-off: #e4dae2;                      /* track when OFF */
+  --switch-border: rgba(36, 24, 34, 0.45);    /* track outline when OFF */
+  --switch-thumb: #6f5f6b;                    /* round knob when OFF */
 
   /* box + page */
   display: block;
@@ -73,8 +79,11 @@
   min-width: 0;
   max-width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: var(--rz-gutter);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--rz-page);
   color: var(--rz-fg);
   font-family: var(--rz-f-b);
@@ -104,13 +113,16 @@
   column-gap: 0 !important;
 }
 
-/* ---------- DARK (matched to the Sales Report screenshot) ---------- */
+/* ---------- DARK ----------
+   Frame is a slightly lighter dark plum.
+   To change it: first colour = top-left, second colour = bottom-right.
+   Lighter:  #33292f, #1d171c     Darker:  #221a20, #110d10            */
 .admin-events-page.rz-dark,
 .admin-events-page.is-dark,
 .add-event-page.rz-dark,
 .add-event-page.is-dark {
   --rz-page: #060406;
-  --rz-frame: linear-gradient(160deg, #4b4048, #2b2429);
+  --rz-frame: linear-gradient(160deg, #2a2128, #171217);
   --rz-side: #111628;                      /* pills, tabs, search (dark navy) */
   --rz-card: #0a080a;                      /* glass card base */
   --rz-glow: rgba(205, 150, 200, 0.4);    /* purple glow in the card's top-left */
@@ -134,8 +146,14 @@
   --rz-accent: #d9a3d6;
   --rz-welcome: #e6aee0;
   --rz-shadow: 0 24px 44px -26px rgba(0, 0, 0, 0.9);
+  --rz-shadow-hover: 0 30px 50px -22px rgba(0, 0, 0, 0.95);
   --rz-pop: 0 34px 60px -18px rgba(0, 0, 0, 0.95);
-  --switch-off: rgba(255, 255, 255, 0.18);
+
+  /* ON / OFF switch (clearly visible on dark cards) */
+  --switch-off: rgba(255, 255, 255, 0.12);
+  --switch-border: rgba(255, 255, 255, 0.55);
+  --switch-thumb: #e9dfe7;
+
   color-scheme: dark;
 }
 
@@ -165,6 +183,8 @@
 @keyframes rz-sheen { to { transform: translateX(130%); } }
 @keyframes rz-fill { from { transform: scaleX(0); } }
 @keyframes uxPop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes rz-bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } 70% { transform: translateY(1px); } }
+@keyframes rz-bar-sheen { from { transform: translateX(-120%); } to { transform: translateX(260%); } }
 
 /* =========================================================
    APP FRAME  (the rounded panel that holds everything)
@@ -173,8 +193,8 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 14px;
-  border-radius: 30px;
+  padding: clamp(10px, 1.5vw, 14px);
+  border-radius: clamp(22px, 3vw, 30px);
   border: 1px solid var(--rz-line);
   background: var(--rz-frame);
   box-shadow: var(--rz-shadow);
@@ -218,17 +238,18 @@
   box-shadow: inset 0 1px 0 var(--rz-edge), var(--rz-shadow);
 }
 
-.ev-stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 20px 24px; }
+.ev-stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: clamp(14px, 2vw, 20px) clamp(12px, 2.2vw, 24px); }
 .ev-stat + .ev-stat { border-left: 1px solid var(--rz-line); }
 .ev-stat-label { color: var(--muted); font-size: 0.8rem; }
 
 .ev-stat-value {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 2px 8px;
   color: var(--text);
   font-family: var(--rz-f-d);
-  font-size: clamp(2rem, 3.6vw, 2.6rem);
+  font-size: clamp(1.5rem, 3.6vw, 2.6rem);
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.01em;
@@ -944,16 +965,20 @@
 .event-breadcrumb { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
 .event-breadcrumb span { padding: 0 7px; color: var(--rz-accent); }
 
-.ae-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; min-width: 0; }
+/* form layout: 1 column on phones/tablets, 2 on laptops, 3 on desktops.
+   The column rules and the sticky side panels live in the RESPONSIVE
+   section at the end of this file. */
+.ae-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 14px; min-width: 0; }
 
-.ae-rail { flex: 1 1 210px; max-width: 240px; padding: 16px 12px !important; }
-.ae-main { display: flex; flex: 999 1 520px; flex-direction: column; gap: 14px; min-width: 0; }
-.ae-preview { flex: 1 1 290px; max-width: 330px; min-width: 0; }
-
-@media (min-width: 1200px) { .ae-sticky { position: sticky; top: 16px; } }
+.ae-rail { min-width: 0; padding: 16px 12px !important; }
+.ae-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ae-preview { min-width: 0; }
 
 /* glass cards */
 .add-event-page .ae-card {
+  /* grids inside a card react to the card's own width (container queries) */
+  container-type: inline-size;
+  container-name: aecard;
   position: relative;
   scroll-margin-top: 16px;
   min-width: 0;
@@ -970,6 +995,14 @@
 .ae-card-title { flex: 1; min-width: 0; }
 .ae-card-title h3 { color: var(--text); font-size: 1.12rem; }
 .ae-card-title p { margin: 3px 0 0; color: var(--muted); font-size: 0.78rem; }
+
+/* the header row sits directly on the card: no box, fill or shadow of its own */
+.add-event-page .ae-card-head,
+.add-event-page .ae-card-title {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
 
 .ae-card-title em,
 .ae-label em {
@@ -1083,8 +1116,19 @@
 .ae-hint { margin: 6px 0 0 4px; color: var(--muted); font-size: 0.74rem; }
 .ae-error { margin: 6px 0 0 4px; color: var(--danger); font-size: 0.74rem; font-weight: 500; }
 
-.ae-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.ae-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.ae-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+
+/* ticket rows: every field starts at the top, so all boxes sit on one line */
+.ae-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 14px; }
+
+/* long labels stay on one line instead of pushing the input down */
+.ae-grid-2 .ae-label,
+.ae-grid-4 .ae-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .ae-span-2 { grid-column: span 2; min-width: 0; }
 .ae-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .ae-stack-lg { gap: 20px; }
@@ -1154,23 +1198,30 @@
 .ae-upload-preview img { width: 100%; height: 100%; object-fit: cover; }
 .ae-upload-actions { display: flex; gap: 8px; margin-top: 10px; }
 
-/* toggle rows + switch */
+/* toggle rows */
 .ae-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--rz-line); }
 .ae-card-head + .ae-row { padding-top: 0; border-top: 0; }
 .ae-row b { display: block; color: var(--text); font-size: 0.92rem; font-weight: 500; }
 .ae-row span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.76rem; }
 
+/* =========================================================
+   ON / OFF SWITCH
+   OFF = tinted track + clear outline + dark/light knob
+   ON  = accent gradient + white knob
+   Colours come from --switch-off / --switch-border / --switch-thumb
+   (set separately for the light and the dark theme above).
+========================================================= */
 .add-event-page .ae-switch {
   position: relative;
   flex: none;
   width: 46px;
   height: 27px;
   padding: 0;
-  border: 0;
+  border: 1.5px solid var(--switch-border);
   border-radius: 99px;
   background: var(--switch-off);
   cursor: pointer;
-  transition: background 0.3s;
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
 
 .add-event-page .ae-switch::after {
@@ -1178,18 +1229,20 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition: transform 0.5s var(--rz-ease);
+  background: var(--switch-thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.5s var(--rz-ease), width 0.3s var(--rz-ease), background 0.3s;
 }
 
-.add-event-page .ae-switch:hover { background: var(--switch-off); }
+.add-event-page .ae-switch:hover { border-color: var(--rz-accent); background: var(--switch-off); }
+
 .add-event-page .ae-switch.is-on,
-.add-event-page .ae-switch.is-on:hover { background: var(--grad); }
-.add-event-page .ae-switch.is-on::after { transform: translateX(19px); }
+.add-event-page .ae-switch.is-on:hover { border-color: transparent; background: var(--grad); }
+
+.add-event-page .ae-switch.is-on::after { background: #fff; transform: translateX(19px); }
 
 .ae-callout { margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rz-line); border-radius: 16px; background: var(--soft); color: var(--text); font-size: 0.84rem; }
 
@@ -1322,112 +1375,19 @@
   transform: translateX(-50%);
 }
 
-/* =========================================================
-   RESPONSIVE
-========================================================= */
-@media (max-width: 1200px) {
-  .ae-rail, .ae-preview { flex: 1 1 100%; max-width: none; }
-}
-
-@media (max-width: 920px) {
-  .rz-app { padding: 10px; border-radius: 24px; }
-  .ae-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ev-search { flex-basis: 100%; }
-}
-
-@media (max-width: 768px) {
-  .admin-events-page, .add-event-page { --rz-gutter: 8px; }
-}
-
-@media (max-width: 700px) {
-  .ev-stat { padding: 16px 14px; }
-  .ev-bar-actions { order: -1; width: 100%; }
-  .ev-bar-actions button { flex: 1; }
-  .ev-tabs { width: 100%; }
-  .admin-events-page .ev-tab { flex: 1; justify-content: center; }
-  .ev-filter, .ev-filter-date { flex: 1 1 calc(50% - 6px); width: auto; }
-  .ev-chips { width: 100%; }
-
-  .event-breadcrumb { width: 100%; margin-left: 0; }
-  .add-event-page .ae-card { padding: 16px; }
-  .ae-grid-2, .ae-grid-4 { grid-template-columns: minmax(0, 1fr); }
-  .ae-span-2 { grid-column: auto; }
-  .ux-range-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ux-range-dates { grid-column: 1 / -1; }
-  .add-event-actions { width: 100%; flex-direction: column-reverse; }
-  .add-event-actions button { width: 100%; }
-}
-
-@media (max-width: 480px) {
-  .ev-stats { grid-template-columns: 1fr; }
-  .ev-stat + .ev-stat { border-top: 1px solid var(--rz-line); border-left: 0; }
-  .ev-filter, .ev-filter-date { flex-basis: 100%; }
-
-  .add-event-header h2 { font-size: 1.35rem; }
-  .ae-card-head { gap: 10px; }
-  .ae-card-title h3 { font-size: 1rem; }
-  .ae-inline { flex-wrap: wrap; }
-  .ae-inline > .ae-input { flex: 1 1 100%; }
-  .ae-inline > .ae-btn { width: 100%; }
-  .ae-ticket { padding: 13px; }
-  .ae-ticket-head { flex-wrap: wrap; }
-  .ae-ticket-head h4 { min-width: 100px; }
-  .ae-ticket-head .ae-btn-sm { margin-left: auto; }
-  .ae-preview-title { font-size: 1.2rem; }
-  .ae-actionbar-inner { align-items: stretch; }
-  .ae-status { font-size: 0.78rem; }
-  .ux-cal { padding: 14px 12px 12px; }
-  .ux-cal-day { width: 34px; height: 34px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-events-page *,
-  .add-event-page *,
-  .admin-events-page *::before,
-  .add-event-page *::before,
-  .admin-events-page *::after,
-  .add-event-page *::after,
-  .ux-pop { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-}
+/* RESPONSIVE rules: see the RESPONSIVE section at the end of this file. */
 
 /* page title: last word in lilac like "Sales Report" */
 .add-event-header h2 { color: var(--rz-welcome); }
 
 
 /* =========================================================
-   PAGE HEADER (title + lilac word, subtitle, bell, theme, user)
+   PAGE HEADER (title + lilac word, subtitle)
 ========================================================= */
 .rz-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 6px 8px 0; animation: rz-rise 0.6s var(--rz-ease); }
 .rz-top h1 { color: var(--text); font-size: clamp(1.5rem, 3vw, 2.05rem); font-weight: 400; }
 .rz-top h1 em { color: var(--rz-welcome); font-style: normal; }
 .rz-top p { margin: 3px 0 0; color: var(--muted); font-size: 0.8rem; }
-.rz-top-r { display: flex; align-items: center; gap: 8px; }
-
-.admin-events-page .rz-round,
-.add-event-page .rz-round {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--rz-line);
-  border-radius: 50%;
-  background: var(--rz-side);
-  color: var(--text);
-  cursor: pointer;
-  transition: border-color 0.3s, transform 0.4s var(--rz-ease), background 0.4s;
-}
-
-.admin-events-page .rz-round:hover,
-.add-event-page .rz-round:hover { border-color: var(--hover-line); background: var(--rz-side); color: var(--text); transform: translateY(-2px); }
-
-.admin-events-page .rz-round:focus-visible,
-.add-event-page .rz-round:focus-visible { outline: 2px solid var(--rz-accent); outline-offset: 2px; }
-
-.rz-user { display: flex; align-items: center; gap: 10px; margin-left: 6px; }
-.rz-av { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--rz-pa1), var(--rz-pa2)); color: var(--on-accent); font-family: var(--rz-f-d); font-weight: 500; }
-.rz-user b { display: block; color: var(--text); font-size: 0.88rem; font-weight: 500; line-height: 1.2; }
-.rz-user small { color: var(--muted); font-size: 0.72rem; }
 
 .add-event-header { margin-top: 14px; }
 
@@ -1447,7 +1407,7 @@
 .ev-filters-head h3 { color: var(--text); font-size: 1.12rem; }
 .ev-filters-head span { color: var(--muted); font-size: 0.8rem; }
 
-.ev-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ev-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 .ev-field { min-width: 0; }
 .ev-field-label { display: block; margin: 0 0 6px 4px; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
 
@@ -1481,6 +1441,618 @@
 .ev-note { margin: 14px 0 0; color: var(--muted); font-size: 0.76rem; }
 
 @media (max-width: 700px) {
-  .rz-user div { display: none; }
   .ev-filters { padding: 16px; }
+}
+
+
+/* =========================================================
+   HOVER ANIMATIONS
+   Everything below only adds motion. Delete this whole block
+   to go back to the plain hover states.
+   Rules here come last on purpose, so they win over the
+   earlier :hover / :active rules.
+========================================================= */
+
+/* Only on devices that can really hover (mouse / trackpad).
+   Touch screens skip these so nothing "sticks" after a tap. */
+@media (hover: hover) {
+
+/* ---------- big glass cards: soft lift + glow edge ---------- */
+.ev-stats,
+.ev-filters,
+.ev-table-card,
+.add-event-page .ae-card {
+  transition:
+    transform 0.5s var(--rz-ease),
+    box-shadow 0.5s var(--rz-ease),
+    border-color 0.4s;
+}
+
+.ev-filters:hover,
+.ev-table-card:hover,
+.ev-stats:hover,
+.add-event-page .ae-card:hover {
+  border-color: color-mix(in srgb, var(--rz-accent) 38%, var(--rz-line));
+  box-shadow:
+    inset 0 1px 0 var(--rz-edge),
+    0 0 0 1px color-mix(in srgb, var(--rz-accent) 10%, transparent),
+    var(--rz-shadow-hover);
+}
+
+.ev-stats:hover,
+.ev-filters:hover,
+.add-event-page .ae-card:hover { transform: translateY(-2px); }
+
+/* keep the sticky side cards still so they do not jitter while scrolling */
+.add-event-page .ae-card.ae-rail:hover,
+.add-event-page .ae-card.ae-preview-card:hover { transform: none; }
+
+/* ---------- summary strip ---------- */
+.ev-stat { position: relative; transition: background 0.4s var(--rz-ease); }
+.ev-stat:hover { background: var(--rz-hl); }
+
+.ev-stat-value { transform-origin: left center; transition: transform 0.5s var(--rz-ease), color 0.3s; }
+.ev-stat:hover .ev-stat-value { color: var(--rz-accent); transform: translateX(4px) scale(1.04); }
+
+/* ---------- buttons: lift + stronger glow ---------- */
+.admin-events-page .admin-primary-button,
+.add-event-page .event-save-button,
+.add-event-page .ae-btn-primary { transition: transform 0.35s var(--rz-ease), filter 0.3s, box-shadow 0.35s var(--rz-ease); }
+
+.admin-events-page .admin-primary-button:hover,
+.add-event-page .event-save-button:hover,
+.add-event-page .ae-btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 28px -14px var(--rz-pa1);
+}
+
+.admin-events-page .admin-primary-button:active,
+.add-event-page .event-save-button:active,
+.add-event-page .ae-btn-primary:active { transform: translateY(0) scale(0.98); box-shadow: 0 8px 16px -12px var(--rz-pa1); }
+
+.admin-events-page .admin-secondary-button,
+.add-event-page .event-cancel-button,
+.add-event-page .ae-btn,
+.add-event-page .event-back-button { transition: border-color 0.35s, background 0.4s, color 0.3s, transform 0.35s var(--rz-ease), box-shadow 0.35s var(--rz-ease); }
+
+.admin-events-page .admin-secondary-button:hover,
+.add-event-page .event-cancel-button:hover,
+.add-event-page .ae-btn:not(:disabled):hover,
+.add-event-page .event-back-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 20px -14px var(--rz-pa2);
+}
+
+.admin-events-page .admin-secondary-button:active,
+.add-event-page .event-cancel-button:active,
+.add-event-page .ae-btn:not(:disabled):active,
+.add-event-page .event-back-button:active { transform: translateY(0) scale(0.97); box-shadow: none; }
+
+/* the back arrow nudges left */
+.add-event-page .event-back-button svg { transition: transform 0.4s var(--rz-ease); }
+.add-event-page .event-back-button:hover svg { transform: translateX(-3px); }
+
+/* the plus / save icons turn a little */
+.admin-events-page .admin-primary-button svg,
+.add-event-page .event-save-button svg,
+.add-event-page .ae-btn-primary svg { transition: transform 0.5s var(--rz-ease); }
+.admin-events-page .admin-primary-button:hover svg,
+.add-event-page .event-save-button:hover svg,
+.add-event-page .ae-btn-primary:hover svg { transform: rotate(90deg) scale(1.1); }
+
+/* ---------- tabs, chips, quick pills ---------- */
+.admin-events-page .ev-tab,
+.admin-events-page .ev-chip,
+.admin-events-page .ev-quick-pill,
+.add-event-page .ae-chip {
+  transition: border-color 0.35s, background 0.4s, color 0.3s, transform 0.35s var(--rz-ease), box-shadow 0.35s var(--rz-ease);
+}
+
+.admin-events-page .ev-tab:hover,
+.admin-events-page .ev-chip:hover,
+.admin-events-page .ev-quick-pill:hover,
+.add-event-page .ae-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 18px -12px var(--rz-pa2);
+}
+
+.admin-events-page .ev-tab:active,
+.admin-events-page .ev-chip:active,
+.admin-events-page .ev-quick-pill:active,
+.add-event-page .ae-chip:active { transform: translateY(0) scale(0.96); box-shadow: none; }
+
+.admin-events-page .ev-tab.is-active:hover,
+.admin-events-page .ev-chip.is-on:hover,
+.admin-events-page .ev-quick-pill.is-on:hover,
+.add-event-page .ae-chip.is-on:hover { box-shadow: 0 12px 20px -12px var(--rz-pa1); }
+
+/* count badge pops a bit */
+.ev-tab-count { transition: transform 0.4s var(--rz-ease), background 0.3s; }
+.ev-tab:hover .ev-tab-count { transform: scale(1.12); }
+
+/* ---------- table rows ---------- */
+.ev-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--rz-accent); }
+.ev-table tbody td:first-child { transition: background 0.3s, box-shadow 0.4s var(--rz-ease); }
+
+.ev-tile { transition: transform 0.5s var(--rz-ease), box-shadow 0.4s var(--rz-ease); }
+.ev-table tbody tr:hover .ev-tile {
+  transform: translateY(-2px) rotate(-3deg) scale(1.07);
+  box-shadow: 0 14px 22px -10px rgba(0, 0, 0, 0.6);
+}
+
+.ev-event-text strong { transition: color 0.3s, transform 0.4s var(--rz-ease); }
+.ev-table tbody tr:hover .ev-event-text strong { transform: translateX(3px); }
+
+.ev-date-badge { transition: transform 0.45s var(--rz-ease), border-color 0.3s, background 0.3s; }
+.ev-table tbody tr:hover .ev-date-badge {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--rz-accent) 55%, transparent);
+  background: var(--soft);
+}
+
+.ev-artist-avatar { transition: transform 0.5s var(--rz-ease), box-shadow 0.4s var(--rz-ease); }
+.ev-table tbody tr:hover .ev-artist-avatar {
+  transform: scale(1.14) rotate(-6deg);
+  box-shadow: 0 10px 18px -8px var(--rz-pa1);
+}
+
+/* progress bar: soft light sweeping across on row hover */
+.ev-progress { position: relative; }
+.ev-progress::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.ev-table tbody tr:hover .ev-progress::after { animation: rz-bar-sheen 1s var(--rz-ease); }
+
+/* status pill */
+.admin-events-page .admin-status-pill { transition: transform 0.4s var(--rz-ease), background 0.3s, border-color 0.3s; }
+.ev-table tbody tr:hover .admin-status-pill {
+  transform: scale(1.06);
+  background: color-mix(in srgb, var(--s) 18%, transparent);
+  border-color: color-mix(in srgb, var(--s) 70%, transparent);
+}
+
+.admin-events-page .admin-status-dot { transition: box-shadow 0.4s; }
+.ev-table tbody tr:hover .admin-status-dot { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent); }
+
+/* three-dot button */
+.admin-events-page .ev-kebab:hover { transform: rotate(90deg); background: var(--rz-hl); }
+.admin-events-page .ev-kebab.is-open { transform: rotate(90deg); }
+.ev-table tbody tr:hover .ev-kebab { border-color: var(--rz-line); color: var(--text); }
+
+/* row menu items slide */
+.admin-events-page .ev-menu-item { transition: background 0.25s, transform 0.35s var(--rz-ease); }
+.admin-events-page .ev-menu-item:hover { transform: translateX(4px); }
+.admin-events-page .ev-menu-item svg { transition: transform 0.4s var(--rz-ease); }
+.admin-events-page .ev-menu-item:hover svg { transform: scale(1.18); }
+
+/* ---------- search + dropdown fields ---------- */
+.admin-events-page .admin-search-bar { transition: border-color 0.3s, box-shadow 0.3s, transform 0.35s var(--rz-ease); }
+.admin-events-page .admin-search-bar:hover { transform: translateY(-1px); }
+
+.ux-select .ux-trigger:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 18px -14px var(--rz-pa2); }
+.ux-select .ux-trigger.is-open:hover { transform: none; }
+
+.ux-icon { transition: transform 0.45s var(--rz-ease); }
+.ux-trigger:hover:not(:disabled) .ux-icon { transform: scale(1.1) rotate(-8deg); }
+
+/* ---------- dropdown options + calendar ---------- */
+.ux-option { transition: background 0.25s, transform 0.35s var(--rz-ease); }
+.ux-option:hover { transform: translateX(4px); }
+.ux-avatar { transition: transform 0.4s var(--rz-ease); }
+.ux-option:hover .ux-avatar { transform: scale(1.12); }
+
+.ux-cal-day { transition: background 0.2s, color 0.2s, transform 0.3s var(--rz-ease); }
+.ux-cal-day:hover { transform: scale(1.14); }
+.ux-cal-day.is-start:hover,
+.ux-cal-day.is-end:hover { transform: scale(1.1); }
+
+.ux-cal-preset { transition: background 0.4s, color 0.3s, border-color 0.3s, transform 0.3s var(--rz-ease); }
+.ux-cal-preset:hover { transform: translateY(-2px); }
+
+.ux-cal-arrow:hover { transform: scale(1.1); }
+
+/* ---------- add event form ---------- */
+.add-event-page .ae-input { transition: border-color 0.35s, box-shadow 0.5s var(--rz-ease), transform 0.35s var(--rz-ease); }
+.add-event-page .ae-input:hover:not(:disabled):not(:focus) { transform: translateY(-1px); }
+
+.ae-num { transition: transform 0.5s var(--rz-ease), box-shadow 0.4s var(--rz-ease); }
+.ae-card:hover > .ae-card-head .ae-num { transform: scale(1.1) rotate(-6deg); box-shadow: 0 10px 18px -8px var(--rz-pa1); }
+
+.ae-dot { transition: transform 0.4s var(--rz-ease), background 0.3s, border-color 0.3s; }
+.add-event-page .ae-step:hover .ae-dot { transform: scale(1.18); border-color: var(--rz-accent); }
+.add-event-page .ae-step:hover .ae-dot.is-done { border-color: var(--ok); }
+
+/* upload drop zone icon bounces */
+.add-event-page .ae-dropzone svg { transition: transform 0.4s var(--rz-ease); }
+.add-event-page .ae-dropzone:hover svg { animation: rz-bounce 0.8s var(--rz-ease); }
+.add-event-page .ae-dropzone:hover { transform: translateY(-2px); }
+
+/* switch knob stretches a little on hover (same for ON and OFF) */
+.add-event-page .ae-switch:hover::after { width: 22px; }
+.add-event-page .ae-switch.is-on:hover::after { transform: translateX(15px); }
+
+/* toolbar buttons in the text editor */
+.add-event-page .ae-editor-bar button { transition: background 0.25s, color 0.25s, transform 0.3s var(--rz-ease); }
+.add-event-page .ae-editor-bar button:hover { transform: translateY(-2px) scale(1.08); }
+
+/* summary pills + ticket cards */
+.ae-pill { transition: transform 0.4s var(--rz-ease), border-color 0.3s, box-shadow 0.4s var(--rz-ease); }
+.ae-pill:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--rz-accent) 45%, var(--rz-line));
+  box-shadow: 0 10px 18px -12px var(--rz-pa2);
+}
+
+.ae-ticket { transition: transform 0.45s var(--rz-ease), border-color 0.35s, box-shadow 0.45s var(--rz-ease), background 0.4s; }
+.ae-ticket:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--rz-accent) 40%, var(--rz-line));
+  box-shadow: 0 16px 26px -18px var(--rz-pa2);
+}
+
+.ae-tag { transition: transform 0.35s var(--rz-ease), background 0.3s, border-color 0.3s; }
+.ae-tag:hover { transform: translateY(-1px); background: var(--soft); border-color: transparent; }
+
+/* live preview card */
+.add-event-page .ae-preview-card { transition: border-color 0.4s, box-shadow 0.5s var(--rz-ease); }
+.ae-meta-icon { transition: transform 0.45s var(--rz-ease); }
+.ae-meta:hover .ae-meta-icon { transform: scale(1.14) rotate(-8deg); }
+
+} /* end @media (hover: hover) */
+
+/* ---------- reduced motion: keep colours, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .admin-events-page *,
+  .add-event-page *,
+  .admin-events-page *::before,
+  .add-event-page *::before,
+  .admin-events-page *::after,
+  .add-event-page *::after,
+  .ux-pop { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+
+  .admin-events-page *:hover,
+  .add-event-page *:hover { transform: none !important; }
+}
+
+
+/* =========================================================
+   RESPONSIVE  (keep this section last)
+
+   Screen sizes (viewport width):
+     >= 1800   extra wide
+     1280-1799 desktop      : form = rail | form | live preview
+     900-1279  laptop/tablet: form = form | live preview, rail = strip on top
+     761-899   tablet       : one column
+     <= 760    phone        : events list becomes cards
+     <= 480    small phone  : summary stacks
+     <= 360    tiny phone   : tighter spacing
+
+   Grids INSIDE the form cards follow the width of the card itself
+   (container queries), so they always fit the space that is left.
+========================================================= */
+
+/* ---------- safe areas (notches, rounded corners) ---------- */
+.admin-events-page,
+.add-event-page {
+  padding-left: max(var(--rz-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--rz-gutter), env(safe-area-inset-right));
+}
+
+/* ---------- big screens ---------- */
+@media (min-width: 1600px) {
+  .admin-events-page,
+  .add-event-page { font-size: 15px; }
+}
+
+@media (min-width: 1800px) {
+  .ev-content,
+  .ae-main,
+  .ae-layout { gap: 18px; }
+}
+
+/* ---------- add-event layout ---------- */
+@media (min-width: 900px) {
+  .ae-layout { grid-template-columns: minmax(0, 1fr) clamp(270px, 28vw, 320px); }
+  .add-event-page .ae-preview.ae-sticky { position: sticky; top: 16px; }
+}
+
+@media (min-width: 1280px) {
+  .ae-layout { grid-template-columns: 220px minmax(0, 1fr) clamp(290px, 22vw, 340px); }
+  .add-event-page .ae-rail.ae-sticky { position: sticky; top: 16px; }
+}
+
+/* below 1280px the progress rail is a scrollable strip above the form */
+@media (max-width: 1279px) {
+  .ae-rail { grid-column: 1 / -1; }
+
+  .add-event-page .ae-rail {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+
+  .add-event-page .ae-rail .ae-rail-head {
+    flex: 0 0 auto;
+    width: 150px;
+    margin: 0 4px 0 0;
+    padding: 0 14px 0 6px;
+    border-right: 1px solid var(--rz-line);
+  }
+
+  .add-event-page .ae-rail .ae-rail-head > div:first-child { margin-bottom: 6px; }
+
+  .add-event-page .ae-rail .ae-step {
+    flex: none;
+    width: auto;
+    padding: 6px 14px 6px 8px;
+    border: 1px solid var(--rz-line);
+    background: var(--rz-side);
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .add-event-page .ae-rail .ae-step:hover { background: var(--rz-hl); transform: none; }
+  .add-event-page .ae-rail .ae-step-label { flex: none; }
+}
+
+@media (max-width: 899px) {
+  .add-event-page .ae-preview-poster { aspect-ratio: 16 / 9; }
+}
+
+/* ---------- inside the form cards (follow the card width) ---------- */
+@container aecard (max-width: 599px) {
+  .ae-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ae-basics-top > .ae-poster,
+  .ae-layout-row > .ae-poster { flex-basis: 100%; max-width: 340px; }
+}
+
+@container aecard (max-width: 520px) {
+  .ux-range-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ux-range-dates { grid-column: 1 / -1; }
+
+  .ae-card-head { flex-wrap: wrap; gap: 10px; }
+  .ae-card-title { flex: 1 1 160px; }
+  .ae-card-head-row { flex-wrap: nowrap; }
+  .ae-card-head > .ae-btn-primary { order: 3; width: 100%; }
+}
+
+@container aecard (max-width: 440px) {
+  .ae-grid-2,
+  .ae-grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .ae-span-2 { grid-column: auto; }
+  .ae-grid-2 .ae-label,
+  .ae-grid-4 .ae-label { white-space: normal; }
+
+  .ae-inline { flex-wrap: wrap; }
+  .ae-inline > .ae-input { flex: 1 1 100%; }
+  .ae-inline > .ae-btn { width: 100%; }
+
+  .ae-ticket { padding: 13px; }
+  .ae-ticket-head { flex-wrap: wrap; }
+  .ae-ticket-head h4 { min-width: 100px; }
+  .ae-ticket-head .ae-btn-sm { margin-left: auto; }
+  .ae-ticket-switches { flex-direction: column; gap: 12px; }
+}
+
+@container aecard (max-width: 340px) {
+  .ux-range-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* browsers without container queries: fall back to viewport widths */
+@supports not (container-type: inline-size) {
+  @media (max-width: 920px) {
+    .ae-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ux-range-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ux-range-dates { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 600px) {
+    .ae-grid-2,
+    .ae-grid-4 { grid-template-columns: minmax(0, 1fr); }
+    .ae-span-2 { grid-column: auto; }
+    .ae-card-head { flex-wrap: wrap; }
+    .ae-ticket-head { flex-wrap: wrap; }
+    .ae-inline { flex-wrap: wrap; }
+  }
+}
+
+/* ---------- tablet and down ---------- */
+@media (max-width: 1100px) {
+  .ev-table { min-width: 820px; }
+}
+
+@media (max-width: 920px) {
+  .ev-search { flex-basis: 100%; }
+}
+
+/* ---------- phones: <= 760px ---------- */
+@media (max-width: 760px) {
+  .ev-content { gap: 12px; margin-top: 12px; }
+
+  .ev-bar-actions { order: -1; width: 100%; }
+  .ev-bar-actions button { flex: 1; }
+  .ev-tabs { width: 100%; }
+  .admin-events-page .ev-tab { flex: 1; justify-content: center; }
+
+  .ev-filters { padding: 16px; }
+
+  /* quick date pills scroll sideways instead of wrapping into many rows */
+  .ev-quick {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .ev-quick::-webkit-scrollbar { display: none; }
+  .admin-events-page .ev-quick-pill { flex: none; white-space: nowrap; }
+
+  /* events table -> one card per event */
+  .ev-table-wrap { overflow: visible; }
+
+  .ev-table,
+  .ev-table tbody { display: block; width: 100%; min-width: 0; }
+
+  .ev-table colgroup,
+  .ev-table thead { display: none; }
+
+  .ev-table tbody { display: grid; gap: 12px; padding: 12px; }
+
+  .ev-table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    padding: 16px 14px;
+    border: 1px solid var(--rz-line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--rz-card) 78%, transparent);
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .ev-table tbody tr:hover { border-color: var(--hover-line); background: var(--rz-hl); }
+
+  .ev-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .ev-table tbody td:first-child { grid-column: 1 / -1; padding-right: 40px; }
+
+  /* small captions above each value (the table header is hidden) */
+  .ev-table tbody td:nth-child(2)::before { content: "When"; }
+  .ev-table tbody td:nth-child(3)::before { content: "Artist"; }
+  .ev-table tbody td:nth-child(4)::before { content: "Tickets"; }
+  .ev-table tbody td:nth-child(5)::before { content: "Status"; }
+
+  .ev-table tbody td:nth-child(n + 2):nth-child(-n + 5)::before {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .ev-table tbody td.ev-cell-menu {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 0 !important;
+  }
+
+  .ev-table tbody tr:has(> .ev-empty) {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .ev-table tbody td.ev-empty { padding: 40px 12px; text-align: center; }
+
+  .ev-tile { width: 44px; height: 52px; font-size: 1.2rem; }
+  .ev-event { gap: 12px; }
+
+  .ev-event-text strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ev-progress { min-width: 0; width: 100%; max-width: 200px; }
+
+  /* add event */
+  .add-event-header { gap: 10px; padding: 4px 4px 0; }
+  .event-breadcrumb { order: 3; width: 100%; margin-left: 0; }
+  .add-event-page .ae-card { padding: 16px; }
+  .ae-main { gap: 12px; }
+
+  .ae-actionbar { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .ae-actionbar-inner { gap: 10px; padding: 10px 12px; border-radius: 18px; }
+  .ae-status { width: 100%; font-size: 0.78rem; }
+
+  .add-event-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .add-event-actions button { width: 100%; }
+  .add-event-page .event-save-button { grid-column: 1 / -1; order: -1; }
+
+  .ae-toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
+}
+
+/* ---------- small phones: <= 480px ---------- */
+@media (max-width: 480px) {
+  .ev-stats { grid-template-columns: 1fr; }
+  .ev-stat + .ev-stat { border-top: 1px solid var(--rz-line); border-left: 0; }
+
+  .add-event-header h2 { font-size: 1.35rem; }
+  .ae-card-title h3 { font-size: 1rem; }
+  .ae-preview-title { font-size: 1.2rem; }
+  .add-event-page .ae-preview-poster { aspect-ratio: 4 / 3; }
+
+  .ux-cal { padding: 14px 12px 12px; }
+  .ux-cal-day { width: 34px; height: 34px; }
+}
+
+@media (max-width: 420px) {
+  .ev-table tbody tr { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- tiny phones: <= 360px ---------- */
+@media (max-width: 360px) {
+  .rz-app { padding: 8px; border-radius: 20px; }
+  .add-event-page .ae-card,
+  .ev-filters { padding: 14px; }
+  .ae-num { width: 28px; height: 28px; }
+  .ux-cal-day { width: 30px; height: 30px; }
+  .ae-pill { padding: 6px 12px; }
+}
+
+/* ---------- short landscape screens: nothing sticks to the edges ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ae-actionbar { position: static; }
+  .add-event-page .ae-preview.ae-sticky,
+  .add-event-page .ae-rail.ae-sticky { position: static; }
+}
+
+/* ---------- inputs: 16px stops iOS from zooming in on focus ---------- */
+@media (max-width: 760px), (pointer: coarse) {
+  .add-event-page .ae-input,
+  .add-event-page .ae-editor textarea,
+  .admin-events-page .admin-search-bar input { font-size: 16px; }
+}
+
+/* ---------- touch screens: bigger tap targets ---------- */
+.add-event-page .ae-switch::before {
+  content: "";
+  position: absolute;
+  inset: -9px -6px;
+}
+
+@media (pointer: coarse) {
+  .admin-events-page .ev-tab { min-height: 44px; }
+  .admin-events-page .ev-chip,
+  .admin-events-page .ev-quick-pill,
+  .add-event-page .ae-chip { min-height: 40px; }
+  .admin-events-page .ev-kebab { width: 44px; height: 44px; }
+  .admin-events-page .ev-menu-item { padding: 12px; }
+  .ux-option { padding: 11px 12px; }
+  .ux-cal-arrow { width: 40px; height: 40px; }
+  .add-event-page .ae-editor-bar button { width: 40px; height: 38px; }
+  .add-event-page .ae-btn-sm { height: 42px; min-height: 42px; }
 }

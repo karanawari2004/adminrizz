@@ -42,8 +42,7 @@ const matches = (pathname, paths) =>
 
 /* =====================================================
    THEME DETECTION
-   The sidebar follows whatever theme your page uses, so
-   it no longer depends on one exact wrapper class.
+   The sidebar follows whatever theme your page uses.
    It understands:
      - data-theme="dark" on .admin-shell / <html> / <body>
      - class "dark", "dark-mode" or "dark-theme"
@@ -395,13 +394,11 @@ export default function AdminSidebar({
               aria-label="rizztixx admin home"
               title={collapsed ? "rizztixx" : undefined}
             >
-              <span className="mini-sidebar-icon" aria-hidden="true">
-                <img src="/rizztixx-logo-dark-theme.png" alt="" />
-              </span>
-
+              {/* ONE logo. Collapsing clips the wordmark away from the
+                  right and leaves the ticket stub (see the CSS). */}
               <span className="mini-sidebar-wordmark">
                 <img
-                  src="/rizztixx-logo-dark-theme.png"
+                  src="/RIZZTIX_LOGO_BLACK.png"
                   alt=""
                   className="mini-sidebar-logo"
                 />

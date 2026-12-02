@@ -114,16 +114,13 @@ export default function Login({ theme: themeProp }) {
       <div className="bg-shape bg-shape-two"></div>
       <div className="bg-shape bg-shape-three"></div>
 
-      <div className="bg-decoration decoration-one"></div>
-      <div className="bg-decoration decoration-two"></div>
-
       {/* Logo */}
       <div className="login-logo">
         <img
           alt="Rizztixx"
           className="rizztix-logo"
           draggable="false"
-          src="/rizztixx-logo-dark-theme.png"
+          src="/RIZZTIX_LOGO_BLACK.png"
         />
       </div>
 
