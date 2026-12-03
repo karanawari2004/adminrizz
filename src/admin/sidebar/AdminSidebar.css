@@ -63,7 +63,8 @@
      --sb-header-pad  : space above + below the logo in the header */
   --sb-logo-h-open: 50px;
   --sb-logo-h-mini: min(48px, var(--sb-logo-h-open));
-  --sb-logo-ratio: 3.9;
+  --sb-logo-ratio: 3.4;
+  margin: 0;
   --sb-header-pad: 22px;
   --sb-logo-h: var(--sb-logo-h-open);
   --sb-logo-w: calc(var(--sb-logo-h) * var(--sb-logo-ratio));

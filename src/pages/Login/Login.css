@@ -65,7 +65,7 @@
      --lp-logo-ratio : width / height. 2.2231 = the real shape of the
                        logo, 3.2 = stretched to 144% (logo 230 x 72px) */
   --lp-logo-h: 72px;
-  --lp-logo-ratio: 3.2;
+  --lp-logo-ratio: 2.2;
   --lp-logo-w: calc(var(--lp-logo-h) * var(--lp-logo-ratio));
 
   min-height: 100vh;
