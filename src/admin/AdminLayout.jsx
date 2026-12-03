@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, Moon, Sun } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Outlet, useNavigate } from "react-router-dom";
 import AdminSidebar from "./sidebar/AdminSidebar";
 import { PageTransition } from "../Components/MotionEffects";
@@ -34,10 +34,6 @@ export default function AdminLayout() {
     setTheme(nextTheme);
   }
 
-  function toggleTheme() {
-    changeTheme(theme === "light" ? "dark" : "light");
-  }
-
   return (
     <div
       className={`admin-shell ${
@@ -50,30 +46,10 @@ export default function AdminLayout() {
         onClose={() => setSidebarOpen(false)}
         onLogout={logout}
         onCollapseChange={setSidebarCollapsed}
+        theme={theme}
       />
 
       <div className="admin-main">
-
-        {/* THEME BUTTON */}
-        <button
-          aria-label={`Switch to ${
-            theme === "light" ? "dark" : "light"
-          } mode`}
-          aria-pressed={theme === "dark"}
-          className="admin-theme-toggle"
-          onClick={toggleTheme}
-          type="button"
-        >
-          {theme === "light" ? (
-            <Sun aria-hidden="true" size={18} />
-          ) : (
-            <Moon aria-hidden="true" size={18} />
-          )}
-
-          <span>
-            {theme === "light" ? "Light mode" : "Dark mode"}
-          </span>
-        </button>
 
         {/* MOBILE MENU */}
         <button

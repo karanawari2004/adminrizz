@@ -1,3 +1,92 @@
+@media (hover: hover) {
+  .admin-shell[data-theme="light"] :is(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    input,
+    select,
+    textarea,
+    [class*="card"],
+    [class*="panel"],
+    [class*="banner"],
+    [class*="glass"],
+    [class*="pill"],
+    [class*="item"],
+    [class*="row"],
+    [class*="link"],
+    [class*="tab"],
+    [class*="trigger"],
+    [class*="option"],
+    [class*="icon"]
+  ),
+  .admin-shell[data-theme="light"] :is(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    input,
+    select,
+    textarea,
+    [class*="card"],
+    [class*="panel"],
+    [class*="banner"],
+    [class*="glass"],
+    [class*="pill"],
+    [class*="item"],
+    [class*="row"],
+    [class*="link"],
+    [class*="tab"],
+    [class*="trigger"],
+    [class*="option"],
+    [class*="icon"]
+  ) *,
+  .admin-shell[data-theme="light"] :is(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    input,
+    select,
+    textarea,
+    [class*="card"],
+    [class*="panel"],
+    [class*="banner"],
+    [class*="glass"],
+    [class*="pill"],
+    [class*="item"],
+    [class*="row"],
+    [class*="link"],
+    [class*="tab"],
+    [class*="trigger"],
+    [class*="option"],
+    [class*="icon"]
+  )::before,
+  .admin-shell[data-theme="light"] :is(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    input,
+    select,
+    textarea,
+    [class*="card"],
+    [class*="panel"],
+    [class*="banner"],
+    [class*="glass"],
+    [class*="pill"],
+    [class*="item"],
+    [class*="row"],
+    [class*="link"],
+    [class*="tab"],
+    [class*="trigger"],
+    [class*="option"],
+    [class*="icon"]
+  )::after {
+    transition-property: transform, opacity, filter !important;
+  }
+}
+
 .admin-shell[data-theme] :is(
   .admin-catalog-page,
   .admin-events-page,
@@ -192,6 +281,10 @@
   background: var(--admin-row-hover) !important;
 }
 
+.admin-shell[data-theme="light"] :is(.admin-table, .admin-catalog-table, .sr-table) tbody tr:hover td {
+  background: var(--admin-panel) !important;
+}
+
 .admin-shell[data-theme] input:not([type="checkbox"]):not([type="radio"]),
 .admin-shell[data-theme] textarea,
 .admin-shell[data-theme] select {
@@ -234,6 +327,17 @@
   border-color: var(--admin-primary) !important;
   background: var(--admin-primary) !important;
   color: #ffffff !important;
+}
+
+.admin-shell[data-theme="light"] :is(
+  .admin-primary-button,
+  .utility-submit-button,
+  .sr-load-button,
+  .er-download-button,
+  .admin-tabs button.is-active,
+  .admin-tabs button[aria-selected="true"]
+) {
+  color: #294861 !important;
 }
 
 .admin-shell[data-theme] :is(
@@ -340,10 +444,16 @@
   background: var(--admin-row-hover) !important;
 }
 
-.admin-shell[data-theme] .admin-club-managers-page :is(.ux-trigger, .ux-pop) {
+.admin-shell[data-theme] .admin-club-managers-page .ux-trigger {
   border-color: var(--admin-control-border) !important;
   background: var(--admin-control-bg) !important;
   color: var(--admin-text) !important;
+}
+
+.ux-pop--club-managers {
+  border-color: var(--admin-control-border, var(--mgr-line)) !important;
+  background: var(--admin-control-bg, var(--mgr-card)) !important;
+  color: var(--admin-text, var(--mgr-fg)) !important;
 }
 
 .admin-shell[data-theme] .admin-club-managers-page :is(.ux-trigger:hover, .ux-trigger.is-open, .ux-trigger:focus-visible) {
@@ -351,7 +461,7 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary) 18%, transparent);
 }
 
-.admin-shell[data-theme] .admin-club-managers-page .ux-option:is(:hover, .is-active, .is-selected) {
+.ux-pop--club-managers .ux-option:is(:hover, .is-active, .is-selected) {
   background: var(--admin-row-hover) !important;
 }
 

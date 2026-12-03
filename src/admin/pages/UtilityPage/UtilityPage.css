@@ -9,26 +9,26 @@
 
 /* ---------- LIGHT (default) ---------- */
 .admin-utility-page {
-  --ut-page: #e4dce2;
+  --ut-page: #EAF7FF;
   --ut-card: #ffffff;
-  --ut-glow: rgba(205, 150, 200, 0.32);
+  --ut-glow: rgba(108, 182, 232, 0.32);
   --ut-fg: #241822;
-  --ut-muted: #7a6a76;
-  --ut-line: rgba(70, 40, 64, 0.13);
+  --ut-muted: #667992;
+  --ut-line: rgba(80, 140, 180, 0.13);
   --ut-edge: rgba(255, 255, 255, 0.9);
-  --ut-pill-line: rgba(36, 24, 34, 0.55);
-  --ut-pa1: #dba9d6;
-  --ut-pa2: #a8689f;
-  --ut-pa-fg: #2a1226;
-  --ut-field: #faf6f9;
-  --ut-track: rgba(70, 40, 64, 0.1);
-  --ut-hl: rgba(168, 104, 159, 0.12);
-  --ut-accent: #a45fa1;
+  --ut-pill-line: rgba(36, 54, 77, 0.55);
+  --ut-pa1: #D5EDFA;
+  --ut-pa2: #6CB6E8;
+  --ut-pa-fg: #24364d;
+  --ut-field: #F5FBFF;
+  --ut-track: rgba(80, 140, 180, 0.1);
+  --ut-hl: rgba(62, 150, 209, 0.12);
+  --ut-accent: #6CB6E8;
   --ut-pos: #138a55;
   --ut-neg: #c93b55;
-  --ut-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
-  --ut-lift: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
-  --ut-spot: rgba(190, 110, 185, 0.2);
+  --ut-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.28);
+  --ut-lift: 0 34px 56px -22px rgba(62, 150, 209, 0.35);
+  --ut-spot: rgba(108, 182, 232, 0.2);
   --ut-f-d: "Outfit", system-ui, sans-serif;
   --ut-f-b: "Inter", system-ui, sans-serif;
   --ut-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -61,7 +61,7 @@
 
 /* follow the OS when no data-theme has been set yet */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .admin-utility-page {
+  :root:not([data-theme]) .admin-shell:not([data-theme]) .admin-utility-page {
     --ut-page: #060406;
     --ut-card: #0b090b;
     --ut-glow: rgba(205, 150, 200, 0.4);

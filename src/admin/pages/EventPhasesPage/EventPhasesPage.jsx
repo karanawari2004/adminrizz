@@ -1,5 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import AdminHeading from "../../AdminHeading";
+import useAnchoredPopover from "../../useAnchoredPopover";
 import "./EventPhasesPage.css";
 
 /* =========================================================
@@ -64,20 +66,6 @@ const initials = (name) =>
   name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 const money = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-
-function useClickOutside(ref, handler) {
-  useEffect(() => {
-    const listener = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) handler();
-    };
-    document.addEventListener("mousedown", listener);
-    document.addEventListener("touchstart", listener);
-    return () => {
-      document.removeEventListener("mousedown", listener);
-      document.removeEventListener("touchstart", listener);
-    };
-  }, [ref, handler]);
-}
 
 // price after the manual (one-shot) table hike
 function applyHike(price, type, value) {
@@ -190,11 +178,12 @@ function Switch({ checked, onChange, label }) {
 function Select({ label, icon, options, value, onChange, placeholder, disabled }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
   const listRef = useRef(null);
   const uid = useId();
+  const close = useCallback(() => setOpen(false), [setOpen]);
 
-  useClickOutside(rootRef, () => setOpen(false));
+  const popoverStyle = useAnchoredPopover(open, close, triggerRef, listRef);
 
   const selected = options.find((o) => o.value === value);
 
@@ -242,8 +231,9 @@ function Select({ label, icon, options, value, onChange, placeholder, disabled }
     <div className="admin-field">
       <span className="admin-field-label" id={`${uid}-label`}>{label}</span>
 
-      <div className="admin-select" ref={rootRef}>
+      <div className="admin-select">
         <button
+          ref={triggerRef}
           aria-controls={`${uid}-list`}
           aria-expanded={open}
           aria-haspopup="listbox"
@@ -263,13 +253,14 @@ function Select({ label, icon, options, value, onChange, placeholder, disabled }
           </span>
         </button>
 
-        {open && (
+        {open && createPortal(
           <ul
             aria-labelledby={`${uid}-label`}
             className="admin-select-menu"
             id={`${uid}-list`}
             ref={listRef}
             role="listbox"
+            style={popoverStyle}
           >
             {options.map((option, index) => {
               const isSelected = option.value === value;
@@ -300,7 +291,8 @@ function Select({ label, icon, options, value, onChange, placeholder, disabled }
                 </li>
               );
             })}
-          </ul>
+          </ul>,
+          document.body
         )}
       </div>
     </div>

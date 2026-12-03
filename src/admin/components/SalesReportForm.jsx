@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import useAnchoredPopover from "../useAnchoredPopover";
 import "./SalesReportForm.css";
 
 /* =====================================================
@@ -175,6 +177,17 @@ function Icon({ name, size = 18, sw = 1.8 }) {
   );
 }
 
+function RzPopoverScope({ dark, children }) {
+  return (
+    <div
+      className={`rz-page rz-popover-scope${dark ? " rz-dark" : ""}`}
+      style={{ display: "contents" }}
+    >
+      {children}
+    </div>
+  );
+}
+
 /* =====================================================
    DATA
    ===================================================== */
@@ -298,11 +311,21 @@ function useSystemDark() {
    PROFILE MENU (glass popup on the avatar)
    Name, email and logout.
    ===================================================== */
-function ProfileMenu({ name, email, role, onLogout }) {
+function ProfileMenu({ name, email, role, onLogout, dark }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const ref = useRef(null);
   const btnRef = useRef(null);
+  const popRef = useRef(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    setConfirm(false);
+  }, [setConfirm, setOpen]);
+  const restoreFocus = useCallback(() => btnRef.current?.focus(), []);
+  const popoverStyle = useAnchoredPopover(open, close, btnRef, popRef, {
+    align: "right",
+    matchAnchor: false,
+    onEscape: restoreFocus,
+  });
 
   const initials = name
     .split(" ")
@@ -310,31 +333,6 @@ function ProfileMenu({ name, email, role, onLogout }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const close = () => {
-      setOpen(false);
-      setConfirm(false);
-    };
-    const down = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) close();
-    };
-    const key = (e) => {
-      if (e.key === "Escape") {
-        close();
-        if (btnRef.current) btnRef.current.focus();
-      }
-    };
-
-    document.addEventListener("pointerdown", down);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", down);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
 
   const toggle = () => {
     if (open) setConfirm(false);
@@ -348,7 +346,7 @@ function ProfileMenu({ name, email, role, onLogout }) {
   };
 
   return (
-    <div className="rz-profile" ref={ref}>
+    <div className="rz-profile">
       <button
         ref={btnRef}
         type="button"
@@ -367,35 +365,46 @@ function ProfileMenu({ name, email, role, onLogout }) {
         </span>
       </button>
 
-      <div className={`rz-pop-menu${open ? " open" : ""}`} role="menu" aria-hidden={!open}>
-        <div className="rz-pm-card">
-          <span className="rz-av">{initials}</span>
-          <div>
-            <b>{name}</b>
-            <small>{email}</small>
-            <span className="rz-pm-role">{role || "Admin"}</span>
-          </div>
-        </div>
-
-        <div className="rz-pm-foot">
-          {!confirm ? (
-            <button type="button" className="rz-pm-logout" onClick={() => setConfirm(true)}>
-              <Icon name="logout" size={18} />
-              Logout
-            </button>
-          ) : (
-            <div className="rz-pm-confirm">
-              <p>Sign out of the admin panel?</p>
-              <button type="button" className="rz-pm-stay" onClick={() => setConfirm(false)}>
-                Stay
-              </button>
-              <button type="button" className="rz-pm-go" onClick={doLogout}>
-                Logout
-              </button>
+      {createPortal(
+        <RzPopoverScope dark={dark}>
+          <div
+            className={`rz-pop-menu is-anchored${open ? " open" : ""}`}
+            ref={popRef}
+            role="menu"
+            aria-hidden={!open}
+            style={open ? popoverStyle : undefined}
+          >
+            <div className="rz-pm-card">
+              <span className="rz-av">{initials}</span>
+              <div>
+                <b>{name}</b>
+                <small>{email}</small>
+                <span className="rz-pm-role">{role || "Admin"}</span>
+              </div>
             </div>
-          )}
-        </div>
-      </div>
+
+            <div className="rz-pm-foot">
+              {!confirm ? (
+                <button type="button" className="rz-pm-logout" onClick={() => setConfirm(true)}>
+                  <Icon name="logout" size={18} />
+                  Logout
+                </button>
+              ) : (
+                <div className="rz-pm-confirm">
+                  <p>Sign out of the admin panel?</p>
+                  <button type="button" className="rz-pm-stay" onClick={() => setConfirm(false)}>
+                    Stay
+                  </button>
+                  <button type="button" className="rz-pm-go" onClick={doLogout}>
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </RzPopoverScope>,
+        document.body
+      )}
     </div>
   );
 }
@@ -406,28 +415,22 @@ const FilterSlot = ({ children }) => <>{children}</>;
 /* =====================================================
    ANIMATED DROPDOWN
    ===================================================== */
-function Dropdown({ label, icon, value, options, onChange }) {
+function Dropdown({ label, icon, value, options, onChange, dark }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const down = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
-  }, [open]);
+  const popRef = useRef(null);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  const popoverStyle = useAnchoredPopover(open, close, ref, popRef);
 
   return (
     <div
-      ref={ref}
       className={`rz-dd${open ? " open" : ""}`}
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
       <span className="rz-dd-label">{label}</span>
 
       <button
+        ref={ref}
         type="button"
         className="rz-dd-btn"
         aria-haspopup="listbox"
@@ -443,33 +446,43 @@ function Dropdown({ label, icon, value, options, onChange }) {
         </span>
       </button>
 
-      <div className="rz-dd-panel" role="listbox">
-        {options.map((o, i) => {
-          const sel = o.v === value;
-          return (
-            <div
-              key={o.v}
-              className={`rz-dd-opt${sel ? " sel" : ""}`}
-              role="option"
-              aria-selected={sel}
-              style={{ "--i": i }}
-              onClick={() => {
-                onChange(o.v);
-                setOpen(false);
-              }}
-            >
-              <span className="rz-dd-av">{o.ini}</span>
-              <span className="rz-dd-txt">
-                <b>{o.v}</b>
-                <span>{o.d}</span>
-              </span>
-              <span className="rz-dd-tick">
-                <Icon name="check" size={15} sw={2.6} />
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      {createPortal(
+        <RzPopoverScope dark={dark}>
+          <div
+            className={`rz-dd-panel${open ? " is-open" : ""}`}
+            ref={popRef}
+            role="listbox"
+            style={open ? popoverStyle : undefined}
+          >
+            {options.map((o, i) => {
+              const sel = o.v === value;
+              return (
+                <div
+                  key={o.v}
+                  className={`rz-dd-opt${sel ? " sel" : ""}`}
+                  role="option"
+                  aria-selected={sel}
+                  style={{ "--i": i }}
+                  onClick={() => {
+                    onChange(o.v);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="rz-dd-av">{o.ini}</span>
+                  <span className="rz-dd-txt">
+                    <b>{o.v}</b>
+                    <span>{o.d}</span>
+                  </span>
+                  <span className="rz-dd-tick">
+                    <Icon name="check" size={15} sw={2.6} />
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </RzPopoverScope>,
+        document.body
+      )}
     </div>
   );
 }
@@ -620,19 +633,15 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
 /* =====================================================
    DATE RANGE FIELD (pill button + animated calendar)
    ===================================================== */
-function DateRangeField({ label, from, to, onChange }) {
+function DateRangeField({ label, from, to, onChange, dark }) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState(0);
   const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const down = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
-  }, [open]);
+  const popRef = useRef(null);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  const popoverStyle = useAnchoredPopover(open, close, ref, popRef, {
+    matchAnchor: false,
+  });
 
   const toggle = () => {
     if (!open) setSession((s) => s + 1); // fresh calendar each time it opens
@@ -641,13 +650,13 @@ function DateRangeField({ label, from, to, onChange }) {
 
   return (
     <div
-      ref={ref}
       className={`rz-dd${open ? " open" : ""}`}
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
       <span className="rz-dd-label">{label}</span>
 
       <button
+        ref={ref}
         type="button"
         className="rz-dd-btn"
         aria-haspopup="dialog"
@@ -666,25 +675,38 @@ function DateRangeField({ label, from, to, onChange }) {
         </span>
       </button>
 
-      <div className="rz-range-pop" aria-hidden={!open}>
-        <DatePicker
-          key={session}
-          initialStart={parseISO(from)}
-          initialEnd={parseISO(to)}
-          onChange={({ start, end }) => {
-            if (start && end) {
-              onChange(toISO(start), toISO(end));
-              setOpen(false);
-            }
-          }}
-        />
-      </div>
+      {createPortal(
+        <RzPopoverScope dark={dark}>
+          <div
+            className={`rz-range-pop${open ? " is-open" : ""}`}
+            ref={popRef}
+            aria-hidden={!open}
+            style={open ? popoverStyle : undefined}
+          >
+            <DatePicker
+              key={session}
+              initialStart={parseISO(from)}
+              initialEnd={parseISO(to)}
+              onChange={({ start, end }) => {
+                if (start && end) {
+                  onChange(toISO(start), toISO(end));
+                  setOpen(false);
+                }
+              }}
+            />
+          </div>
+        </RzPopoverScope>,
+        document.body
+      )}
     </div>
   );
 }
 
 /* =====================================================
    YEARLY TREND CHART
+   Responsive: margins, month labels and the tooltip all
+   adapt to the width, and touch dragging scrubs the chart
+   while vertical swipes still scroll the page.
    ===================================================== */
 function TrendChart({ span, act, setAct }) {
   const ref = useRef(null);
@@ -721,7 +743,12 @@ function TrendChart({ span, act, setAct }) {
   const rows = TREND.slice(TREND.length - span);
   const a = Math.min(act, rows.length - 1);
 
-  const L = 50, R = 14, T = 14, B = 32;
+  const compact = W < 480;
+  const L = compact ? 42 : 50;
+  const R = compact ? 10 : 14;
+  const T = 14;
+  const B = 32;
+  const fs = compact ? 10 : 11;
   const cw = W - L - R;
   const ch = H - T - B;
   const MX = 60000;
@@ -730,6 +757,10 @@ function TrendChart({ span, act, setAct }) {
   const y = (v) => T + ch - (v / MX) * ch;
 
   const pts = rows.map((r, i) => ({ x: x(i), y: y(r.s), r }));
+
+  /* skip month labels when there is not enough room for all of them */
+  const gap = rows.length > 1 ? cw / (rows.length - 1) : cw;
+  const step = Math.max(1, Math.ceil(36 / gap));
 
   let d = `M${pts[0].x} ${pts[0].y}`;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -744,8 +775,11 @@ function TrendChart({ span, act, setAct }) {
   const prev = TREND[idx - 1] || r;
   const pct = ((r.s - prev.s) / prev.s) * 100 || 0;
 
-  const tw = 200;
-  const tipLeft = Math.min(Math.max(ap.x - tw / 2, L), W - R - tw);
+  /* tooltip never wider than the chart, never off-screen */
+  const tw = Math.min(200, Math.max(150, W - 12));
+  const lo = compact ? 0 : L;
+  const hi = Math.max(lo, W - (compact ? 0 : R) - tw);
+  const tipLeft = Math.min(Math.max(ap.x - tw / 2, lo), hi);
   const tipTop = ap.y - tipH - 18 > 0 ? ap.y - tipH - 18 : ap.y + 18;
 
   const onMove = (e) => {
@@ -765,7 +799,12 @@ function TrendChart({ span, act, setAct }) {
 
   return (
     <div className="rz-chart" ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Yearly sales trend">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Yearly sales trend"
+        style={{ touchAction: "pan-y" }}
+      >
         <defs>
           <linearGradient id="rz-ar" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" style={{ stopColor: "var(--rz-h1)" }} stopOpacity=".42" />
@@ -791,10 +830,10 @@ function TrendChart({ span, act, setAct }) {
               strokeDasharray="3 6"
             />
             <text
-              x={L - 10}
+              x={L - 8}
               y={y(v) + 4}
               textAnchor="end"
-              fontSize="11"
+              fontSize={fs}
               style={{ fill: "var(--rz-muted)" }}
             >
               {v ? `₹${v / 1000}k` : "₹0"}
@@ -831,19 +870,21 @@ function TrendChart({ span, act, setAct }) {
           strokeWidth="1.5"
         />
 
-        {pts.map((p, i) => (
-          <text
-            key={p.r.m}
-            x={p.x}
-            y={H - 8}
-            textAnchor="middle"
-            fontSize="11"
-            fontWeight={i === a ? 600 : 400}
-            style={{ fill: i === a ? "var(--rz-fg)" : "var(--rz-muted)" }}
-          >
-            {p.r.m}
-          </text>
-        ))}
+        {pts.map((p, i) =>
+          i % step === 0 ? (
+            <text
+              key={p.r.m}
+              x={p.x}
+              y={H - 8}
+              textAnchor="middle"
+              fontSize={fs}
+              fontWeight={i === a ? 600 : 400}
+              style={{ fill: i === a ? "var(--rz-fg)" : "var(--rz-muted)" }}
+            >
+              {p.r.m}
+            </text>
+          ) : null
+        )}
 
         <rect
           x={L}
@@ -852,10 +893,11 @@ function TrendChart({ span, act, setAct }) {
           height={H}
           fill="transparent"
           onPointerMove={onMove}
+          onPointerDown={onMove}
         />
       </svg>
 
-      <div className="rz-tip" ref={tipRef} style={{ left: tipLeft, top: tipTop }}>
+      <div className="rz-tip" ref={tipRef} style={{ left: tipLeft, top: tipTop, width: tw }}>
         <div className="rz-t1">
           <span>{r.m} 2026</span>
         </div>
@@ -980,6 +1022,8 @@ export default function SalesReportForm({
     let raf = 0;
 
     const onMove = (e) => {
+      if (e.pointerType === "touch") return;
+
       const card = e.target.closest ? e.target.closest(".rz-glass") : null;
       if (!card || !root.contains(card)) return;
 
@@ -1008,6 +1052,15 @@ export default function SalesReportForm({
   const [rangeOpen, setRangeOpen] = useState(false);
   const [range, setRange] = useState("5 days");
   const rangeRef = useRef(null);
+  const rangeMenuRef = useRef(null);
+  const closeRange = useCallback(() => setRangeOpen(false), [setRangeOpen]);
+  const rangePopoverStyle = useAnchoredPopover(
+    rangeOpen,
+    closeRange,
+    rangeRef,
+    rangeMenuRef,
+    { align: "right", matchAnchor: false }
+  );
 
   const [span, setSpan] = useState(12);
   const [act, setAct] = useState(6);
@@ -1034,15 +1087,6 @@ export default function SalesReportForm({
     setLoaded(true);
     if (onLoadReport) onLoadReport({ ...filters, fromDate, toDate });
   };
-
-  useEffect(() => {
-    if (!rangeOpen) return undefined;
-    const close = (e) => {
-      if (rangeRef.current && !rangeRef.current.contains(e.target)) setRangeOpen(false);
-    };
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [rangeOpen]);
 
   const show = (groups) => (groups.includes(tab) ? "" : " rz-hide");
   const match = (text) => !q.trim() || text.toLowerCase().includes(q.trim().toLowerCase());
@@ -1102,7 +1146,7 @@ export default function SalesReportForm({
         <main className="rz-main">
           {/* HEADER */}
           <header className="rz-top">
-            <div>
+            <div className="rz-top-l">
               <h1>
                 Sales <em>Report</em>
               </h1>
@@ -1136,6 +1180,7 @@ export default function SalesReportForm({
                 email={user.email}
                 role={user.role}
                 onLogout={onLogout}
+                dark={dark}
               />
             </div>
           </header>
@@ -1158,6 +1203,7 @@ export default function SalesReportForm({
                     value={filters[f.key]}
                     options={f.options}
                     onChange={(v) => setFilter(f.key, v)}
+                    dark={dark}
                   />
                   {i === 0 && (
                     <DateRangeField
@@ -1165,6 +1211,7 @@ export default function SalesReportForm({
                       from={fromDate}
                       to={toDate}
                       onChange={applyRange}
+                      dark={dark}
                     />
                   )}
                 </FilterSlot>
@@ -1185,7 +1232,7 @@ export default function SalesReportForm({
                 ))}
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div className="rz-f-actions">
                 <button className="rz-reset" type="button" onClick={resetFilters}>
                   Reset filters
                 </button>
@@ -1270,21 +1317,30 @@ export default function SalesReportForm({
                     >
                       <Icon name="chev" size={16} sw={2} />
                     </button>
-                    <div className={`rz-menu${rangeOpen ? " open" : ""}`}>
-                      {Object.keys(REVS).map((k) => (
-                        <button
-                          key={k}
-                          type="button"
-                          className={range === k ? "on" : ""}
-                          onClick={() => {
-                            setRange(k);
-                            setRangeOpen(false);
-                          }}
+                    {createPortal(
+                      <RzPopoverScope dark={dark}>
+                        <div
+                          className={`rz-menu${rangeOpen ? " open" : ""}`}
+                          ref={rangeMenuRef}
+                          style={rangeOpen ? rangePopoverStyle : undefined}
                         >
-                          {k}
-                        </button>
-                      ))}
-                    </div>
+                          {Object.keys(REVS).map((k) => (
+                            <button
+                              key={k}
+                              type="button"
+                              className={range === k ? "on" : ""}
+                              onClick={() => {
+                                setRange(k);
+                                setRangeOpen(false);
+                              }}
+                            >
+                              {k}
+                            </button>
+                          ))}
+                        </div>
+                      </RzPopoverScope>,
+                      document.body
+                    )}
                   </div>
                 </div>
 
@@ -1349,7 +1405,7 @@ export default function SalesReportForm({
                         <b>{x.n}</b>
                         <small>{x.sub}</small>
                       </div>
-                      <div className="rz-row-r" style={{ minWidth: 96 }}>
+                      <div className="rz-row-r">
                         <b>{v} tickets</b>
                         <div className="rz-bar-mini">
                           <i style={{ width: ready ? `${(v / chMax) * 100}%` : 0 }} />
@@ -1540,21 +1596,23 @@ export default function SalesReportForm({
                 </thead>
                 <tbody>
                   <tr className={match(eventRowText) ? "" : "rz-hide"}>
-                    <td>GOA SUNSPLASH</td>
-                    <td>17 Nov 2026, 11:06 PM</td>
-                    <td>29</td>
-                    <td>
-                      <strong>200</strong>
-                      <span className="rz-cap">/ 300</span>
-                      <div className="rz-prog">
-                        <i style={{ "--w": "66.7%" }} />
+                    <td data-label="Event">GOA SUNSPLASH</td>
+                    <td data-label="When">17 Nov 2026, 11:06 PM</td>
+                    <td data-label="Ticket orders">29</td>
+                    <td data-label="Tickets sold">
+                      <div className="rz-cellv">
+                        <strong>200</strong>
+                        <span className="rz-cap">/ 300</span>
+                        <div className="rz-prog">
+                          <i style={{ "--w": "66.7%" }} />
+                        </div>
                       </div>
                     </td>
-                    <td>₹14,000.00</td>
-                    <td>₹495.60</td>
-                    <td>₹37.80</td>
-                    <td>₹37.80</td>
-                    <td>
+                    <td data-label="Online revenue">₹14,000.00</td>
+                    <td data-label="Commission (2%)">₹495.60</td>
+                    <td data-label="CGST (9%)">₹37.80</td>
+                    <td data-label="SGST (9%)">₹37.80</td>
+                    <td data-label="Status">
                       <span className="rz-status">
                         <i />
                         Ended
@@ -1597,19 +1655,21 @@ export default function SalesReportForm({
                     }`;
                     return (
                       <tr key={c.n} className={match(text) ? "" : "rz-hide"}>
-                        <td>{c.n}</td>
-                        <td>
-                          <strong>{c.s}</strong>
-                          <span className="rz-cap">/ 100</span>
-                          <div className="rz-prog">
-                            <i style={{ "--w": `${c.s}%` }} />
+                        <td data-label="Category">{c.n}</td>
+                        <td data-label="Tickets sold">
+                          <div className="rz-cellv">
+                            <strong>{c.s}</strong>
+                            <span className="rz-cap">/ 100</span>
+                            <div className="rz-prog">
+                              <i style={{ "--w": `${c.s}%` }} />
+                            </div>
                           </div>
                         </td>
-                        <td>{inr(c.rev, 2)}</td>
-                        <td>{inr(c.p)}</td>
-                        <td>{c.on}</td>
-                        <td>{c.off}</td>
-                        <td>{c.g || "—"}</td>
+                        <td data-label="Online revenue">{inr(c.rev, 2)}</td>
+                        <td data-label="Price">{inr(c.p)}</td>
+                        <td data-label="Online tickets">{c.on}</td>
+                        <td data-label="Offline tickets">{c.off}</td>
+                        <td data-label="Guestlist">{c.g || "—"}</td>
                       </tr>
                     );
                   })}
@@ -1642,14 +1702,14 @@ export default function SalesReportForm({
                 </thead>
                 <tbody>
                   <tr className={match(bookingRowText) ? "" : "rz-hide"}>
-                    <td>3</td>
-                    <td>24</td>
-                    <td>₹3,40,000.00</td>
-                    <td>₹3,40,000.00</td>
-                    <td>₹7,741.39</td>
-                    <td>₹590.44</td>
-                    <td>₹590.45</td>
-                    <td>
+                    <td data-label="Bookings">3</td>
+                    <td data-label="Guests">24</td>
+                    <td data-label="Table revenue">₹3,40,000.00</td>
+                    <td data-label="Min. spend">₹3,40,000.00</td>
+                    <td data-label="Commission">₹7,741.39</td>
+                    <td data-label="CGST (9%)">₹590.44</td>
+                    <td data-label="SGST (9%)">₹590.45</td>
+                    <td data-label="Action">
                       <button className="rz-btn-o" type="button">
                         View table bookings
                       </button>
@@ -1685,20 +1745,20 @@ export default function SalesReportForm({
                 </thead>
                 <tbody>
                   <tr className={match(staffRowText) ? "" : "rz-hide"}>
-                    <td>Thalaasa Employee</td>
-                    <td>THEM1594</td>
-                    <td>2</td>
-                    <td>14</td>
-                    <td>₹1,40,000.00</td>
-                    <td>₹1,40,000.00</td>
+                    <td data-label="Staff">Thalaasa Employee</td>
+                    <td data-label="Emp ref">THEM1594</td>
+                    <td data-label="Bookings">2</td>
+                    <td data-label="Guests">14</td>
+                    <td data-label="Total revenue">₹1,40,000.00</td>
+                    <td data-label="Min. spend">₹1,40,000.00</td>
                   </tr>
                   <tr className={`rz-total${match(totalRowText) ? "" : " rz-hide"}`}>
-                    <td>Total</td>
-                    <td>&mdash;</td>
-                    <td>2</td>
-                    <td>14</td>
-                    <td>₹1,40,000.00</td>
-                    <td>₹1,40,000.00</td>
+                    <td data-label="Staff">Total</td>
+                    <td data-label="Emp ref">&mdash;</td>
+                    <td data-label="Bookings">2</td>
+                    <td data-label="Guests">14</td>
+                    <td data-label="Total revenue">₹1,40,000.00</td>
+                    <td data-label="Min. spend">₹1,40,000.00</td>
                   </tr>
                 </tbody>
               </table>

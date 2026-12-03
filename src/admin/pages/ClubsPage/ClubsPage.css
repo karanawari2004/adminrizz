@@ -9,30 +9,30 @@
 
 /* ---------- LIGHT (default) ---------- */
 .admin-clubs-page, .admin-club-modal-overlay {
-  --club-page: #e4dce2;
+  --club-page: #EAF7FF;
   --club-card: #ffffff;
-  --club-glow: rgba(205, 150, 200, 0.32);
-  --club-fg: #241822;
-  --club-muted: #7a6a76;
-  --club-line: rgba(70, 40, 64, 0.13);
+  --club-glow: rgba(108, 182, 232, 0.32);
+  --club-fg: #24364d;
+  --club-muted: #667992;
+  --club-line: rgba(80, 140, 180, 0.13);
   --club-edge: rgba(255, 255, 255, 0.9);
-  --club-pill-line: rgba(36, 24, 34, 0.55);
-  --club-pa1: #dba9d6;
-  --club-pa2: #a8689f;
-  --club-pa-fg: #2a1226;
-  --club-field: #faf6f9;
-  --club-track: rgba(70, 40, 64, 0.1);
-  --club-hl: rgba(168, 104, 159, 0.12);
-  --club-accent: #a45fa1;
-  --club-welcome: #a45fa1;
+  --club-pill-line: rgba(36, 54, 77, 0.55);
+  --club-pa1: #D5EDFA;
+  --club-pa2: #6CB6E8;
+  --club-pa-fg: #24364d;
+  --club-field: #F5FBFF;
+  --club-track: rgba(80, 140, 180, 0.1);
+  --club-hl: rgba(62, 150, 209, 0.12);
+  --club-accent: #3E96D1;
+  --club-welcome: #3E96D1;
   --club-pos: #138a55;
   --club-neg: #c93b55;
-  --club-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
-  --club-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
-  --club-lift: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
-  --club-spot: rgba(190, 110, 185, 0.2);
-  --club-overlay: rgba(36, 24, 34, 0.45);
-  --club-chev: #7a6a76;
+  --club-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.28);
+  --club-pop: 0 30px 54px -18px rgba(80, 140, 180, 0.32);
+  --club-lift: 0 34px 56px -22px rgba(62, 150, 209, 0.35);
+  --club-spot: rgba(108, 182, 232, 0.2);
+  --club-overlay: rgba(36, 54, 77, 0.45);
+  --club-chev: #667992;
   --club-f-d: "Outfit", system-ui, sans-serif;
   --club-f-b: "Inter", system-ui, sans-serif;
   --club-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -68,7 +68,8 @@
 
 /* follow the OS when no data-theme has been set yet */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .admin-clubs-page, :root:not([data-theme]) .admin-club-modal-overlay {
+  :root:not([data-theme]) .admin-shell:not([data-theme]) .admin-clubs-page,
+  :root:not([data-theme]) .admin-shell:not([data-theme]) .admin-club-modal-overlay {
     --club-page: #060406;
     --club-card: #0b090b;
     --club-glow: rgba(205, 150, 200, 0.4);
@@ -673,6 +674,11 @@
 }
 
 .admin-clubs-page .admin-icon-action svg { transition: transform 0.4s var(--club-ease); }
+
+.admin-shell[data-theme="light"] .admin-clubs-page .admin-icon-action:not(.delete) {
+  color: #3E96D1 !important;
+  border-color: rgba(62, 150, 209, 0.45);
+}
 
 .admin-clubs-page .admin-icon-action:not(.delete):hover {
   color: var(--club-pa-fg) !important;

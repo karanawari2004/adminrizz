@@ -2,12 +2,12 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
 import AdminHeading from "../../AdminHeading";
+import useAnchoredPopover from "../../useAnchoredPopover";
 import "./ClubManagersPage.css";
 
 /* =========================================================
@@ -36,75 +36,6 @@ const initialsOf = (title) => {
     words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
   ).toUpperCase();
 };
-
-const portalHost = (el) =>
-  (el && el.closest(".admin-club-managers-page")) || document.body;
-
-/* Opens the menu in a portal with fixed positioning, so it is never
-   clipped by a card or section with overflow hidden. */
-function usePopover(open, close, anchorRef, popRef) {
-  const [pos, setPos] = useState(null);
-
-  const place = useCallback(() => {
-    const anchor = anchorRef.current;
-    if (!anchor) return;
-
-    const r = anchor.getBoundingClientRect();
-    const w = r.width;
-    const h = popRef.current ? popRef.current.offsetHeight : 0;
-    const gap = 8;
-    const below = window.innerHeight - r.bottom - gap - 8;
-    const above = r.top - gap - 8;
-    const flip = h > below && above > below;
-
-    setPos({
-      left: Math.min(Math.max(8, r.left), window.innerWidth - w - 8),
-      width: w,
-      top: flip ? "auto" : r.bottom + gap,
-      bottom: flip ? window.innerHeight - r.top + gap : "auto",
-      maxHeight: Math.max(180, flip ? above : below),
-    });
-  }, [anchorRef, popRef]);
-
-  useLayoutEffect(() => {
-    if (open) place();
-    else setPos(null);
-  }, [open, place]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const onDown = (e) => {
-      if (
-        anchorRef.current?.contains(e.target) ||
-        popRef.current?.contains(e.target)
-      ) {
-        return;
-      }
-      close();
-    };
-
-    const onKey = (e) => {
-      if (e.key === "Escape") close();
-    };
-
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("touchstart", onDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("touchstart", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open, close, place, anchorRef, popRef]);
-
-  return pos;
-}
 
 /* =========================================================
    ICONS
@@ -156,7 +87,7 @@ function Select({ id, value, onChange, options, placeholder, icon }) {
   const listId = useId();
 
   const close = useCallback(() => setOpen(false), []);
-  const pos = usePopover(open, close, anchorRef, popRef);
+  const popoverStyle = useAnchoredPopover(open, close, anchorRef, popRef);
 
   const selected = options.find((o) => o.value === value);
 
@@ -166,7 +97,7 @@ function Select({ id, value, onChange, options, placeholder, icon }) {
     popRef.current
       .querySelector(`[data-index="${active}"]`)
       ?.scrollIntoView({ block: "nearest" });
-  }, [active, open, pos]);
+  }, [active, open, popoverStyle]);
 
   const openMenu = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
@@ -201,19 +132,10 @@ function Select({ id, value, onChange, options, placeholder, icon }) {
     }
   };
 
-  const style = pos
-    ? {
-        left: pos.left,
-        top: pos.top,
-        bottom: pos.bottom,
-        width: pos.width,
-        maxHeight: pos.maxHeight,
-      }
-    : { left: 0, top: 0, visibility: "hidden" };
-
   return (
-    <div className="ux-select" ref={anchorRef}>
+    <div className="ux-select">
       <button
+        ref={anchorRef}
         id={id}
         type="button"
         className={`ux-trigger${open ? " is-open" : ""}`}
@@ -238,8 +160,8 @@ function Select({ id, value, onChange, options, placeholder, icon }) {
             id={listId}
             ref={popRef}
             role="listbox"
-            className="ux-pop ux-menu"
-            style={style}
+            className="ux-pop ux-menu ux-pop--club-managers"
+            style={popoverStyle}
           >
             {options.map((option, index) => {
               const isSelected = option.value === value;
@@ -270,7 +192,7 @@ function Select({ id, value, onChange, options, placeholder, icon }) {
               );
             })}
           </ul>,
-          portalHost(anchorRef.current)
+          document.body
         )}
     </div>
   );

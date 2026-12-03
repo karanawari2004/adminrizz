@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import useAnchoredPopover from "../../useAnchoredPopover";
 import "./EventEndReport.css";
 
 /* =====================================================
@@ -250,31 +252,6 @@ const IconClose = () => (
 );
 
 /* =====================================================
-   OUTSIDE CLICK / ESC
-===================================================== */
-
-function useDismiss(ref, onClose, active) {
-  useEffect(() => {
-    if (!active) return undefined;
-
-    const onDown = (event) => {
-      if (ref.current && !ref.current.contains(event.target)) onClose();
-    };
-    const onKey = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [active, ref, onClose]);
-}
-
-/* =====================================================
    THEMED SELECT
 ===================================================== */
 
@@ -290,8 +267,12 @@ function Select({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const popRef = useRef(null);
+  const close = useCallback(() => setOpen(false), [setOpen]);
 
-  useDismiss(ref, () => setOpen(false), open);
+  const popoverStyle = useAnchoredPopover(open, close, ref, popRef, {
+    minWidth: 200,
+  });
 
   const current = options.find((o) => o.value === value);
 
@@ -299,8 +280,9 @@ function Select({
     <div className="er-field">
       <span className="er-label">{label}</span>
 
-      <div className="er-control-wrap" ref={ref}>
+      <div className="er-control-wrap">
         <button
+          ref={ref}
           type="button"
           className={`er-control${open ? " is-open" : ""}`}
           disabled={disabled}
@@ -331,8 +313,8 @@ function Select({
           </button>
         )}
 
-        {open && (
-          <div className="er-menu" role="listbox" aria-label={label}>
+        {open && createPortal(
+          <div className="er-menu" ref={popRef} style={popoverStyle} role="listbox" aria-label={label}>
             {options.map((o) => {
               const selected = o.value === value;
               return (
@@ -360,7 +342,8 @@ function Select({
                 </button>
               );
             })}
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </div>
@@ -375,8 +358,12 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
   const [isOpen, setIsOpen] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(() => parseDate(value));
   const ref = useRef(null);
+  const popRef = useRef(null);
+  const close = useCallback(() => setIsOpen(false), [setIsOpen]);
 
-  useDismiss(ref, () => setIsOpen(false), isOpen);
+  const popoverStyle = useAnchoredPopover(isOpen, close, ref, popRef, {
+    matchAnchor: false,
+  });
 
   useEffect(() => {
     if (value) setCurrentMonth(parseDate(value));
@@ -420,8 +407,9 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
     <div className="er-field">
       <span className="er-label">{label}</span>
 
-      <div className="er-control-wrap" ref={ref}>
+      <div className="er-control-wrap">
         <button
+          ref={ref}
           type="button"
           className={`er-control${isOpen ? " is-open" : ""}`}
           onClick={() => setIsOpen((o) => !o)}
@@ -440,8 +428,8 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
           </span>
         </button>
 
-        {isOpen && (
-          <div className="dp" role="dialog" aria-label={`${label} date picker`}>
+        {isOpen && createPortal(
+          <div className="dp" ref={popRef} style={popoverStyle} role="dialog" aria-label={`${label} date picker`}>
             <p className="dp-eyebrow">Select date</p>
 
             <div className="dp-header">
@@ -516,7 +504,8 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
             <p className="dp-footer">
               {value ? `Selected: ${fmtDate(value)}` : "Choose a date"}
             </p>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </div>

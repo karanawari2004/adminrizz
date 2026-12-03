@@ -18,38 +18,38 @@
 .admin-artists-page {
   --rz-gutter: 12px;
 
-  --rz-page: #e4dce2;
+  --rz-page: #EAF7FF;
   --rz-side: #ffffff;
   --rz-card: #ffffff;
-  --rz-glow: rgba(205, 150, 200, 0.32);
+  --rz-glow: rgba(108, 182, 232, 0.32);
   --rz-fg: #241822;
-  --rz-muted: #7a6a76;
-  --rz-line: rgba(70, 40, 64, 0.13);
+  --rz-muted: #667992;
+  --rz-line: rgba(80, 140, 180, 0.13);
   --rz-edge: rgba(255, 255, 255, 0.9);
-  --rz-pill-line: rgba(36, 24, 34, 0.55);
-  --rz-pa1: #dba9d6;
-  --rz-pa2: #a8689f;
-  --rz-pa-fg: #2a1226;
-  --rz-field: #faf6f9;
-  --rz-track: rgba(70, 40, 64, 0.1);
-  --rz-hl: rgba(168, 104, 159, 0.12);
-  --rz-accent: #a45fa1;
+  --rz-pill-line: rgba(36, 54, 77, 0.55);
+  --rz-pa1: #D5EDFA;
+  --rz-pa2: #6CB6E8;
+  --rz-pa-fg: #24364d;
+  --rz-field: #F5FBFF;
+  --rz-track: rgba(80, 140, 180, 0.1);
+  --rz-hl: rgba(62, 150, 209, 0.12);
+  --rz-accent: #6CB6E8;
   --rz-neg: #c93b55;
   --rz-pos: #138a55;
-  --rz-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
-  --rz-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
-  --rz-lift-shadow: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
-  --rz-spot: rgba(190, 110, 185, 0.2);
+  --rz-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.28);
+  --rz-pop: 0 30px 54px -18px rgba(80, 140, 180, 0.32);
+  --rz-lift-shadow: 0 34px 56px -22px rgba(62, 150, 209, 0.35);
+  --rz-spot: rgba(108, 182, 232, 0.2);
   --rz-overlay: rgba(36, 24, 34, 0.55);
   --rz-f-d: "Outfit", system-ui, sans-serif;
   --rz-f-b: "Inter", system-ui, sans-serif;
   --rz-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* avatar tones */
-  --tone-0-bg: #f6dcef;  --tone-0-fg: #8a2f7f;
-  --tone-1-bg: #fde0e8;  --tone-1-fg: #a8294f;
+  --tone-0-bg: #D5EDFA;  --tone-0-fg: #356B8A;
+  --tone-1-bg: #EAF7FF;  --tone-1-fg: #3E96D1;
   --tone-2-bg: #fde8d3;  --tone-2-fg: #9a5412;
-  --tone-3-bg: #e3e1fb;  --tone-3-fg: #4a42b0;
+  --tone-3-bg: #D5EDFA;  --tone-3-fg: #356B8A;
 
   width: 100%;
   min-width: 0;

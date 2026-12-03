@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import useAnchoredPopover from "../../useAnchoredPopover";
 import "./VenueTableBookingPage.css";
 import AddLayout from "./AddLayout";
 
@@ -202,27 +204,21 @@ function useAppTheme() {
 function Dropdown({ label, icon, value, options, onChange, placeholder = "Select..." }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const down = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
-  }, [open]);
+  const popRef = useRef(null);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  const popoverStyle = useAnchoredPopover(open, close, ref, popRef);
 
   const current = options.find((o) => o.v === value);
 
   return (
     <div
-      ref={ref}
       className={`vt-dd${open ? " open" : ""}`}
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
       {label && <span className="vt-dd-label">{label}</span>}
 
       <button
+        ref={ref}
         type="button"
         className="vt-dd-btn"
         aria-haspopup="listbox"
@@ -240,34 +236,42 @@ function Dropdown({ label, icon, value, options, onChange, placeholder = "Select
         </span>
       </button>
 
-      <div className="vt-dd-panel" role="listbox">
-        {options.length === 0 && <div className="vt-dd-none">No results</div>}
-        {options.map((o, i) => {
-          const sel = o.v === value;
-          return (
-            <div
-              key={o.v}
-              className={`vt-dd-opt${sel ? " sel" : ""}`}
-              role="option"
-              aria-selected={sel}
-              style={{ "--i": i }}
-              onClick={() => {
-                onChange(o.v);
-                setOpen(false);
-              }}
-            >
-              <span className="vt-dd-av">{o.ini}</span>
-              <span className="vt-dd-txt">
-                <b>{o.label || o.v}</b>
-                <span>{o.d}</span>
-              </span>
-              <span className="vt-dd-tick">
-                <Icon name="check" size={15} sw={2.6} />
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      {createPortal(
+        <div
+          className={`vt-dd-panel${open ? " is-open" : ""}`}
+          ref={popRef}
+          role="listbox"
+          style={open ? popoverStyle : undefined}
+        >
+          {options.length === 0 && <div className="vt-dd-none">No results</div>}
+          {options.map((o, i) => {
+            const sel = o.v === value;
+            return (
+              <div
+                key={o.v}
+                className={`vt-dd-opt${sel ? " sel" : ""}`}
+                role="option"
+                aria-selected={sel}
+                style={{ "--i": i }}
+                onClick={() => {
+                  onChange(o.v);
+                  setOpen(false);
+                }}
+              >
+                <span className="vt-dd-av">{o.ini}</span>
+                <span className="vt-dd-txt">
+                  <b>{o.label || o.v}</b>
+                  <span>{o.d}</span>
+                </span>
+                <span className="vt-dd-tick">
+                  <Icon name="check" size={15} sw={2.6} />
+                </span>
+              </div>
+            );
+          })}
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

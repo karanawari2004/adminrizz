@@ -19,32 +19,32 @@
   /* ---------- LIGHT TOKENS ---------- */
   --ep-text: #221a28;
   --ep-muted: #6f6478;
-  --ep-faint: #9a8fa3;
+  --ep-faint: #667992;
 
-  --ep-accent: #a468b0;
-  --ep-accent-strong: #8a4f98;
-  --ep-accent-soft: #f1e4f4;
-  --ep-accent-wash: #f8eefa;
-  --ep-grad: linear-gradient(120deg, #c690cd 0%, #a468b0 55%, #8f559c 100%);
-  --ep-grad-hover: linear-gradient(120deg, #b87bc0 0%, #94579f 100%);
-  --ep-end: #d4679c;
+  --ep-accent: #6CB6E8;
+  --ep-accent-strong: #3E96D1;
+  --ep-accent-soft: #D5EDFA;
+  --ep-accent-wash: #F5FBFF;
+  --ep-grad: linear-gradient(120deg, #D5EDFA 0%, #6CB6E8 55%, #3E96D1 100%);
+  --ep-grad-hover: linear-gradient(120deg, #B8E3F8 0%, #3E96D1 100%);
+  --ep-end: #6CB6E8;
 
   --ep-panel: #ffffff;
-  --ep-panel-tint: linear-gradient(180deg, #f3e6f6 0%, #ffffff 42%);
+  --ep-panel-tint: linear-gradient(180deg, #F5FBFF 0%, #ffffff 42%);
   --ep-field: #ffffff;
-  --ep-field-disabled: #f3eef5;
-  --ep-border: #e8dcec;
-  --ep-border-strong: #cfb6d8;
-  --ep-ring: rgba(164, 104, 176, 0.22);
+  --ep-field-disabled: #EAF7FF;
+  --ep-border: #D5EDFA;
+  --ep-border-strong: #B8E3F8;
+  --ep-ring: rgba(108, 182, 232, 0.22);
 
   --ep-menu: #ffffff;
-  --ep-menu-hover: linear-gradient(90deg, #f6e9f9, #fbf4fc);
-  --ep-menu-selected: linear-gradient(90deg, #ecd5f1, #f6e9f9);
+  --ep-menu-hover: linear-gradient(90deg, #F5FBFF, #EAF7FF);
+  --ep-menu-selected: linear-gradient(90deg, #D5EDFA, #F5FBFF);
 
-  --ep-shadow: 0 10px 30px rgba(110, 60, 130, 0.1);
-  --ep-shadow-hover: 0 18px 38px rgba(110, 60, 130, 0.18);
-  --ep-shadow-pop: 0 6px 16px rgba(80, 40, 100, 0.1),
-    0 24px 48px rgba(110, 60, 130, 0.18);
+  --ep-shadow: 0 10px 30px rgba(80, 140, 180, 0.1);
+  --ep-shadow-hover: 0 18px 38px rgba(80, 140, 180, 0.18);
+  --ep-shadow-pop: 0 6px 16px rgba(80, 140, 180, 0.1),
+    0 24px 48px rgba(80, 140, 180, 0.18);
 
   --ep-success-bg: #eaf8f0;
   --ep-success-border: #b9e3cb;
@@ -63,7 +63,7 @@
 /* ---------- DARK TOKENS (a little lighter, light mode is untouched) ----------
    Panel  = the big rounded frame   : --ep-panel-tint / --ep-panel
    Glass  = cards inside the panel  : --ep-accent-wash
-   Pills  = tabs, fields, rows      : --ep-field (dark navy)
+   Pills  = tabs, fields, rows      : --ep-field (dark plum)
    Lighter: raise the two colours in --ep-panel-tint.
    Darker : lower them.                                                  */
 :is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
@@ -83,8 +83,8 @@
 
   --ep-panel: #2a2229;
   --ep-panel-tint: linear-gradient(160deg, #433740 0%, #2a2229 55%, #241d23 100%);
-  --ep-field: #1b2040;                 /* inputs, tabs, dropdown trigger, rows */
-  --ep-field-disabled: #191d3c;
+  --ep-field: #1f1721;                 /* inputs, tabs, dropdown trigger, rows */
+  --ep-field-disabled: #1a141c;
   --ep-border: rgba(255, 255, 255, 0.14);
   --ep-border-strong: rgba(255, 255, 255, 0.45);
   --ep-ring: rgba(217, 163, 214, 0.28);
@@ -469,7 +469,8 @@
    DROPDOWN MENU + OPTIONS
 ========================================================= */
 
-.admin-event-phases-page .admin-select-menu {
+.admin-select-menu {
+  box-sizing: border-box;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -490,7 +491,11 @@
   animation: epPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
-.admin-event-phases-page .admin-select-option {
+.admin-select-menu *,
+.admin-select-menu *::before,
+.admin-select-menu *::after { box-sizing: border-box; }
+
+.admin-select-menu .admin-select-option {
   position: relative;
   display: flex;
   align-items: center;
@@ -505,12 +510,12 @@
   transition: background 0.25s ease, transform 0.25s ease;
 }
 
-.admin-event-phases-page .admin-select-option + .admin-select-option {
+.admin-select-menu .admin-select-option + .admin-select-option {
   margin-top: 3px;
 }
 
 /* accent bar that grows in on hover */
-.admin-event-phases-page .admin-select-option::before {
+.admin-select-menu .admin-select-option::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -523,24 +528,24 @@
   transition: transform 0.25s ease;
 }
 
-.admin-event-phases-page .admin-select-option.is-active {
+.admin-select-menu .admin-select-option.is-active {
   background: var(--ep-menu-hover);
   transform: translateX(4px);
 }
 
-.admin-event-phases-page .admin-select-option.is-active::before {
+.admin-select-menu .admin-select-option.is-active::before {
   transform: translateY(-50%) scaleY(1);
 }
 
-.admin-event-phases-page .admin-select-option.is-selected {
+.admin-select-menu .admin-select-option.is-selected {
   background: var(--ep-menu-selected);
 }
 
-.admin-event-phases-page .admin-select-option.is-selected::before {
+.admin-select-menu .admin-select-option.is-selected::before {
   transform: translateY(-50%) scaleY(1);
 }
 
-.admin-event-phases-page .admin-avatar {
+.admin-select-menu .admin-avatar {
   display: grid;
   place-items: center;
   min-width: 34px;
@@ -553,22 +558,19 @@
   transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 
-.admin-event-phases-page .admin-select-option.is-active .admin-avatar {
+.admin-select-menu .admin-select-option.is-active .admin-avatar {
   transform: scale(1.12) rotate(-6deg);
 }
 
-.admin-event-phases-page .admin-avatar.tone-mint     { background: #d9f3e8; color: #0f6e4c; }
-.admin-event-phases-page .admin-avatar.tone-amber    { background: #fbe8cc; color: #8f520a; }
-.admin-event-phases-page .admin-avatar.tone-lavender { background: #e9dffa; color: #5a3a9e; }
+.admin-select-menu .admin-avatar.tone-mint     { background: #d9f3e8; color: #0f6e4c; }
+.admin-select-menu .admin-avatar.tone-amber    { background: #fbe8cc; color: #8f520a; }
+.admin-select-menu .admin-avatar.tone-lavender { background: #D5EDFA; color: #356B8A; }
 
-:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
-  .admin-event-phases-page .admin-avatar.tone-mint     { background: rgba(80, 210, 150, 0.2);  color: #7fe6b8; }
-:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
-  .admin-event-phases-page .admin-avatar.tone-amber    { background: rgba(245, 175, 70, 0.2);  color: #f6c777; }
-:is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
-  .admin-event-phases-page .admin-avatar.tone-lavender { background: rgba(160, 130, 240, 0.22); color: #aa86f3; }
+.admin-select-menu[data-theme="dark"] .admin-avatar.tone-mint { background: rgba(80, 210, 150, 0.2); color: #7fe6b8; }
+.admin-select-menu[data-theme="dark"] .admin-avatar.tone-amber { background: rgba(245, 175, 70, 0.2); color: #f6c777; }
+.admin-select-menu[data-theme="dark"] .admin-avatar.tone-lavender { background: rgba(160, 130, 240, 0.22); color: #aa86f3; }
 
-.admin-event-phases-page .admin-option-text {
+.admin-select-menu .admin-option-text {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -576,13 +578,13 @@
   min-width: 0;
 }
 
-.admin-event-phases-page .admin-option-text strong {
+.admin-select-menu .admin-option-text strong {
   color: var(--ep-text);
   font-size: 13.5px;
   font-weight: 700;
 }
 
-.admin-event-phases-page .admin-option-text small {
+.admin-select-menu .admin-option-text small {
   color: var(--ep-muted);
   font-size: 11.5px;
   font-weight: 500;
@@ -1020,7 +1022,7 @@
 }
 
 .admin-event-phases-page .admin-badge.is-available { background: rgba(40, 170, 110, 0.16); color: #17895a; }
-.admin-event-phases-page .admin-badge.is-sold      { background: rgba(212, 103, 156, 0.16); color: #c0457f; }
+.admin-event-phases-page .admin-badge.is-sold      { background: rgba(108, 182, 232, 0.16); color: #3E96D1; }
 
 :is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark)
   .admin-event-phases-page .admin-badge.is-available { color: #7fe6b8; }
@@ -1234,8 +1236,8 @@
 }
 
 /* ---------- dropdown option text ---------- */
-.admin-event-phases-page .admin-option-text strong { transition: color 0.25s; }
-.admin-event-phases-page .admin-select-option.is-active .admin-option-text strong { color: var(--ep-accent-strong); }
+.admin-select-menu .admin-option-text strong { transition: color 0.25s; }
+.admin-select-menu .admin-select-option.is-active .admin-option-text strong { color: var(--ep-accent-strong); }
 
 /* ---------- tabs ---------- */
 .admin-event-phases-page .admin-tab svg { transition: transform 0.45s var(--ep-ease); }
@@ -1379,6 +1381,10 @@
 }
 
 :is([data-theme="dark"], [data-bs-theme="dark"], [data-mode="dark"], [data-color-scheme="dark"], [data-darkmode="true"], .dark, .dark-mode, .darkmode, .dark-theme, .theme-dark, .dark-mode-enabled, .rz-dark, .is-dark) .admin-event-phases-page .admin-select-menu {
+  background: var(--ep-menu) !important;
+}
+
+.admin-select-menu[data-theme="dark"] {
   background: var(--ep-menu) !important;
 }
 

@@ -450,7 +450,7 @@ export default function EventDetails({
 
             <div className="ed-side">
               <div className="ed-status">
-                <span>Event status</span>
+                <span className="ed-status-label">Event status</span>
 
                 <span className={`admin-status-pill ${status}`}>
                   <span className="admin-status-dot" />

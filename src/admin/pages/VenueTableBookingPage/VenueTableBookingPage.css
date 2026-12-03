@@ -9,34 +9,33 @@
 .vt-page {
   --vt-gutter: 12px;
 
-  --vt-page: #e4dce2;
-  --vt-frame: linear-gradient(160deg, #f4eef3, #e9dfe7);
+  --vt-page: #EAF7FF;
+  --vt-frame: linear-gradient(160deg, #F5FBFF, #D5EDFA);
   --vt-side: #ffffff;
   --vt-card: #ffffff;
-  --vt-glow: rgba(205, 150, 200, 0.32);
+  --vt-glow: rgba(108, 182, 232, 0.32);
   --vt-fg: #241822;
-  --vt-muted: #7a6a76;
-  --vt-line: rgba(70, 40, 64, 0.13);
+  --vt-muted: #667992;
+  --vt-line: rgba(80, 140, 180, 0.13);
   --vt-edge: rgba(255, 255, 255, 0.9);
-  --vt-pill-line: rgba(36, 24, 34, 0.55);
-  --vt-pa1: #dba9d6;
-  --vt-pa2: #a8689f;
-  --vt-pa-fg: #2a1226;
-  --vt-field: #faf6f9;
-  --vt-track: rgba(70, 40, 64, 0.1);
-  --vt-hl: rgba(168, 104, 159, 0.12);
-  --vt-h1: #a45fa1;
-  --vt-h2: #d6577d;
+  --vt-pill-line: rgba(36, 54, 77, 0.55);
+  --vt-pa1: #D5EDFA;
+  --vt-pa2: #6CB6E8;
+  --vt-pa-fg: #24364d;
+  --vt-field: #F5FBFF;
+  --vt-track: rgba(80, 140, 180, 0.1);
+  --vt-hl: rgba(62, 150, 209, 0.12);
+  --vt-h1: #6CB6E8;
   --vt-h3: #d9822f;
   --vt-h4: #6a63d6;
   --vt-pos: #138a55;
   --vt-neg: #c93b55;
-  --vt-accent: #a45fa1;
-  --vt-welcome: #a45fa1;
-  --vt-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
-  --vt-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
-  --vt-lift-shadow: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
-  --vt-spot: rgba(190, 110, 185, 0.2);
+  --vt-accent: #6CB6E8;
+  --vt-welcome: #6CB6E8;
+  --vt-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.28);
+  --vt-pop: 0 30px 54px -18px rgba(80, 140, 180, 0.32);
+  --vt-lift-shadow: 0 34px 56px -22px rgba(62, 150, 209, 0.35);
+  --vt-spot: rgba(108, 182, 232, 0.2);
   --vt-f-d: "Outfit", system-ui, sans-serif;
   --vt-f-b: "Inter", system-ui, sans-serif;
   --vt-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -624,6 +623,7 @@
 }
 
 .vt-dd-panel {
+  box-sizing: border-box;
   position: absolute;
   left: 0;
   right: 0;
@@ -650,7 +650,12 @@
     visibility 0s linear 0.6s;
 }
 
-.vt-dd.open .vt-dd-panel {
+.vt-dd-panel *,
+.vt-dd-panel *::before,
+.vt-dd-panel *::after { box-sizing: border-box; }
+
+.vt-dd.open .vt-dd-panel,
+.vt-dd-panel.is-open {
   visibility: visible;
   pointer-events: auto;
   opacity: 1;
@@ -682,7 +687,7 @@
   transition: opacity 0.3s, transform 0.5s var(--vt-ease), background 0.25s;
 }
 
-.vt-dd.open .vt-dd-opt {
+.vt-dd-panel.is-open .vt-dd-opt {
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--i) * 45ms + 120ms), calc(var(--i) * 45ms + 120ms), 0s;

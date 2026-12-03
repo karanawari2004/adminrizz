@@ -22,35 +22,34 @@
   /* space between sidebar and the page frame (0px = touching) */
   --rz-gutter: 12px;
 
-  --rz-page: #e4dce2;
-  --rz-frame: linear-gradient(160deg, #f4eef3, #e9dfe7);
+  --rz-page: #EAF7FF;
+  --rz-frame: linear-gradient(160deg, #F5FBFF, #D5EDFA);
   --rz-side: #ffffff;
   --rz-card: #ffffff;
-  --rz-glow: rgba(205, 150, 200, 0.32);
+  --rz-glow: rgba(108, 182, 232, 0.32);
   --rz-fg: #241822;
-  --rz-muted: #7a6a76;
-  --rz-line: rgba(70, 40, 64, 0.13);
+  --rz-muted: #667992;
+  --rz-line: rgba(80, 140, 180, 0.13);
   --rz-edge: rgba(255, 255, 255, 0.9);
-  --rz-pill-line: rgba(36, 24, 34, 0.55);
-  --rz-pa1: #dba9d6;
-  --rz-pa2: #a8689f;
-  --rz-pa-fg: #2a1226;
-  --rz-field: #faf6f9;
-  --rz-track: rgba(70, 40, 64, 0.1);
-  --rz-hl: rgba(168, 104, 159, 0.12);
-  --rz-h1: #a45fa1;
-  --rz-h2: #d6577d;
+  --rz-pill-line: rgba(36, 54, 77, 0.55);
+  --rz-pa1: #D5EDFA;
+  --rz-pa2: #6CB6E8;
+  --rz-pa-fg: #24364d;
+  --rz-field: #F5FBFF;
+  --rz-track: rgba(80, 140, 180, 0.1);
+  --rz-hl: rgba(62, 150, 209, 0.12);
+  --rz-h1: #6CB6E8;
   --rz-h3: #d9822f;
   --rz-h4: #6a63d6;
   --rz-pos: #138a55;
   --rz-neg: #c93b55;
-  --rz-accent: #a45fa1;
-  --rz-welcome: #a45fa1;
-  --rz-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
-  --rz-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
+  --rz-accent: #6CB6E8;
+  --rz-welcome: #6CB6E8;
+  --rz-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.28);
+  --rz-pop: 0 30px 54px -18px rgba(80, 140, 180, 0.32);
   /* card hover */
-  --rz-lift-shadow: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
-  --rz-spot: rgba(190, 110, 185, 0.2);
+  --rz-lift-shadow: 0 34px 56px -22px rgba(62, 150, 209, 0.35);
+  --rz-spot: rgba(108, 182, 232, 0.2);
   --rz-f-d: "Outfit", system-ui, sans-serif;
   --rz-f-b: "Inter", system-ui, sans-serif;
   --rz-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -559,6 +558,7 @@
    DROPDOWN MENU  (unrolls, options stagger in)
    ===================================================== */
 .er-menu {
+  box-sizing: border-box;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -576,6 +576,13 @@
   transform-origin: top;
   animation: er-pop 0.6s var(--rz-ease) both;
 }
+
+.er-menu *,
+.er-menu *::before,
+.er-menu *::after,
+.dp *,
+.dp *::before,
+.dp *::after { box-sizing: border-box; }
 
 .er-option {
   display: flex;
@@ -845,6 +852,7 @@
    ===================================================== */
 .dp {
   --dp-cell: 32px;
+  box-sizing: border-box;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;

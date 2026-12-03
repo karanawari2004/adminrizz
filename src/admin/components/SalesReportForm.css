@@ -1,7 +1,15 @@
 /* =====================================================
-   RIZZTIXX · SALES REPORT  (Plum theme)
+   RIZZTIXX · SALES REPORT  (Sky theme, fully responsive)
    Everything is scoped under .rz-page so it can't clash
    with other styles in the app.
+
+   Breakpoints
+   >= 1600px   large desktop (a little more room)
+   <= 1180px   small laptop / tablet landscape (2 columns)
+   <= 920px    tablet portrait
+   <= 700px    phone (1 column, tables become cards)
+   <= 480px    small phone
+   <= 340px    very small phone
    ===================================================== */
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap");
 
@@ -12,35 +20,35 @@
      other edges). Set to 0px to make it touch the sidebar. */
   --rz-gutter: 12px;
 
-  --rz-page: #e4dce2;
-  --rz-frame: linear-gradient(160deg, #f4eef3, #e9dfe7);
+  --rz-page: #EAF7FF;
+  --rz-frame: linear-gradient(160deg, #F5FBFF, #D5EDFA);
   --rz-side: #ffffff;
   --rz-card: #ffffff;
-  --rz-glow: rgba(205, 150, 200, 0.32);
+  --rz-glow: rgba(140, 203, 240, 0.24);
   --rz-fg: #241822;
-  --rz-muted: #7a6a76;
-  --rz-line: rgba(70, 40, 64, 0.13);
+  --rz-muted: #667992;
+  --rz-line: rgba(80, 140, 180, 0.13);
   --rz-edge: rgba(255, 255, 255, 0.9);
-  --rz-pill-line: rgba(36, 24, 34, 0.55);
-  --rz-pa1: #dba9d6;
-  --rz-pa2: #a8689f;
-  --rz-pa-fg: #2a1226;
-  --rz-field: #faf6f9;
-  --rz-track: rgba(70, 40, 64, 0.1);
-  --rz-hl: rgba(168, 104, 159, 0.12);
-  --rz-h1: #a45fa1;
-  --rz-h2: #d6577d;
+  --rz-pill-line: rgba(36, 54, 77, 0.55);
+  --rz-pa1: #EAF7FF;
+  --rz-pa2: #8CCBF0;
+  --rz-pa-fg: #24364d;
+  --rz-field: #F5FBFF;
+  --rz-track: rgba(80, 140, 180, 0.1);
+  --rz-hl: rgba(140, 203, 240, 0.12);
+  --rz-h1: #8CCBF0;
+  --rz-h2: #8CCBF0;
   --rz-h3: #d9822f;
   --rz-h4: #6a63d6;
   --rz-pos: #138a55;
   --rz-neg: #c93b55;
-  --rz-accent: #a45fa1;
-  --rz-welcome: #a45fa1;
-  --rz-shadow: 0 20px 40px -26px rgba(60, 30, 55, 0.45);
-  --rz-pop: 0 30px 54px -18px rgba(60, 30, 55, 0.5);
+  --rz-accent: #8CCBF0;
+  --rz-welcome: #8CCBF0;
+  --rz-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.45);
+  --rz-pop: 0 30px 54px -18px rgba(80, 140, 180, 0.5);
   /* card hover */
-  --rz-lift-shadow: 0 34px 56px -22px rgba(120, 55, 115, 0.55);
-  --rz-spot: rgba(190, 110, 185, 0.2);
+  --rz-lift-shadow: 0 28px 44px -24px rgba(80, 150, 195, 0.22);
+  --rz-spot: rgba(140, 203, 240, 0.14);
   --rz-f-d: "Outfit", system-ui, sans-serif;
   --rz-f-b: "Inter", system-ui, sans-serif;
   --rz-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -51,14 +59,21 @@
   width: 100%;
   min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: var(--rz-gutter);
+  /* keep clear of phone notches / rounded corners */
+  padding-right: max(var(--rz-gutter), env(safe-area-inset-right));
+  padding-bottom: max(var(--rz-gutter), env(safe-area-inset-bottom));
+  overflow-x: clip;
   background: var(--rz-page);
   color: var(--rz-fg);
   font-family: var(--rz-f-b);
   font-size: 14px;
   line-height: 1.5;
   color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   transition: background 0.5s, color 0.5s;
 }
 
@@ -134,6 +149,7 @@
 .rz-page button {
   font: inherit;
   color: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .rz-ico {
@@ -181,6 +197,8 @@
 }
 
 .rz-top {
+  position: relative;
+  z-index: 30; /* header (and its popup) above the filter cards */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -190,8 +208,14 @@
   animation: rz-rise 0.6s var(--rz-ease);
 }
 
+.rz-top-l {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
 .rz-top h1 {
   font-size: clamp(1.5rem, 3vw, 2.05rem);
+  line-height: 1.15;
 }
 
 .rz-top h1 em {
@@ -203,12 +227,14 @@
   margin: 3px 0 0;
   font-size: 0.8rem;
   color: var(--rz-muted);
+  overflow-wrap: anywhere;
 }
 
 .rz-top-r {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
 }
 
 .rz-page .rz-round {
@@ -235,35 +261,17 @@
   outline-offset: 2px;
 }
 
-.rz-user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: 6px;
-}
-
 .rz-av {
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
+  flex: none;
   border-radius: 50%;
   font-family: var(--rz-f-d);
   font-weight: 500;
   color: var(--rz-pa-fg);
   background: linear-gradient(135deg, var(--rz-pa1), var(--rz-pa2));
-}
-
-.rz-user b {
-  display: block;
-  font-weight: 500;
-  font-size: 0.88rem;
-  line-height: 1.2;
-}
-
-.rz-user small {
-  font-size: 0.72rem;
-  color: var(--rz-muted);
 }
 
 /* =====================================================
@@ -340,6 +348,11 @@
 
 .rz-search input::placeholder { color: var(--rz-muted); }
 
+.rz-search:focus-within {
+  border-color: var(--rz-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rz-accent) 18%, transparent);
+}
+
 /* =====================================================
    GLASS CARDS  +  HOVER ANIMATION
    --mx / --my are set by SalesReportForm.jsx while the
@@ -385,6 +398,7 @@
   transition: opacity 0.5s ease;
 }
 
+/* hover effects only on devices that really hover (not phones) */
 @media (hover: hover) {
   .rz-glass:hover {
     transform: translateY(-6px);
@@ -466,7 +480,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 10px;
   margin-bottom: 14px;
   flex-wrap: wrap;
 }
@@ -477,10 +491,11 @@
 
 .rz-big {
   font-family: var(--rz-f-d);
-  font-size: clamp(2rem, 3.6vw, 2.6rem);
+  font-size: clamp(1.85rem, 3.6vw, 2.6rem);
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .rz-delta {
@@ -496,7 +511,7 @@
 
 .rz-filter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 12px;
 }
 
@@ -581,8 +596,9 @@
   transform: translateY(-10px) scale(0.97);
   transform-origin: top;
   clip-path: inset(0 0 100% 0 round 18px);
-  max-height: 280px;
+  max-height: min(280px, 50vh);
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   padding: 6px;
   background: var(--rz-card);
@@ -596,7 +612,8 @@
     visibility 0s linear 0.6s;
 }
 
-.rz-dd.open .rz-dd-panel {
+.rz-dd.open .rz-dd-panel,
+.rz-dd-panel.is-open {
   visibility: visible;
   pointer-events: auto;
   opacity: 1;
@@ -621,7 +638,7 @@
   transition: opacity 0.3s, transform 0.5s var(--rz-ease), background 0.25s;
 }
 
-.rz-dd.open .rz-dd-opt {
+.rz-dd-panel.is-open .rz-dd-opt {
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--i) * 45ms + 120ms), calc(var(--i) * 45ms + 120ms), 0s;
@@ -688,6 +705,12 @@
   border-top: 1px solid var(--rz-line);
 }
 
+.rz-f-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* =====================================================
    DATE RANGE POPOVER + CALENDAR
    ===================================================== */
@@ -710,7 +733,8 @@
     visibility 0s linear 0.6s;
 }
 
-.rz-dd.open .rz-range-pop {
+.rz-dd.open .rz-range-pop,
+.rz-range-pop.is-open {
   visibility: visible;
   pointer-events: auto;
   opacity: 1;
@@ -900,6 +924,7 @@
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 44px;
   padding: 0 24px;
@@ -1172,9 +1197,13 @@
 }
 
 .rz-row-r {
+  flex: none;
+  min-width: 96px;
   text-align: right;
   line-height: 1.3;
 }
+
+.rz-tb-rows .rz-row-r { min-width: 0; }
 
 .rz-row-r b {
   display: block;
@@ -1202,11 +1231,12 @@
 /* ---------- booking minis ---------- */
 .rz-mini-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .rz-mini {
+  min-width: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--rz-card) 80%, transparent);
@@ -1223,8 +1253,9 @@
   display: block;
   font-family: var(--rz-f-d);
   font-weight: 500;
-  font-size: 1.12rem;
+  font-size: clamp(0.98rem, 4vw, 1.12rem);
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .rz-mini .rz-delta {
@@ -1236,6 +1267,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   margin-top: 14px;
   font-size: 0.72rem;
   color: var(--rz-muted);
@@ -1279,12 +1311,13 @@
   height: 100%;
   overflow: visible;
   cursor: crosshair;
+  touch-action: pan-y;
 }
 
 .rz-tip {
   position: absolute;
   z-index: 3;
-  min-width: 190px;
+  max-width: 100%;
   padding: 12px 14px;
   border-radius: 14px;
   pointer-events: none;
@@ -1455,11 +1488,15 @@
 
 /* =====================================================
    TABLES
+   Wide screens: normal table that scrolls sideways.
+   Phones (<= 700px): every row turns into a stacked card
+   (labels come from the data-label attributes).
    ===================================================== */
 .rz-tbl {
   position: relative;
   z-index: 1;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 16px;
   border: 1px solid var(--rz-line);
   scrollbar-width: thin;
@@ -1605,65 +1642,9 @@
 .rz-page .rz-hide { display: none !important; }
 
 /* =====================================================
-   RESPONSIVE
-   ===================================================== */
-@media (max-width: 1180px) {
-  .rz-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rz-cols > :nth-child(3) { grid-column: 1 / -1; }
-}
-
-@media (max-width: 920px) {
-  .rz-app {
-    padding: 10px;
-    border-radius: 24px;
-  }
-
-  .rz-addon { grid-template-columns: 1fr; }
-
-  .rz-range-pop {
-    left: auto;
-    right: 0;
-  }
-}
-
-@media (max-width: 768px) {
-  /* sidebar becomes a slide-over drawer, so use less outer space */
-  .rz-page { --rz-gutter: 8px; }
-}
-
-@media (max-width: 700px) {
-  .rz-cols { grid-template-columns: 1fr; }
-  .rz-user div { display: none; }
-  .rz-chart { height: 260px; }
-  .rz-glass.rz-pad { padding: 16px; }
-}
-
-@media (max-width: 420px) {
-  .rz-dp {
-    --dp-cell: 30px;
-    padding: 10px 10px 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rz-page *,
-  .rz-page *::before,
-  .rz-page *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
-}
-
-/* =====================================================
    PROFILE MENU  (glass popup on the avatar)
    Uses the page tokens, so it follows light / dark.
    ===================================================== */
-.rz-top {
-  position: relative;
-  z-index: 30; /* header (and its popup) above the filter cards */
-}
-
 .rz-profile {
   position: relative;
   margin-left: 6px;
@@ -1722,8 +1703,6 @@
 }
 
 .rz-page .rz-profile-btn:focus-visible,
-.rz-page .rz-pm-lang:focus-visible,
-.rz-page .rz-pm-opt:focus-visible,
 .rz-page .rz-pm-logout:focus-visible,
 .rz-page .rz-pm-stay:focus-visible,
 .rz-page .rz-pm-go:focus-visible {
@@ -1738,7 +1717,10 @@
   top: calc(100% + 12px);
   z-index: 60;
   width: 300px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   padding: 10px;
   border-radius: 24px;
   background:
@@ -1772,6 +1754,8 @@
     transform 0.5s var(--rz-ease),
     visibility 0s;
 }
+
+.rz-pop-menu.is-anchored.open { transform: none; }
 
 .rz-pop-menu > * {
   opacity: 0;
@@ -1834,139 +1818,6 @@
   text-transform: uppercase;
   color: var(--rz-accent);
   border: 1px solid color-mix(in srgb, var(--rz-accent) 45%, transparent);
-}
-
-.rz-pm-sec { padding: 12px 4px 4px; }
-
-.rz-pm-lbl {
-  display: block;
-  margin: 0 0 6px 8px;
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--rz-muted);
-}
-
-.rz-page .rz-pm-lang {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 46px;
-  padding: 0 12px 0 6px;
-  text-align: left;
-  background: var(--rz-field);
-  border: 1px solid var(--rz-line);
-  border-radius: 99px;
-  cursor: pointer;
-  transition: border-color 0.3s, box-shadow 0.5s var(--rz-ease);
-}
-
-.rz-page .rz-pm-lang:hover { border-color: var(--rz-pill-line); }
-
-.rz-page .rz-pm-lang.open {
-  border-color: var(--rz-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rz-accent) 22%, transparent);
-}
-
-.rz-pm-badge,
-.rz-pm-code {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  color: var(--rz-pa-fg);
-  background: linear-gradient(135deg, var(--rz-pa1), var(--rz-pa2));
-}
-
-.rz-pm-badge { width: 32px; height: 32px; }
-
-.rz-pm-code {
-  width: 28px;
-  height: 28px;
-  font-size: 0.64rem;
-  font-weight: 600;
-}
-
-.rz-pm-name { flex: 1; font-size: 0.9rem; }
-
-.rz-pm-chev {
-  display: grid;
-  color: var(--rz-muted);
-  transition: transform 0.5s var(--rz-ease), color 0.3s;
-}
-
-.rz-pm-lang.open .rz-pm-chev {
-  transform: rotate(180deg);
-  color: var(--rz-accent);
-}
-
-.rz-pm-list {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  background: color-mix(in srgb, var(--rz-field) 70%, transparent);
-  transition: max-height 0.5s var(--rz-ease), opacity 0.3s, padding 0.4s var(--rz-ease), border-color 0.3s;
-}
-
-.rz-pm-list.open {
-  max-height: 220px;
-  opacity: 1;
-  padding: 5px;
-  border-color: var(--rz-line);
-}
-
-.rz-page .rz-pm-opt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background 0.25s, transform 0.4s var(--rz-ease);
-}
-
-.rz-page .rz-pm-opt:hover {
-  background: var(--rz-hl);
-  transform: translateX(3px);
-}
-
-.rz-page .rz-pm-opt.sel {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--rz-pa1) 38%, transparent), transparent);
-}
-
-.rz-pm-txt {
-  flex: 1;
-  line-height: 1.2;
-  font-size: 0.88rem;
-}
-
-.rz-pm-txt small {
-  display: block;
-  font-size: 0.7rem;
-  color: var(--rz-muted);
-}
-
-.rz-pm-tick {
-  display: grid;
-  color: var(--rz-accent);
-  opacity: 0;
-  transform: scale(0.4);
-  transition: opacity 0.3s, transform 0.5s var(--rz-ease);
-}
-
-.rz-pm-opt.sel .rz-pm-tick {
-  opacity: 1;
-  transform: none;
 }
 
 .rz-pm-foot {
@@ -2043,23 +1894,420 @@
 .rz-page .rz-pm-go:hover { transform: translateY(-1px); }
 .rz-page .rz-pm-go:hover { filter: brightness(1.08); }
 
-@media (max-width: 700px) {
-  .rz-who { display: none; }
-  .rz-page .rz-profile-btn { padding-right: 8px; }
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
 
-  .rz-pop-menu {
-    position: fixed;
-    top: 50%;
-    right: clamp(20px, 8vw, 32px);
-    left: auto;
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
-    overflow-y: auto;
-    transform: translateY(-50%) scale(0.96);
-    transform-origin: right center;
+/* ---------- large desktop ---------- */
+@media (min-width: 1600px) {
+  .rz-page {
+    --rz-gutter: 16px;
+    font-size: 15px;
   }
 
-  .rz-pop-menu.open {
-    transform: translateY(-50%);
+  .rz-app { padding: 18px; }
+  .rz-main,
+  .rz-cols,
+  .rz-stack,
+  .rz-addon { gap: 18px; }
+  .rz-glass.rz-pad { padding: 24px; }
+  .rz-chart { height: 340px; }
+}
+
+/* ---------- small laptop / tablet landscape ---------- */
+@media (max-width: 1180px) {
+  .rz-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rz-cols > :nth-child(3) { grid-column: 1 / -1; }
+
+  /* the stack and channel card share row one, so keep the stack tidy */
+  .rz-insight { min-height: 0; }
+}
+
+/* ---------- tablet portrait ---------- */
+@media (max-width: 920px) {
+  .rz-app {
+    padding: 10px;
+    border-radius: 24px;
+  }
+
+  .rz-addon { grid-template-columns: 1fr; }
+
+  .rz-range-pop {
+    left: auto;
+    right: 0;
+  }
+
+  .rz-bar { gap: 10px; }
+  .rz-search { flex: 1 1 260px; }
+}
+
+/* ---------- sidebar becomes a drawer: use less outer space ---------- */
+@media (max-width: 768px) {
+  .rz-page { --rz-gutter: 8px; }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 700px) {
+  .rz-app {
+    padding: 8px;
+    border-radius: 20px;
+  }
+
+  .rz-main { gap: 12px; }
+  .rz-glass { border-radius: 18px; }
+  .rz-glass.rz-pad { padding: 16px; }
+  .rz-glass:hover { transform: none; }
+
+  /* header */
+  .rz-top { padding: 4px 4px 0; gap: 10px; }
+  .rz-top-r { gap: 6px; }
+  .rz-page .rz-round { width: 40px; height: 40px; }
+  .rz-av { width: 38px; height: 38px; }
+  .rz-who { display: none; }
+  .rz-profile { margin-left: 2px; }
+  .rz-page .rz-profile-btn { padding: 2px 8px 2px 2px; gap: 6px; }
+
+  /* filters */
+  .rz-filter-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .rz-f-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .rz-f-foot .rz-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rz-page .rz-f-foot .rz-pill.sm {
+    min-height: 38px;
+    text-align: center;
+  }
+
+  .rz-f-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .rz-f-actions .rz-cta {
+    flex: 1;
+    min-height: 46px;
+  }
+
+  /* tabs + search */
+  .rz-bar { flex-direction: column; align-items: stretch; }
+
+  .rz-bar .rz-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .rz-bar .rz-pills::-webkit-scrollbar { display: none; }
+
+  .rz-bar .rz-pill {
+    flex: 1 1 auto;
+    min-height: 42px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .rz-search { flex: none; width: 100%; min-width: 0; }
+  .rz-search input { font-size: 16px; } /* stops iOS zoom on focus */
+
+  /* cards */
+  .rz-cols { grid-template-columns: minmax(0, 1fr); }
+  .rz-cols > :nth-child(3) { grid-column: auto; }
+  .rz-insight { min-height: 0; }
+  .rz-chart { height: 260px; }
+  .rz-addon { gap: 12px; }
+
+  .rz-donut-wrap {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .rz-legend { flex: none; width: 100%; }
+
+  .rz-empty { padding: 32px 16px; }
+
+  /* touch-friendly calendar */
+  .rz-dp { --dp-cell: 34px; }
+
+  /* ---------- tables become stacked cards ---------- */
+  .rz-tbl {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .rz-tbl table,
+  .rz-tbl tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* header row stays for screen readers, hidden visually */
+  .rz-tbl thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .rz-tbl tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 4px 14px;
+    border: 1px solid var(--rz-line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--rz-card) 70%, transparent);
+  }
+
+  .rz-tbl tr:last-child { margin-bottom: 0; }
+
+  .rz-tbl td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rz-tbl tr td:not(:last-child) {
+    border-bottom: 1px dashed var(--rz-line);
+  }
+
+  .rz-tbl tr td:last-child { border-bottom: 0; }
+
+  .rz-tbl td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 48%;
+    text-align: left;
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rz-muted);
+  }
+
+  .rz-tbl tbody tr:hover td { background: transparent; }
+
+  .rz-tbl tr.rz-total {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--rz-pa1) 22%, transparent), transparent);
+  }
+
+  .rz-tbl tr.rz-total td { background: none; }
+
+  /* progress cell: value + bar fill the space next to the label */
+  .rz-tbl .rz-cellv {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .rz-tbl .rz-prog {
+    min-width: 0;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .rz-tbl .rz-btn-o { min-height: 38px; }
+}
+
+/* ---------- small phone ---------- */
+@media (max-width: 480px) {
+  .rz-page { font-size: 13.5px; }
+
+  .rz-top h1 { font-size: 1.45rem; }
+  .rz-top p { font-size: 0.76rem; }
+
+  .rz-glass.rz-pad { padding: 14px; }
+  .rz-g-title h3 { font-size: 1.04rem; }
+  .rz-chart { height: 230px; }
+
+  .rz-donut-box { width: 150px; height: 150px; }
+  .rz-donut-mid strong { font-size: 1.45rem; }
+
+  .rz-row { gap: 10px; }
+  .rz-row-r { min-width: 84px; }
+
+  .rz-dp { padding: 10px 10px 12px; }
+
+  .rz-tip { padding: 10px 12px; font-size: 0.74rem; }
+  .rz-tip .rz-t2 { font-size: 1rem; }
+
+  .rz-f-actions { gap: 6px; }
+  .rz-page .rz-reset { padding: 6px 4px; font-size: 0.85rem; }
+}
+
+/* ---------- very small phone ---------- */
+@media (max-width: 340px) {
+  .rz-mini-grid { grid-template-columns: minmax(0, 1fr); }
+  .rz-dp { --dp-cell: 30px; }
+  .rz-page .rz-pill { padding: 8px 12px; }
+}
+
+/* ---------- landscape phones / short screens ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .rz-chart { height: 220px; }
+  .rz-empty { padding: 24px 16px; }
+  .rz-dd-panel { max-height: 44vh; }
+}
+
+/* ---------- touch screens: bigger tap targets ---------- */
+@media (pointer: coarse) {
+  .rz-page .rz-dp-nav { width: 32px; height: 32px; }
+  .rz-page .rz-chip { min-height: 38px; }
+  .rz-page .rz-menu button { padding: 11px 12px; }
+  .rz-dd-opt { padding: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rz-page *,
+  .rz-page *::before,
+  .rz-page *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* =====================================================
+   LIGHT MODE: calmer hover (no glow / colour shifts)
+   ===================================================== */
+@media (hover: hover) {
+  .rz-page:not(.rz-dark) .rz-glass:hover {
+    border-color: var(--rz-line);
+    box-shadow: inset 0 1px 0 var(--rz-edge), var(--rz-shadow);
+  }
+
+  .rz-page:not(.rz-dark) .rz-glass:hover::after,
+  .rz-page:not(.rz-dark) .rz-insight:hover::before {
+    opacity: 0;
+  }
+
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-big,
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-ring-box strong,
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-donut-mid strong,
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-g-title h3 {
+    color: var(--rz-fg);
+  }
+
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-ring-box .rz-ring,
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-donut-box,
+  .rz-page:not(.rz-dark) .rz-glass:hover .rz-bar-mini i,
+  .rz-page:not(.rz-dark) .rz-cta:hover,
+  .rz-page:not(.rz-dark) .rz-pm-go:hover {
+    filter: none;
+  }
+
+  .rz-page:not(.rz-dark) .rz-round:hover,
+  .rz-page:not(.rz-dark) .rz-pill:hover:not(.on),
+  .rz-page:not(.rz-dark) .rz-dd-btn:hover {
+    border-color: var(--rz-line);
+  }
+
+  .rz-page:not(.rz-dark) .rz-dd-opt:hover,
+  .rz-page:not(.rz-dark) .rz-dp-day:not(.in-range):not(.is-selected):hover,
+  .rz-page:not(.rz-dark) .rz-menu button:hover,
+  .rz-page:not(.rz-dark) .rz-row:hover,
+  .rz-page:not(.rz-dark) .rz-tbl tbody tr:hover td {
+    background: transparent;
+  }
+
+  .rz-page:not(.rz-dark) .rz-dp-nav:hover {
+    color: var(--rz-fg);
+    border-color: var(--rz-pill-line);
+  }
+
+  .rz-page:not(.rz-dark) .rz-reset:hover {
+    color: var(--rz-muted);
+  }
+
+  .rz-page:not(.rz-dark) .rz-btn-o:hover {
+    color: var(--rz-fg);
+    border-color: var(--rz-pill-line);
+    background: transparent;
+  }
+
+  .rz-page:not(.rz-dark) .rz-profile-btn:not(.open):hover {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .rz-page:not(.rz-dark) .rz-pm-logout:hover {
+    color: var(--rz-neg);
+    border-color: color-mix(in srgb, var(--rz-neg) 38%, transparent);
+    background: color-mix(in srgb, var(--rz-neg) 9%, transparent);
+  }
+}
+
+/* =====================================================
+   LAYOUT FIX: full height + no dark strip
+   These rules apply only while the Sales Report is open.
+   ===================================================== */
+
+/* paint everything behind the page in the theme colour,
+   so nothing dark shows below the sidebar when scrolling */
+html:has(.rz-page),
+body:has(.rz-page),
+#root:has(.rz-page) {
+  margin: 0;
+  min-height: 100%;
+  background: #EAF7FF;
+}
+
+html:has(.rz-page.rz-dark),
+body:has(.rz-page.rz-dark),
+#root:has(.rz-page.rz-dark) {
+  background: #060406;
+}
+
+/* let the layout grow with the report instead of
+   stopping at one screen height */
+#root .admin-shell:has(.rz-page) {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-height: none;
+  align-items: stretch;
+  background: #EAF7FF;
+}
+
+#root .admin-shell:has(.rz-page.rz-dark) {
+  background: #060406;
+}
+
+#root .admin-shell:has(.rz-page) :is(.admin-main, .admin-content) {
+  height: auto;
+  max-height: none;
+  min-width: 0;
+}
+
+/* the frame fills the screen even before a report is loaded */
+.rz-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.rz-app {
+  flex: 1 0 auto;
+}
+
+/* wider filter fields so the date range is not cut off */
+@media (min-width: 701px) {
+  .rz-filter-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   }
 }

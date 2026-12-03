@@ -398,7 +398,11 @@ export default function AdminSidebar({
                   right and leaves the ticket stub (see the CSS). */}
               <span className="mini-sidebar-wordmark">
                 <img
-                  src="/RIZZTIX_LOGO_BLACK.png"
+                  src={
+                    theme === "dark"
+                      ? "/RIZZTIX_LOGO_WHITE.png"
+                      : "/RIZZTIX_LOGO_BLACK.png"
+                  }
                   alt=""
                   className="mini-sidebar-logo"
                 />
