@@ -1,5 +1,5 @@
 /* =====================================================
-   RIZZTIXX - ADMIN SIDEBAR  (v4)
+   RIZZTIXX - ADMIN SIDEBAR  (v4.1 - logo position fix)
    Plum glass theme · mauve gradient pills · smooth rail
    + Progress scrollbar + Logo morph
    -----------------------------------------------------
@@ -8,10 +8,10 @@
             component sets automatically from your page.
    Icons keep the SAME x-position in both states, so the
    collapse animation only changes width + fades labels.
-   Logo:    ONE image. When the sidebar collapses, the
-            wordmark is clipped away from the right and the
-            ticket stub stays (same speed + easing as the
-            sidebar, so they move together).
+   Logo:    ONE image, centred in the header. When the
+            sidebar collapses, the wordmark is clipped away
+            from the right and the ticket stub stays,
+            centred in the rail.
    ===================================================== */
 
 .mini-sidebar,
@@ -54,28 +54,34 @@
   /* size */
   --sb-w: 272px;
   --sb-w-collapsed: 80px;
-  /* ---- LOGO SIZE (the only numbers you need to change) ----
+
+  /* ---- LOGO SIZE ----
      --sb-logo-h-open : logo height, expanded
      --sb-logo-h-mini : logo height, collapsed
-     --sb-logo-ratio  : width / height.  2.2231 = the real shape of the
-                        logo. 3.2 = stretched to 144% (logo 230 x 72px).
-                        Expanded logo can be at most 232px wide.
+     --sb-logo-ratio  : width / height. Keep 2.2231, otherwise
+                        the logo gets stretched.
      --sb-header-pad  : space above + below the logo in the header */
   --sb-logo-h-open: 50px;
   --sb-logo-h-mini: min(48px, var(--sb-logo-h-open));
-  --sb-logo-ratio: 2.3;
-  margin: 0;
-  
+  --sb-logo-ratio: 2.2231;
   --sb-header-pad: 22px;
+
+  /* ---- LOGO POSITION (fine tuning) ----
+     --sb-logo-x    : expanded,  + moves right, - moves left
+     --sb-logo-y    : both,      + moves down,  - moves up
+     --sb-stub-x    : collapsed, + moves right, - moves left
+     --sb-stub-part : how much of the logo width is the ticket stub */
+  --sb-logo-x: 0px;
+  --sb-logo-y: 0px;
+  --sb-stub-x: 0px;
+  --sb-stub-part: 0.32;
+
   --sb-logo-h: var(--sb-logo-h-open);
   --sb-logo-w: calc(var(--sb-logo-h) * var(--sb-logo-ratio));
   --sb-header-h: calc(var(--sb-logo-h-open) + var(--sb-header-pad));
+  --sb-stub-w: calc(var(--sb-logo-w) * var(--sb-stub-part));
 
-  /* collapsed: width of the ticket stub, and the shift that centres
-     it in the rail (header has 20px left padding) */
-  --sb-stub-w: calc(var(--sb-logo-w) * 0.32);
-  --sb-stub-shift: calc((var(--sb-w-collapsed) - var(--sb-stub-w)) / 2 - 20px);
-
+  margin: 0;
   width: var(--sb-w);
   min-width: 0;
   height: 100vh;
@@ -192,17 +198,17 @@
 /* =====================================================
    HEADER + LOGO MORPH
    .mini-sidebar-wordmark is a window that is exactly as
-   big as the logo artwork. The image inside never changes
-   size - only the window narrows when the sidebar
-   collapses, so the wordmark is clipped away from the
-   right and the ticket stub is left behind.
+   big as the logo artwork. It is centred in the header;
+   when the sidebar collapses the window narrows to the
+   ticket stub and stays centred.
    ===================================================== */
 
 .mini-sidebar-header {
   position: relative;
+  flex: none;
   height: var(--sb-header-h);
   min-height: var(--sb-header-h);
-  padding: 0 20px;
+  padding: 0;
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--sb-border);
@@ -212,9 +218,17 @@
   display: flex;
   align-items: center;
   width: 100%;
+  height: 100%;
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
   text-decoration: none;
   border-radius: 12px;
+}
+
+.mini-sidebar .mini-sidebar-brand:focus-visible {
+  outline-offset: -4px;
 }
 
 /* the window */
@@ -224,8 +238,9 @@
   flex: none;
   width: var(--sb-logo-w);
   height: var(--sb-logo-h);
-  margin-left: 0;
+  margin-left: calc((100% - var(--sb-logo-w)) / 2 + var(--sb-logo-x));
   overflow: hidden;
+  transform: translateY(var(--sb-logo-y));
   transition:
     width var(--sb-speed) var(--sb-ease),
     height var(--sb-speed) var(--sb-ease),
@@ -235,7 +250,7 @@
 /* the artwork.
    Your PNG is a square canvas with the ticket in the middle,
    so the image is scaled up and shifted until the ticket
-   fills the window exactly (no cut edges, no empty margins). */
+   fills the window exactly. */
 .mini-sidebar .mini-sidebar-logo {
   position: absolute;
   left: calc(var(--sb-logo-w) * -0.016512);
@@ -244,8 +259,8 @@
   width: calc(var(--sb-logo-w) * 1.03236);
   height: calc(var(--sb-logo-h) * 2.29515);
   max-width: none;
+  margin: 0;
   object-fit: fill;
-  mix-blend-mode: multiply;
   transition:
     left var(--sb-speed) var(--sb-ease),
     top var(--sb-speed) var(--sb-ease),
@@ -255,7 +270,6 @@
   -webkit-user-drag: none;
 }
 
-/* dark theme: black logo -> white */
 .mini-sidebar[data-sb-theme="dark"] .mini-sidebar-logo {
   filter: none;
   mix-blend-mode: normal;
@@ -266,11 +280,10 @@
   mix-blend-mode: multiply;
 }
 
-/* collapsed: window shrinks to the ticket stub and sits in the
-   middle of the 80px rail */
+/* collapsed: window shrinks to the ticket stub, centred in the rail */
 .mini-sidebar.collapsed .mini-sidebar-wordmark {
   width: var(--sb-stub-w);
-  margin-left: var(--sb-stub-shift);
+  margin-left: calc((100% - var(--sb-stub-w)) / 2 + var(--sb-stub-x));
 }
 
 /* =====================================================
@@ -797,8 +810,8 @@
 
 @media (max-width: 768px) {
   .mini-sidebar {
-    /* smaller logo on phones so it never runs under the close button */
-    --sb-logo-h-open: 56px;
+    /* logo size on phones - stays clear of the close button */
+    --sb-logo-h-open: 50px;
 
     position: fixed;
     top: 0;
@@ -825,10 +838,10 @@
     display: none;
   }
 
-  /* full logo on mobile, even if the desktop rail is collapsed */
+  /* full, centred logo on mobile, even if the desktop rail is collapsed */
   .mini-sidebar.collapsed .mini-sidebar-wordmark {
     width: var(--sb-logo-w);
-    margin-left: 0;
+    margin-left: calc((100% - var(--sb-logo-w)) / 2 + var(--sb-logo-x));
   }
 
   .mini-sidebar.collapsed .mini-sidebar-section-title span,
