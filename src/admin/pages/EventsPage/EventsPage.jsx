@@ -471,14 +471,32 @@ function useHostFlush(rootRef, watch) {
 
 /* =====================================================
    POPOVER (shared by the select, the calendar and the row menu)
-   Opens in a portal with fixed positioning, so it is never
-   clipped by a table or card with overflow: hidden. It is
-   mounted inside the page root, so the light/dark variables
-   still apply.
+   Rendered directly under <body>, so no parent transform,
+   filter or overflow can shift or clip it. The wrapper copies
+   the page classes, so light/dark variables still apply.
 ===================================================== */
 
-const portalHost = (el) =>
-  (el && el.closest(".add-event-page, .admin-events-page")) || document.body;
+const portalHost = (anchor) => {
+  const page = anchor?.closest(".add-event-page, .admin-events-page");
+  if (!page) return document.body;
+
+  let host = document.getElementById("ux-portal");
+
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "ux-portal";
+    document.body.appendChild(host);
+  }
+
+  const cls = `${page.className} ux-portal`;
+  if (host.className !== cls) host.className = cls;
+
+  return host;
+};
+
+const POP_GAP = 8; // space between field and popup
+const POP_EDGE = 8; // minimum space from screen edge
+const LIST_MAX = 300; // tallest dropdown list
 
 function usePopover(open, close, anchorRef, popRef, options = {}) {
   const { width, minWidth = 0, align = "left" } = options;
@@ -486,28 +504,50 @@ function usePopover(open, close, anchorRef, popRef, options = {}) {
 
   const place = useCallback(() => {
     const anchor = anchorRef.current;
-    if (!anchor) return;
+    const pop = popRef.current;
+    if (!anchor || !pop) return;
 
     const r = anchor.getBoundingClientRect();
-    const w = width
-      ? Math.min(width, window.innerWidth - 16)
-      : Math.max(r.width, minWidth);
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const isList = !width; // selects have no fixed width
 
-    const h = popRef.current ? popRef.current.offsetHeight : 0;
-    const gap = 8;
-    const below = window.innerHeight - r.bottom - gap - 8;
-    const above = r.top - gap - 8;
-    const flip = h > below && above > below;
+    const w = Math.min(width || Math.max(r.width, minWidth), vw - POP_EDGE * 2);
+
+    // set the width first, so the measured height is correct
+    pop.style.width = `${w}px`;
+    const natural = pop.scrollHeight + pop.offsetHeight - pop.clientHeight;
+
+    let h = Math.min(natural, isList ? LIST_MAX : natural, vh - POP_EDGE * 2);
+
+    const below = vh - r.bottom - POP_GAP - POP_EDGE;
+    const above = r.top - POP_GAP - POP_EDGE;
+
+    let top;
+    let side = null; // left position when placed beside the field
+
+    if (h <= below) {
+      top = r.bottom + POP_GAP;
+    } else if (h <= above) {
+      top = r.top - POP_GAP - h;
+    } else if (isList) {
+      // use the bigger side and let the list scroll
+      const down = below >= above;
+      h = Math.max(down ? below : above, Math.min(h, 160));
+      top = down ? r.bottom + POP_GAP : r.top - POP_GAP - h;
+    } else {
+      // no room above or below: sit beside the field, never on top of it
+      top = r.top + r.height / 2 - h / 2;
+      if (r.left - POP_GAP - POP_EDGE >= w) side = r.left - POP_GAP - w;
+      else if (vw - r.right - POP_GAP - POP_EDGE >= w) side = r.right + POP_GAP;
+    }
+
+    top = Math.max(POP_EDGE, Math.min(top, vh - POP_EDGE - h));
 
     const wanted = align === "right" ? r.right - w : r.left;
+    const left = side ?? Math.max(POP_EDGE, Math.min(wanted, vw - w - POP_EDGE));
 
-    setPos({
-      left: Math.min(Math.max(8, wanted), window.innerWidth - w - 8),
-      width: w,
-      top: flip ? "auto" : r.bottom + gap,
-      bottom: flip ? window.innerHeight - r.top + gap : "auto",
-      maxHeight: Math.max(180, flip ? above : below),
-    });
+    setPos({ left, top, width: w, maxHeight: h });
   }, [anchorRef, popRef, width, minWidth, align]);
 
   useLayoutEffect(() => {
@@ -532,18 +572,24 @@ function usePopover(open, close, anchorRef, popRef, options = {}) {
       if (e.key === "Escape") close();
     };
 
+    // ignore scrolling inside the popup itself
+    const onScroll = (e) => {
+      if (popRef.current?.contains(e.target)) return;
+      place();
+    };
+
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", onScroll, true);
 
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("touchstart", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open, close, place, anchorRef, popRef]);
 
@@ -555,7 +601,6 @@ const popStyle = (pos) =>
     ? {
         left: pos.left,
         top: pos.top,
-        bottom: pos.bottom,
         width: pos.width,
         maxHeight: pos.maxHeight,
       }
@@ -1813,9 +1858,7 @@ export default function EventsPage({ theme = "auto" }) {
 
                 <DateRangePicker
                   id="ev-date"
-                  align="right"
                   clearable
-                  presets
                   end={dateRange.end}
                   onChange={setDateRange}
                   placeholder="Any date"

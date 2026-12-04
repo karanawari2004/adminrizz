@@ -1385,3 +1385,27 @@
   .ux-option { padding: 11px 12px; }
   .ux-cal-arrow { width: 34px; height: 34px; }
 }
+/* =========================================================
+   POPOVER POSITION FIX (keep at the very end)
+========================================================= */
+
+/* wrapper under <body>: passes theme variables, draws no box */
+#ux-portal.ux-portal { display: contents !important; }
+
+.ux-pop {
+  box-sizing: border-box;
+  margin: 0;
+  z-index: 10000;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* the filter card must not move while a popup is attached to it */
+.ev-filters:hover { transform: none; }
+
+/* compact calendar, so it fits above or below the field */
+.ux-pop.ux-cal { padding: 10px 12px; }
+.ux-cal .ux-cal-nav { margin-bottom: 4px; }
+.ux-cal .ux-cal-cell { height: 30px; }
+.ux-cal .ux-cal-day { width: 28px; height: 28px; font-size: 0.8rem; }
+.ux-cal .ux-cal-footer { margin-top: 8px; padding-top: 8px; }
