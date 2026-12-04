@@ -1409,3 +1409,52 @@
 .ux-cal .ux-cal-cell { height: 30px; }
 .ux-cal .ux-cal-day { width: 28px; height: 28px; font-size: 0.8rem; }
 .ux-cal .ux-cal-footer { margin-top: 8px; padding-top: 8px; }
+
+/* =========================================================
+   CALENDAR GUARD
+   Stops global app CSS (button / dialog styles) from moving
+   or restyling the calendar.
+========================================================= */
+#ux-portal .ux-pop {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+#ux-portal .ux-cal { height: auto !important; text-align: left; line-height: 1.4; }
+
+#ux-portal .ux-cal button {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#ux-portal .ux-cal-arrow { width: 30px; height: 30px; padding: 0; }
+#ux-portal .ux-cal-day { width: 28px; height: 28px; padding: 0; }
+#ux-portal .ux-cal-arrow svg { display: block; flex: none; width: 16px; height: 16px; }
+
+/* ---------- dark theme colours ---------- */
+#ux-portal.rz-dark .ux-cal {
+  background: #171217;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4eef3;
+}
+
+#ux-portal.rz-dark .ux-cal-arrow {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #f4eef3;
+}
+
+#ux-portal.rz-dark .ux-cal-day:not(.is-start):not(.is-end) { background: transparent; color: #f4eef3; }
+#ux-portal.rz-dark .ux-cal-day:not(.is-start):not(.is-end):hover { background: rgba(216, 168, 211, 0.22); }
+#ux-portal.rz-dark .ux-cal-day.is-outside:not(.is-start):not(.is-end) { color: #a998a5; }

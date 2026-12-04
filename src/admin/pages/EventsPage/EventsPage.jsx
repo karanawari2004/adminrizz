@@ -498,8 +498,31 @@ const POP_GAP = 8; // space between field and popup
 const POP_EDGE = 8; // minimum space from screen edge
 const LIST_MAX = 300; // tallest dropdown list
 
+// Scroll just enough for the popup to fit under its field. Works for the
+// window and for a scrolling wrapper around the page.
+const makeRoomBelow = (anchor, pop, width) => {
+  pop.style.width = `${width}px`;
+
+  const r = anchor.getBoundingClientRect();
+  let need = Math.min(
+    Math.ceil(pop.offsetHeight + POP_GAP + POP_EDGE - (window.innerHeight - r.bottom)) + 4,
+    r.top - POP_EDGE // never push the field off the screen
+  );
+
+  for (let el = anchor.parentElement; el && need > 0; el = el.parentElement) {
+    const isPage = el === document.body || el === document.documentElement;
+    if (isPage || !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
+
+    const before = el.scrollTop;
+    el.scrollBy({ top: need, behavior: "instant" });
+    need -= el.scrollTop - before;
+  }
+
+  if (need > 0) window.scrollBy({ top: need, behavior: "instant" });
+};
+
 function usePopover(open, close, anchorRef, popRef, options = {}) {
-  const { width, minWidth = 0, align = "left" } = options;
+  const { width, minWidth = 0, align = "left", preferBelow = false } = options;
   const [pos, setPos] = useState(null);
 
   const place = useCallback(() => {
@@ -551,9 +574,21 @@ function usePopover(open, close, anchorRef, popRef, options = {}) {
   }, [anchorRef, popRef, width, minWidth, align]);
 
   useLayoutEffect(() => {
-    if (open) place();
-    else setPos(null);
-  }, [open, place]);
+    if (!open) {
+      setPos(null);
+      return undefined;
+    }
+
+    if (preferBelow && anchorRef.current && popRef.current) {
+      makeRoomBelow(anchorRef.current, popRef.current, width);
+    }
+
+    place();
+
+    // measure once more after the browser has finished laying out
+    const frame = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(frame);
+  }, [open, place, preferBelow, width, anchorRef, popRef]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -811,6 +846,7 @@ function DateRangePicker({
   const pos = usePopover(open, close, anchorRef, popRef, {
     width: 300,
     align,
+    preferBelow: true,
   });
 
   const today = startOfDay(new Date());
