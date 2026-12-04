@@ -9,6 +9,7 @@ export default function AddLayout({
   deleteSlot,
   error,
   form,
+  isEditing,
   removeArea,
   saveLayout,
   selectedArea,
@@ -28,8 +29,10 @@ export default function AddLayout({
       <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".1s" }}>
         <div className="vt-g-title vt-nomb">
           <div>
-            <h3>New Layout</h3>
-            <span className="vt-muted vt-sm">Set up the areas and schedule</span>
+            <h3>{isEditing ? "Edit Layout" : "New Layout"}</h3>
+            <span className="vt-muted vt-sm">
+              {isEditing ? "Update the areas and schedule" : "Set up the areas and schedule"}
+            </span>
           </div>
           <div className="vt-pills">
             <button
@@ -47,7 +50,7 @@ export default function AddLayout({
               {showSchedule ? "Hide Layout & Schedule" : "Show Layout & Schedule"}
             </button>
             <button className="vt-cta sm" type="button" onClick={saveLayout}>
-              Save <Icon name="check" size={15} sw={2.4} />
+              {isEditing ? "Update" : "Save"} <Icon name="check" size={15} sw={2.4} />
             </button>
           </div>
         </div>
@@ -65,6 +68,7 @@ export default function AddLayout({
                 <span className="vt-dd-label">View key (slug, unique per club)</span>
                 <input
                   className="vt-input"
+                  placeholder="e.g. main-floor"
                   value={form.viewKey}
                   onChange={(event) => setField("viewKey", event.target.value)}
                 />
@@ -117,13 +121,13 @@ export default function AddLayout({
                 </thead>
                 <tbody>
                   {form.slots.map((slot) => (
-                    <tr key={slot.key}>
+                    <tr key={slot.uid}>
                       <td>
                         <input
                           className="vt-input sm"
                           value={slot.key}
                           onChange={(event) =>
-                            updateSlot(slot.key, "key", event.target.value)
+                            updateSlot(slot.uid, "key", event.target.value)
                           }
                         />
                       </td>
@@ -133,7 +137,7 @@ export default function AddLayout({
                           placeholder="e.g. Dinner"
                           value={slot.label}
                           onChange={(event) =>
-                            updateSlot(slot.key, "label", event.target.value)
+                            updateSlot(slot.uid, "label", event.target.value)
                           }
                         />
                       </td>
@@ -142,7 +146,7 @@ export default function AddLayout({
                           className="vt-input sm"
                           value={slot.start}
                           onChange={(event) =>
-                            updateSlot(slot.key, "start", event.target.value)
+                            updateSlot(slot.uid, "start", event.target.value)
                           }
                         />
                       </td>
@@ -151,7 +155,7 @@ export default function AddLayout({
                           className="vt-input sm"
                           value={slot.end}
                           onChange={(event) =>
-                            updateSlot(slot.key, "end", event.target.value)
+                            updateSlot(slot.uid, "end", event.target.value)
                           }
                         />
                       </td>
@@ -159,7 +163,7 @@ export default function AddLayout({
                         <button
                           className="vt-btn-o danger"
                           type="button"
-                          onClick={() => deleteSlot(slot.key)}
+                          onClick={() => deleteSlot(slot.uid)}
                         >
                           Delete
                         </button>

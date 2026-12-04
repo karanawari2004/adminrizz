@@ -84,12 +84,6 @@ const CLUBS = [
   { id: "6a89a327315c25b2574a63d9", name: "Sunset Lounge", slug: "sunset-lounge", ini: "SL" },
 ];
 
-const INITIAL_LAYOUTS = [
-  { id: 1, title: "Beach Deck", viewKey: "beach-deck", sort: 0, areas: 4, slots: 1, timezone: "Asia/Kolkata" },
-  { id: 2, title: "MAIN FLOOR", viewKey: "main-floor", sort: 0, areas: 4, slots: 1, timezone: "Asia/Kolkata" },
-  { id: 3, title: "Thalassa Layout", viewKey: "thalassa", sort: 0, areas: 2, slots: 1, timezone: "Asia/Kolkata" },
-];
-
 const TIMEZONES = [
   { v: "Asia/Kolkata", d: "India · UTC+05:30", ini: "IN" },
   { v: "Asia/Dubai", d: "UAE · UTC+04:00", ini: "AE" },
@@ -108,12 +102,11 @@ const AVAILABILITY = [
 const statusColor = (s) =>
   s === "sold" ? "var(--vt-neg)" : s === "unavailable" ? "var(--vt-h3)" : "var(--vt-pos)";
 
-const newSlot = () => ({
-  key: `slot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-  label: "",
-  start: "20:00",
-  end: "23:00",
-});
+// uid never changes (used by React); key is editable by the user
+const newSlot = () => {
+  const uid = `slot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  return { uid, key: uid, label: "", start: "20:00", end: "23:00" };
+};
 
 const newArea = (n) => ({
   id: `area_${Date.now()}_${n}`,
@@ -128,12 +121,39 @@ const newArea = (n) => ({
 });
 
 const emptyForm = () => ({
-  viewKey: "main-floor",
+  viewKey: "",
   title: "",
   timezone: "Asia/Kolkata",
   sort: 0,
   slots: [newSlot()],
   areas: [newArea(1)],
+});
+
+// Sample layouts (replace with your API data)
+const sampleLayout = (id, title, viewKey, areaCount) => ({
+  id,
+  title,
+  viewKey,
+  sort: 0,
+  timezone: "Asia/Kolkata",
+  slots: [newSlot()],
+  areas: Array.from({ length: areaCount }, (_, i) => newArea(i + 1)),
+});
+
+const INITIAL_LAYOUTS = [
+  sampleLayout(1, "Beach Deck", "beach-deck", 4),
+  sampleLayout(2, "MAIN FLOOR", "main-floor", 4),
+  sampleLayout(3, "Thalassa Layout", "thalassa", 2),
+];
+
+// Copy for the form, so unsaved changes never touch the saved layout
+const toForm = (layout) => ({
+  viewKey: layout.viewKey,
+  title: layout.title,
+  timezone: layout.timezone,
+  sort: layout.sort,
+  slots: layout.slots.map((s) => ({ ...s, uid: s.uid || s.key })),
+  areas: layout.areas.map((a) => ({ ...a })),
 });
 
 /* =====================================================
@@ -353,6 +373,8 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
   const [showSchedule, setShowSchedule] = useState(true);
   const [selectedAreaId, setSelectedAreaId] = useState(null);
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState(null); // null = adding a new layout
+  const isEditing = editingId !== null;
 
   const clubOptions = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -370,15 +392,15 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
   /* ---------- form helpers ---------- */
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const updateSlot = (key, field, value) =>
+  const updateSlot = (uid, field, value) =>
     setForm((f) => ({
       ...f,
-      slots: f.slots.map((s) => (s.key === key ? { ...s, [field]: value } : s)),
+      slots: f.slots.map((s) => (s.uid === uid ? { ...s, [field]: value } : s)),
     }));
 
   const addSlot = () => setForm((f) => ({ ...f, slots: [...f.slots, newSlot()] }));
-  const deleteSlot = (key) =>
-    setForm((f) => ({ ...f, slots: f.slots.filter((s) => s.key !== key) }));
+  const deleteSlot = (uid) =>
+    setForm((f) => ({ ...f, slots: f.slots.filter((s) => s.uid !== uid) }));
 
   const updateArea = (id, patch) =>
     setForm((f) => ({
@@ -397,33 +419,40 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
     if (selectedAreaId === id) setSelectedAreaId(null);
   };
 
-  const openForm = () => {
-    const f = emptyForm();
+  const showForm = (f, id) => {
     setForm(f);
-    setSelectedAreaId(f.areas[0].id);
+    setEditingId(id);
+    setSelectedAreaId(f.areas[0]?.id ?? null);
     setShowSchedule(true);
     setError("");
     setView("form");
   };
+
+  const openForm = () => showForm(emptyForm(), null);
+  const openEdit = (layout) => showForm(toForm(layout), layout.id);
 
   const saveLayout = () => {
     if (!form.title.trim()) return setError("Title is required.");
     if (!form.viewKey.trim()) return setError("View key is required.");
     if (form.areas.some((a) => !a.label.trim())) return setError("Every area needs a label.");
 
-    setLayouts((l) => [
-      ...l,
-      {
-        id: Date.now(),
-        title: form.title,
-        viewKey: form.viewKey,
-        sort: Number(form.sort) || 0,
-        areas: form.areas.length,
-        slots: form.slots.length,
-        timezone: form.timezone,
-      },
-    ]);
-    if (onSaveLayout) onSaveLayout({ clubId: club?.id, ...form });
+    const viewKey = form.viewKey.trim();
+    if (layouts.some((l) => l.id !== editingId && l.viewKey === viewKey)) {
+      return setError("View key is already used by another layout.");
+    }
+
+    const saved = {
+      ...form,
+      id: isEditing ? editingId : Date.now(),
+      title: form.title.trim(),
+      viewKey,
+      sort: Number(form.sort) || 0,
+    };
+
+    setLayouts((list) =>
+      isEditing ? list.map((l) => (l.id === editingId ? saved : l)) : [...list, saved]
+    );
+    if (onSaveLayout) onSaveLayout({ clubId: club?.id, isEditing, ...saved });
     setError("");
     setView("layouts");
   };
@@ -445,7 +474,7 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
       ? "Choose a club to get started"
       : view === "layouts"
       ? `${club?.name} · ${layouts.length} layouts`
-      : `${club?.name} · New layout`;
+      : `${club?.name} · ${isEditing ? "Edit layout" : "New layout"}`;
 
   /* =====================================================
      RENDER HELPERS
@@ -583,12 +612,12 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
                       <span className="vt-code">{l.viewKey}</span>
                     </td>
                     <td>{l.sort}</td>
-                    <td>{l.areas}</td>
-                    <td>{l.slots}</td>
+                    <td>{l.areas.length}</td>
+                    <td>{l.slots.length}</td>
                     <td>{l.timezone}</td>
                     <td>
                       <div className="vt-actions">
-                        <button className="vt-btn-o" type="button">
+                        <button className="vt-btn-o" type="button" onClick={() => openEdit(l)}>
                           Edit
                         </button>
                         <button className="vt-btn-o danger" type="button" onClick={() => deleteLayout(l.id)}>
@@ -646,6 +675,7 @@ export default function VenueTableBookingPage({ onSaveLayout }) {
                 deleteSlot={deleteSlot}
                 error={error}
                 form={form}
+                isEditing={isEditing}
                 removeArea={removeArea}
                 saveLayout={saveLayout}
                 selectedArea={selectedArea}
