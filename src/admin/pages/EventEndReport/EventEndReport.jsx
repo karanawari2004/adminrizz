@@ -1339,39 +1339,33 @@ function PayslipModal({ event, onClose, onDownload }) {
 }
 
 /* =====================================================
-   SCANNER STATUS
+   SCANNER STATUS TOAST (top centre)
 ===================================================== */
 
-function ScannerModal({ event, onClose }) {
-  const ready = event.scanners.every((d) => d.synced && d.closed);
+const scannerResult = (event) => {
+  const pending = event.scanners.filter((d) => !d.synced || !d.closed);
 
-  return (
-    <Modal
-      title="Scanner Status"
-      onClose={onClose}
-      footer={
-        <button type="button" className="er-action" onClick={onClose}>
-          Close
-        </button>
+  return pending.length
+    ? {
+        ok: false,
+        message: `Scanner devices not ready: ${pending
+          .map((d) => d.name)
+          .join(", ")}. Sync and close them before downloading the report.`,
       }
-    >
-      <p className={`er-scan-banner${ready ? " is-ok" : ""}`}>
-        {ready
-          ? "All scanner devices are synced and closed."
-          : "Some devices are not synced or closed. The summary may be incomplete."}
-      </p>
+    : { ok: true, message: "All scanner devices are ready. You can download the report." };
+};
 
-      <section className="er-panel">
-        <h4>{event.name}</h4>
-        {event.scanners.map((d) => (
-          <Row key={d.name} title={d.name} note={`${d.scans} scans`}>
-            <span className={`er-chip${d.synced && d.closed ? " is-ok" : ""}`}>
-              {d.synced ? "Synced" : "Not synced"} · {d.closed ? "Closed" : "Open"}
-            </span>
-          </Row>
-        ))}
-      </section>
-    </Modal>
+function Toast({ toast, onClose }) {
+  return (
+    <Portal>
+      <div className={`er-toast${toast.ok ? " is-ok" : ""}`} role={toast.ok ? "status" : "alert"}>
+        <i aria-hidden="true">{toast.ok ? <IconCheck /> : "!"}</i>
+        <span>{toast.message}</span>
+        <button type="button" onClick={onClose} aria-label="Close message">
+          <IconClose />
+        </button>
+      </div>
+    </Portal>
   );
 }
 
@@ -1423,7 +1417,11 @@ export default function EventEndReport({
   const [toDate, setToDate] = useState(DEFAULT_TO);
   const [selectedEvent, setSelectedEvent] = useState("");
   const [format, setFormat] = useState("csv");
-  const [modal, setModal] = useState(null); // "payslip" | "scanner" | null
+  const [modal, setModal] = useState(null); // "payslip" | null
+  const [checking, setChecking] = useState(false);
+  const [toast, setToast] = useState(null); // { ok, message }
+  const checkTimer = useRef(null);
+  const [activeAction, setActiveAction] = useState(""); // last clicked button
 
   const clubSelected = club !== "All Partners";
 
@@ -1469,6 +1467,32 @@ export default function EventEndReport({
   };
 
   const current = available.find((e) => e.id === selectedEvent);
+
+  // forget an old result when the selected event changes
+  useEffect(() => {
+    setChecking(false);
+    setToast(null);
+    return () => clearTimeout(checkTimer.current);
+  }, [selectedEvent]);
+
+  // hide the message after a few seconds
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const checkScanners = () => {
+    if (!current || checking) return;
+    setToast(null);
+    setChecking(true);
+
+    // dummy delay: replace with your scanner status API call
+    checkTimer.current = setTimeout(() => {
+      setChecking(false);
+      setToast(scannerResult(current));
+    }, 900);
+  };
 
   const handleDownload = () => {
     if (!current) return;
@@ -1633,22 +1657,37 @@ export default function EventEndReport({
                 />
               </div>
 
-              <button type="button" className="er-action" disabled={!current} onClick={() => setModal("scanner")}>
-                Check Scanner Status
-              </button>
+              {[
+                {
+                  key: "scanner",
+                  label: checking ? "Checking..." : "Check Scanner Status",
+                  run: checkScanners,
+                  icon: checking && <i className="er-spinner" />,
+                  busy: checking,
+                },
+                { key: "summary", label: "Download Event Summary", run: handleDownload, icon: <IconDownload /> },
+                { key: "invoice", label: "Download Invoice", run: handleInvoice },
+                { key: "payslip", label: "Payslip", run: () => setModal("payslip") },
+              ].map((action) => {
+                const isActive = Boolean(current) && activeAction === action.key;
 
-              <button type="button" className="er-download-button" disabled={!current} onClick={handleDownload}>
-                <IconDownload />
-                Download Event Summary
-              </button>
-
-              <button type="button" className="er-action" disabled={!current} onClick={handleInvoice}>
-                Download Invoice
-              </button>
-
-              <button type="button" className="er-action" disabled={!current} onClick={() => setModal("payslip")}>
-                Payslip
-              </button>
+                return (
+                  <button
+                    key={action.key}
+                    type="button"
+                    className={`er-action${isActive ? " is-active" : ""}`}
+                    aria-pressed={isActive}
+                    disabled={!current || action.busy}
+                    onClick={() => {
+                      setActiveAction(action.key);
+                      action.run();
+                    }}
+                  >
+                    {action.icon}
+                    {action.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -1663,9 +1702,7 @@ export default function EventEndReport({
         <PayslipModal event={current} onClose={() => setModal(null)} onDownload={handlePayslip} />
       )}
 
-      {modal === "scanner" && current && (
-        <ScannerModal event={current} onClose={() => setModal(null)} />
-      )}
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
     </ThemeContext.Provider>
   );
