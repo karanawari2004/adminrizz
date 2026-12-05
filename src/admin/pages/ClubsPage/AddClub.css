@@ -1,4 +1,3 @@
-
 .admin-clubs-page .admin-club-editor {
   display: flex;
   flex-direction: column;
@@ -53,8 +52,13 @@
     border-color 0.3s, color 0.3s;
 }
 
-.admin-clubs-page .admin-club-back-btn svg { transition: transform 0.4s var(--club-ease); }
-.admin-clubs-page .admin-club-back-btn:hover svg { transform: translateX(-4px); }
+.admin-clubs-page .admin-club-back-btn svg {
+  transition: transform 0.4s var(--club-ease);
+}
+
+.admin-clubs-page .admin-club-back-btn:hover svg {
+  transform: translateX(-4px);
+}
 
 .admin-clubs-page .admin-club-back-btn:hover,
 .admin-clubs-page .admin-club-cancel-btn:hover,
@@ -77,7 +81,9 @@
   gap: 10px;
 }
 
-.admin-clubs-page .admin-club-editor-footer { justify-content: flex-end; }
+.admin-clubs-page .admin-club-editor-footer {
+  justify-content: flex-end;
+}
 
 .admin-clubs-page .admin-club-error-banner {
   padding: 12px 16px;
@@ -102,7 +108,9 @@
   gap: 14px;
 }
 
-.admin-clubs-page .admin-club-section-card { padding: 24px; }
+.admin-clubs-page .admin-club-section-card {
+  padding: 24px;
+}
 
 .admin-clubs-page .admin-club-section-head {
   display: flex;
@@ -171,7 +179,9 @@
   min-width: 0;
 }
 
-.admin-clubs-page .admin-club-field-full { grid-column: 1 / -1; }
+.admin-clubs-page .admin-club-field-full {
+  grid-column: 1 / -1;
+}
 
 .admin-clubs-page .admin-club-field label {
   margin-left: 4px;
@@ -221,7 +231,9 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--club-accent) 22%, transparent);
 }
 
-.admin-clubs-page .admin-club-field:focus-within > label { color: var(--club-accent); }
+.admin-clubs-page .admin-club-field:focus-within > label {
+  color: var(--club-accent);
+}
 
 .admin-clubs-page .admin-club-field input,
 .admin-clubs-page .admin-club-field select,
@@ -261,19 +273,20 @@
 /* ---- Logo uploader ---- */
 .admin-clubs-page .admin-club-logo-row {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .admin-clubs-page .admin-club-logo-preview {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 64px;
   height: 64px;
   overflow: hidden;
-  border: 1px dashed var(--club-pill-line);
-  border-radius: 18px;
+  border: 1px solid var(--club-line);
+  border-radius: 10px;
   background: var(--club-field);
   color: var(--club-muted);
   font-size: 0.68rem;
@@ -294,11 +307,33 @@
 
 .admin-clubs-page .admin-club-logo-controls {
   display: flex;
-  align-items: center;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  min-width: 180px;
 }
 
-.admin-clubs-page .admin-club-upload-btn,
+.admin-clubs-page .admin-club-field input.admin-club-file-input {
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  line-height: 34px;
+  cursor: pointer;
+}
+
+.admin-clubs-page .admin-club-file-input::file-selector-button {
+  height: 34px;
+  margin-right: 12px;
+  padding: 0 12px;
+  border: 0;
+  background: #ffffff;
+  color: #111827;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .admin-clubs-page .admin-club-add-images-btn {
   display: inline-flex;
   align-items: center;
@@ -315,12 +350,10 @@
     border-color 0.3s, box-shadow 0.4s;
 }
 
-.admin-clubs-page .admin-club-upload-btn svg,
 .admin-clubs-page .admin-club-add-images-btn svg {
   transition: transform 0.4s var(--club-ease);
 }
 
-.admin-clubs-page .admin-club-upload-btn:hover,
 .admin-clubs-page .admin-club-add-images-btn:hover:not(.is-disabled) {
   color: var(--club-pa-fg);
   background: linear-gradient(120deg, var(--club-pa1), var(--club-pa2));
@@ -329,7 +362,6 @@
   transform: translateY(-3px);
 }
 
-.admin-clubs-page .admin-club-upload-btn:hover svg,
 .admin-clubs-page .admin-club-add-images-btn:hover:not(.is-disabled) svg {
   transform: translateY(-2px) scale(1.15);
 }
@@ -340,8 +372,8 @@
 }
 
 .admin-clubs-page .admin-club-remove-btn {
-  height: 42px;
-  padding: 0 16px;
+  height: 34px;
+  padding: 0 14px;
   color: var(--club-neg);
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--club-neg) 55%, transparent);
@@ -357,25 +389,29 @@
   transform: translateY(-2px);
 }
 
-/* ---- Color pickers ---- */
+/* ---- Color pickers (swatch on top, hex input below) ---- */
 .admin-clubs-page .admin-club-color-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .admin-clubs-page input.admin-club-color-picker,
 .admin-shell[data-theme] .admin-clubs-page input.admin-club-color-picker {
-  width: 52px;
-  min-width: 52px;
-  height: 48px;
-  min-height: 48px;
-  padding: 4px !important;
-  border-radius: 999px;
+  align-self: flex-start;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 2px !important;
+  border-radius: 8px;
   cursor: pointer;
 }
 
-.admin-clubs-page input.admin-club-color-picker:hover { transform: scale(1.08); }
+.admin-clubs-page input.admin-club-color-picker:hover {
+  transform: scale(1.08);
+}
 
 .admin-clubs-page .admin-club-theme-preview {
   display: flex;
@@ -416,6 +452,35 @@
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 
+/* ---- Table booking fees box ---- */
+.admin-clubs-page .admin-club-fees-box {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--club-line);
+  border-radius: 12px;
+}
+
+.admin-clubs-page .admin-club-fees-box h4 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  color: var(--club-fg);
+}
+
+.admin-clubs-page .admin-club-form-grid.admin-club-fees-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+/* keeps both inputs level when one label wraps */
+.admin-clubs-page .admin-club-fees-grid .admin-club-field label {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  column-gap: 4px;
+  min-height: 3.6em;
+}
+
 /* ---- Accordion ---- */
 .admin-clubs-page .admin-club-accordion {
   margin-top: 20px;
@@ -425,7 +490,9 @@
   transition: border-color 0.3s;
 }
 
-.admin-clubs-page .admin-club-accordion:hover { border-color: var(--club-pill-line); }
+.admin-clubs-page .admin-club-accordion:hover {
+  border-color: var(--club-pill-line);
+}
 
 .admin-clubs-page .admin-club-accordion-btn {
   display: flex;
@@ -516,7 +583,9 @@
   transform: translateY(-4px);
 }
 
-.admin-clubs-page .admin-club-gallery-item:active { cursor: grabbing; }
+.admin-clubs-page .admin-club-gallery-item:active {
+  cursor: grabbing;
+}
 
 .admin-clubs-page .admin-club-gallery-item img {
   width: 100%;
@@ -525,7 +594,9 @@
   transition: transform 0.7s var(--club-ease);
 }
 
-.admin-clubs-page .admin-club-gallery-item:hover img { transform: scale(1.12); }
+.admin-clubs-page .admin-club-gallery-item:hover img {
+  transform: scale(1.12);
+}
 
 .admin-clubs-page .admin-club-gallery-remove {
   position: absolute;
@@ -581,7 +652,9 @@
   font-size: 0.9rem;
 }
 
-.admin-clubs-page .admin-club-minisite-head svg { transition: transform 0.5s var(--club-ease); }
+.admin-clubs-page .admin-club-minisite-head svg {
+  transition: transform 0.5s var(--club-ease);
+}
 
 .admin-clubs-page .admin-club-minisite-card:hover .admin-club-minisite-head svg {
   transform: scale(1.25) rotate(-8deg);
@@ -593,7 +666,11 @@
   border-radius: 20px;
   resize: vertical;
 }
-.admin-clubs-page .admin-club-editor-header, .admin-clubs-page .admin-club-editor-footer, .admin-clubs-page .admin-club-section-card {
+
+/* ---- Cards ---- */
+.admin-clubs-page .admin-club-editor-header,
+.admin-clubs-page .admin-club-editor-footer,
+.admin-clubs-page .admin-club-section-card {
   --mx: 50%;
   --my: 0%;
   position: relative;
@@ -611,12 +688,15 @@
     background 0.5s,
     border-color 0.45s;
 }
+
 .admin-clubs-page .admin-club-section-card:nth-child(1) { animation-delay: 0.1s; }
 .admin-clubs-page .admin-club-section-card:nth-child(2) { animation-delay: 0.14s; }
 .admin-clubs-page .admin-club-section-card:nth-child(3) { animation-delay: 0.18s; }
 .admin-clubs-page .admin-club-section-card:nth-child(4) { animation-delay: 0.22s; }
-.admin-clubs-page .admin-club-section-card:nth-child(5) { animation-delay: 0.26s; }
-.admin-clubs-page .admin-club-editor-header::after, .admin-clubs-page .admin-club-editor-footer::after, .admin-clubs-page .admin-club-section-card::after {
+
+.admin-clubs-page .admin-club-editor-header::after,
+.admin-clubs-page .admin-club-editor-footer::after,
+.admin-clubs-page .admin-club-section-card::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -629,19 +709,20 @@
 }
 
 @media (hover: hover) {
-  .admin-clubs-page .admin-club-editor-header:hover, .admin-clubs-page .admin-club-editor-footer:hover, .admin-clubs-page .admin-club-section-card:hover {
-    transform: translateY(-6px);
+  .admin-clubs-page .admin-club-editor-header:hover,
+  .admin-clubs-page .admin-club-editor-footer:hover,
+  .admin-clubs-page .admin-club-section-card:hover {
+    transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--club-accent) 55%, var(--club-line));
     box-shadow:
       inset 0 1px 0 var(--club-edge),
       0 0 0 1px color-mix(in srgb, var(--club-accent) 22%, transparent),
       var(--club-lift);
   }
-  .admin-clubs-page .admin-club-editor-header:hover, .admin-clubs-page .admin-club-editor-footer:hover, .admin-clubs-page .admin-club-section-card:hover {
-    transform: translateY(-2px);
-  }
 
-  .admin-clubs-page .admin-club-editor-header:hover::after, .admin-clubs-page .admin-club-editor-footer:hover::after, .admin-clubs-page .admin-club-section-card:hover::after {
+  .admin-clubs-page .admin-club-editor-header:hover::after,
+  .admin-clubs-page .admin-club-editor-footer:hover::after,
+  .admin-clubs-page .admin-club-section-card:hover::after {
     opacity: 1;
   }
 
@@ -650,20 +731,25 @@
     color: var(--club-accent);
   }
 }
-.admin-clubs-page .admin-club-section-card > *, .admin-clubs-page .admin-club-editor-header > *, .admin-clubs-page .admin-club-editor-footer > * {
+
+.admin-clubs-page .admin-club-section-card > *,
+.admin-clubs-page .admin-club-editor-header > *,
+.admin-clubs-page .admin-club-editor-footer > * {
   position: relative;
   z-index: 1;
 }
-@media (max-width: 900px) {
 
-  .admin-clubs-page .admin-club-form-grid, .admin-clubs-page .admin-club-minisite-grid {
+@media (max-width: 900px) {
+  .admin-clubs-page .admin-club-form-grid,
+  .admin-clubs-page .admin-club-minisite-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 600px) {
-
-  .admin-clubs-page .admin-club-section-card, .admin-clubs-page .admin-club-editor-header, .admin-clubs-page .admin-club-editor-footer {
+  .admin-clubs-page .admin-club-section-card,
+  .admin-clubs-page .admin-club-editor-header,
+  .admin-clubs-page .admin-club-editor-footer {
     padding: 16px;
   }
 }

@@ -2311,3 +2311,135 @@ body:has(.rz-page.rz-dark),
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* =====================================================
+   LAYOUT FIX: fixed sidebar, only the report scrolls
+   These rules apply only while the Sales Report is open.
+   ===================================================== */
+html:has(.rz-page),
+body:has(.rz-page),
+#root:has(.rz-page) {
+  margin: 0;
+  min-height: 100%;
+  background: #EAF7FF;
+}
+
+html:has(.rz-page.rz-dark),
+body:has(.rz-page.rz-dark),
+#root:has(.rz-page.rz-dark) {
+  background: #060406;
+}
+
+#root .admin-shell:has(.rz-page) {
+  align-items: stretch;
+  background: #EAF7FF;
+}
+
+#root .admin-shell:has(.rz-page.rz-dark) {
+  background: #060406;
+}
+
+/* the frame fills the screen even before a report is loaded */
+.rz-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.rz-app {
+  flex: 1 0 auto;
+}
+
+/* ---------- desktop / laptop: window never scrolls ---------- */
+@media (min-width: 769px) {
+  html:has(.rz-page),
+  body:has(.rz-page),
+  #root:has(.rz-page) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* shell is exactly one screen tall */
+  #root .rz-shell {
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* only the side that holds the report scrolls */
+  #root .rz-shell > :is(.rz-host, .rz-page) {
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ---------- phone / tablet drawer: normal page scroll ---------- */
+@media (max-width: 768px) {
+  #root .admin-shell:has(.rz-page) {
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+  }
+
+  #root .admin-shell:has(.rz-page) :is(.admin-main, .admin-content) {
+    height: auto;
+    max-height: none;
+    min-width: 0;
+  }
+}
+
+/* wider filter fields so the date range is not cut off */
+@media (min-width: 701px) {
+  .rz-filter-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+}
