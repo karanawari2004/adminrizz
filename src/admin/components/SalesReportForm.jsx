@@ -307,108 +307,6 @@ function useSystemDark() {
   return dark;
 }
 
-/* =====================================================
-   PROFILE MENU (glass popup on the avatar)
-   Name, email and logout.
-   ===================================================== */
-function ProfileMenu({ name, email, role, onLogout, dark }) {
-  const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const btnRef = useRef(null);
-  const popRef = useRef(null);
-  const close = useCallback(() => {
-    setOpen(false);
-    setConfirm(false);
-  }, [setConfirm, setOpen]);
-  const restoreFocus = useCallback(() => btnRef.current?.focus(), []);
-  const popoverStyle = useAnchoredPopover(open, close, btnRef, popRef, {
-    align: "right",
-    matchAnchor: false,
-    onEscape: restoreFocus,
-  });
-
-  const initials = name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  const toggle = () => {
-    if (open) setConfirm(false);
-    setOpen((o) => !o);
-  };
-
-  const doLogout = () => {
-    setOpen(false);
-    setConfirm(false);
-    if (onLogout) onLogout();
-  };
-
-  return (
-    <div className="rz-profile">
-      <button
-        ref={btnRef}
-        type="button"
-        className={`rz-profile-btn${open ? " open" : ""}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={toggle}
-      >
-        <span className="rz-av">{initials}</span>
-        <span className="rz-who">
-          <b>{name}</b>
-          <small>{email}</small>
-        </span>
-        <span className="rz-profile-caret">
-          <Icon name="chev" size={16} sw={2.2} />
-        </span>
-      </button>
-
-      {createPortal(
-        <RzPopoverScope dark={dark}>
-          <div
-            className={`rz-pop-menu is-anchored${open ? " open" : ""}`}
-            ref={popRef}
-            role="menu"
-            aria-hidden={!open}
-            style={open ? popoverStyle : undefined}
-          >
-            <div className="rz-pm-card">
-              <span className="rz-av">{initials}</span>
-              <div>
-                <b>{name}</b>
-                <small>{email}</small>
-                <span className="rz-pm-role">{role || "Admin"}</span>
-              </div>
-            </div>
-
-            <div className="rz-pm-foot">
-              {!confirm ? (
-                <button type="button" className="rz-pm-logout" onClick={() => setConfirm(true)}>
-                  <Icon name="logout" size={18} />
-                  Logout
-                </button>
-              ) : (
-                <div className="rz-pm-confirm">
-                  <p>Sign out of the admin panel?</p>
-                  <button type="button" className="rz-pm-stay" onClick={() => setConfirm(false)}>
-                    Stay
-                  </button>
-                  <button type="button" className="rz-pm-go" onClick={doLogout}>
-                    Logout
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </RzPopoverScope>,
-        document.body
-      )}
-    </div>
-  );
-}
-
 /* groups grid children without adding a wrapper element */
 const FilterSlot = ({ children }) => <>{children}</>;
 
@@ -933,13 +831,10 @@ export default function SalesReportForm({
   theme = "auto",
   onLoadReport,
   onThemeChange,
-  onLogout,
-  user = { name: "Karan Awari", email: "karan@rizztixx.com", role: "Admin" },
 }) {
   const systemDark = useSystemDark();
-  const [themeOverride, setThemeOverride] = useState(theme === "auto" ? null : theme);
   const dark = theme === "auto"
-    ? themeOverride === null ? systemDark : themeOverride === "dark"
+    ? systemDark
     : theme === "dark";
 
   /* -----------------------------------------------------
@@ -1156,33 +1051,6 @@ export default function SalesReportForm({
               </p>
             </div>
 
-            <div className="rz-top-r">
-              <button className="rz-round" type="button" aria-label="Notifications">
-                <Icon name="bell" size={18} />
-              </button>
-              <button
-                className="rz-round"
-                type="button"
-                aria-label="Toggle light and dark mode"
-                onClick={() => {
-                  const nextTheme = dark ? "light" : "dark";
-                  if (onThemeChange) {
-                    onThemeChange(nextTheme);
-                  } else {
-                    setThemeOverride(nextTheme);
-                  }
-                }}
-              >
-                <Icon name={dark ? "sun" : "moon"} size={18} />
-              </button>
-              <ProfileMenu
-                name={user.name}
-                email={user.email}
-                role={user.role}
-                onLogout={onLogout}
-                dark={dark}
-              />
-            </div>
           </header>
 
           {/* FILTERS */}

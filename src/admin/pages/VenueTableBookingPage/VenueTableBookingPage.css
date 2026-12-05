@@ -41,34 +41,25 @@
   --vt-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   box-sizing: border-box;
-  flex: 1 1 0;
+
+  /* Plain block, same as the Change Password page: height comes from
+     the content, and the app layout decides scrolling. No forced 100vh. */
+  display: block;
   width: 100%;
   min-width: 0;
-  min-height: 100vh;
+  height: auto;
+  min-height: 0;
   margin: 0;
   padding: var(--vt-gutter);
-  background: var(--vt-page);
+  padding-bottom: calc(var(--vt-gutter) + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
+  background: transparent;
   color: var(--vt-fg);
   font-family: var(--vt-f-b);
   font-size: 14px;
   line-height: 1.5;
   color-scheme: light;
   transition: background 0.5s, color 0.5s;
-}
-
-/* wrappers around the page (added automatically by the JSX) */
-.vt-host {
-  flex: 1 1 0% !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-}
-
-.vt-shell {
-  gap: 0 !important;
-  column-gap: 0 !important;
 }
 
 /* ---------- DARK ---------- */
@@ -149,6 +140,7 @@
 .vt-app {
   width: 100%;
   max-width: none;
+  min-height: 0;
   margin: 0;
   padding: 14px;
   border-radius: 30px;
@@ -214,7 +206,8 @@
 .vt-page .vt-round:focus-visible,
 .vt-page .vt-pill:focus-visible,
 .vt-page .vt-dd-btn:focus-visible,
-.vt-page .vt-cta:focus-visible {
+.vt-page .vt-cta:focus-visible,
+.vt-page .vt-btn-o:focus-visible {
   outline: 2px solid var(--vt-accent);
   outline-offset: 2px;
 }
@@ -386,6 +379,7 @@
 .vt-narrow {
   width: 100%;
   max-width: 620px;
+  margin-inline: auto;
 }
 
 .vt-glass::after {
@@ -647,7 +641,16 @@
     opacity 0.4s ease,
     transform 0.6s var(--vt-ease),
     clip-path 0.6s var(--vt-ease),
-    visibility 0s linear 0.6s;
+    visibility 0s linear 0.6s,
+    display 0.6s allow-discrete;
+}
+
+/* A closed dropdown must take no space at all. It is rendered into
+   <body>, so even hidden it would stretch the page and create the
+   empty strip at the bottom. display:none removes it once the close
+   animation has finished. */
+.vt-dd-panel:not(.is-open) {
+  display: none;
 }
 
 .vt-dd-panel *,
@@ -665,7 +668,22 @@
     opacity 0.4s ease,
     transform 0.6s var(--vt-ease),
     clip-path 0.6s var(--vt-ease),
-    visibility 0s;
+    visibility 0s,
+    display 0.6s allow-discrete;
+}
+
+/* starting look for the open animation (the panel was display:none) */
+@starting-style {
+  .vt-dd-panel.is-open {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+    clip-path: inset(0 0 100% 0 round 18px);
+  }
+
+  .vt-dd-panel.is-open .vt-dd-opt {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
 .vt-dd-none {
@@ -743,6 +761,97 @@
   transform: none;
 }
 
+/* =====================================================
+   LAYOUTS TABLE
+   (these classes are used by the Layouts list in the JSX)
+   ===================================================== */
+.vt-tbl {
+  position: relative;
+  z-index: 1;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--vt-line);
+  border-radius: 16px;
+  scrollbar-width: thin;
+}
+
+.vt-tbl table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.vt-tbl th {
+  padding: 12px 14px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vt-muted);
+  border-bottom: 1px solid var(--vt-line);
+}
+
+.vt-tbl td {
+  padding: 12px 14px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--vt-line);
+}
+
+.vt-tbl tbody tr:last-child td { border-bottom: 0; }
+.vt-tbl tbody tr { transition: background 0.25s; }
+.vt-tbl tbody tr:hover { background: var(--vt-hl); }
+
+.vt-code {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  background: var(--vt-field);
+  border: 1px solid var(--vt-line);
+}
+
+.vt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vt-page .vt-btn-o {
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: transparent;
+  border: 1px solid var(--vt-pill-line);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.3s, background 0.3s, transform 0.3s var(--vt-ease);
+}
+
+.vt-page .vt-btn-o:hover {
+  background: var(--vt-hl);
+  border-color: var(--vt-accent);
+}
+
+.vt-page .vt-btn-o:active { transform: scale(0.97); }
+
+.vt-page .vt-btn-o.danger {
+  color: var(--vt-neg);
+  border-color: color-mix(in srgb, var(--vt-neg) 60%, transparent);
+}
+
+.vt-page .vt-btn-o.danger:hover {
+  background: color-mix(in srgb, var(--vt-neg) 14%, transparent);
+  border-color: var(--vt-neg);
+}
+
+.vt-tbl .vt-none {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--vt-muted);
+}
+
 /* ---------- empty state ---------- */
 .vt-empty {
   display: flex;
@@ -776,9 +885,6 @@
 /* =====================================================
    RESPONSIVE
    ===================================================== */
-@media (max-width: 1240px) {
-}
-
 @media (max-width: 920px) {
   .vt-app {
     padding: 10px;
@@ -791,8 +897,41 @@
 }
 
 @media (max-width: 700px) {
-  .vt-user div { display: none; }
+  .vt-page { --vt-gutter: 8px; }
+
+  .vt-app {
+    padding: 10px;
+    border-radius: 20px;
+  }
+
+  .vt-main { gap: 12px; }
+  .vt-top { align-items: flex-start; padding: 4px; }
+  .vt-top h1 { font-size: clamp(1.35rem, 6vw, 1.75rem); }
+  .vt-top p { overflow-wrap: anywhere; }
   .vt-glass.vt-pad { padding: 16px; }
+  .vt-search { padding: 0 12px; }
+  .vt-narrow { max-width: 100%; }
+  .vt-f-foot .vt-cta { width: 100%; }
+  .vt-g-title { align-items: flex-start; }
+  .vt-g-title > .vt-pills { width: 100%; }
+  .vt-g-title > .vt-pills > .vt-pill,
+  .vt-g-title > .vt-pills > .vt-cta { flex: 1 1 auto; }
+
+  .vt-user div { display: none; }
+}
+
+@media (max-width: 420px) {
+  .vt-page { --vt-gutter: 6px; }
+
+  .vt-app {
+    padding: 8px;
+    border-radius: 16px;
+  }
+
+  .vt-glass.vt-pad { padding: 14px; }
+  .vt-pills { gap: 6px; }
+  .vt-page .vt-pill { padding-inline: 12px; }
+  .vt-page .vt-pill.sm { padding-inline: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

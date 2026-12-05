@@ -270,23 +270,24 @@
   line-height: 1.45;
 }
 
-/* ---- Logo uploader ---- */
-.admin-clubs-page .admin-club-logo-row {
+/* ---- Header logo uploader ---- */
+.admin-clubs-page .admin-club-header-logo {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex-wrap: wrap;
+  flex: 0 1 300px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .admin-clubs-page .admin-club-logo-preview {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   overflow: hidden;
   border: 1px solid var(--club-line);
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--club-field);
   color: var(--club-muted);
   font-size: 0.68rem;
@@ -305,16 +306,27 @@
   object-fit: cover;
 }
 
-.admin-clubs-page .admin-club-logo-controls {
+.admin-clubs-page .admin-club-header-logo-controls {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  min-width: 180px;
+  gap: 6px;
+  min-width: 0;
 }
 
-.admin-clubs-page .admin-club-field input.admin-club-file-input {
+.admin-clubs-page .admin-club-header-logo-controls label {
+  margin-left: 4px;
+  color: var(--club-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-clubs-page .admin-club-header-logo .admin-club-file-input {
+  width: 100%;
+  max-width: 230px;
   height: auto;
   padding: 0;
   overflow: hidden;
@@ -888,5 +900,9 @@
   .admin-clubs-page .admin-club-editor-header,
   .admin-clubs-page .admin-club-editor-footer {
     padding: 16px;
+  }
+
+  .admin-clubs-page .admin-club-header-logo {
+    flex-basis: 100%;
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Menu } from "lucide-react";
 import { Outlet, useNavigate } from "react-router-dom";
 import AdminSidebar from "./sidebar/AdminSidebar";
+import AdminHeader from "./AdminHeader";
 import { PageTransition } from "../Components/MotionEffects";
 
 import "./AdminLayout.css";
@@ -50,19 +50,13 @@ export default function AdminLayout() {
       />
 
       <div className="admin-main">
-
-        {/* MOBILE MENU */}
-        <button
-          aria-expanded={sidebarOpen}
-          aria-label="Toggle admin menu"
-          className="admin-mobile-menu-toggle"
-          onClick={toggleMenu}
-          type="button"
-        >
-          <Menu size={21} />
-        </button>
-
-        <div className="admin-mobile-top-space" aria-hidden="true" />
+        <AdminHeader
+          isSidebarOpen={sidebarOpen}
+          onLogout={logout}
+          onMenuToggle={toggleMenu}
+          onThemeChange={changeTheme}
+          theme={theme}
+        />
 
         {/* PAGE CONTENT */}
         <main className="admin-content">

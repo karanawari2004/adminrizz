@@ -156,6 +156,37 @@ export default function AddClub({
           </div>
         </div>
 
+        <div className="admin-club-header-logo">
+          <div className="admin-club-logo-preview">
+            {form.logo?.url ? (
+              <img alt="Club logo preview" src={form.logo.url} />
+            ) : (
+              <span>No Image</span>
+            )}
+          </div>
+
+          <div className="admin-club-header-logo-controls">
+            <label htmlFor="club-logo">Club Logo</label>
+            <input
+              accept="image/*"
+              className="admin-club-file-input"
+              id="club-logo"
+              onChange={handleLogoUpload}
+              ref={logoInputRef}
+              type="file"
+            />
+            {form.logo && (
+              <button
+                className="admin-club-remove-btn"
+                onClick={removeLogo}
+                type="button"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="admin-club-editor-top-actions">
           <button
             className="admin-club-cancel-btn"
@@ -218,44 +249,6 @@ export default function AddClub({
               <small>
                 Public URL preview: /clubs/{form.slug || "your-club-slug"}
               </small>
-            </div>
-
-            <div className="admin-club-field">
-              <label htmlFor="club-logo">Logo</label>
-              <small>
-                Upload an image file — it is saved automatically. Use Remove to
-                clear.
-              </small>
-              <div className="admin-club-logo-row">
-                <div className="admin-club-logo-preview">
-                  {form.logo?.url ? (
-                    <img alt="Club logo preview" src={form.logo.url} />
-                  ) : (
-                    <span>No Image</span>
-                  )}
-                </div>
-
-                <div className="admin-club-logo-controls">
-                  <input
-                    accept="image/*"
-                    className="admin-club-file-input"
-                    id="club-logo"
-                    onChange={handleLogoUpload}
-                    ref={logoInputRef}
-                    type="file"
-                  />
-
-                  {form.logo && (
-                    <button
-                      className="admin-club-remove-btn"
-                      onClick={removeLogo}
-                      type="button"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
             </div>
 
             <div className="admin-club-field">
