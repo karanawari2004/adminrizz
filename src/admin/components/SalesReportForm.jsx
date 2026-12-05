@@ -91,6 +91,7 @@ const P = {
   ),
   chev: <path d="M6 9l6 6 6-6" />,
   check: <path d="M5 12l5 5L20 7" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
   globe: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -234,6 +235,53 @@ const TREND = [
 ];
 
 const REVS = { "5 days": 14000, "7 days": 21500, "30 days": 86200 };
+
+/* Sample rows for the "Table Booking Details" popup.
+   Pass your own array through the `tableBookings` prop. */
+const TABLE_BOOKINGS = [
+  {
+    ref: "XNW7JZK", party: 1, deposit: 50000, minSpend: 50000, date: "05 Dec 2026",
+    table: "DANCE FLOOR AREA · H10", channel: "online", status: "CONFIRMED",
+    guest: { name: "Prerana", phone: "+91*******9732", email: "*********12@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "",
+  },
+  {
+    ref: "10K93J3", party: 4, deposit: 0, minSpend: 30000, date: "05 Dec 2026",
+    table: "DANCE FLOOR AREA · H7, DANCE FLOOR AREA · H6", channel: "offline", status: "CONFIRMED",
+    guest: { name: "Rohit", phone: "+91*******2734", email: "******************09@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "",
+  },
+  {
+    ref: "P201FLV", party: 4, deposit: 0, minSpend: 40000, date: "05 Dec 2026",
+    table: "CUBANA SECTION · D21, CUBANA SECTION · D20", channel: "offline", status: "CONFIRMED",
+    guest: { name: "Rohit Jorvekar", phone: "+91*******1749", email: "********or@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "",
+  },
+  {
+    ref: "JHXW5JT", party: 4, deposit: 0, minSpend: 1000, date: "05 Dec 2026",
+    table: "CUBANA SECTION · D8, CUBANA SECTION · D7", channel: "offline", status: "CONFIRMED",
+    guest: { name: "Rohit Jorvekar", phone: "+91*******1749", email: "********or@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "THEM1594",
+  },
+  {
+    ref: "4BEEAP2", party: 4, deposit: 0, minSpend: 50000, date: "05 Dec 2026",
+    table: "SUNSET SECTION · c2, SUNSET SECTION · c1", channel: "offline", status: "CONFIRMED",
+    guest: { name: "Rohit Jorvekar", phone: "+91*******1749", email: "********or@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "",
+  },
+  {
+    ref: "TMTE2FG", party: 4, deposit: 0, minSpend: 30000, date: "05 Dec 2026",
+    table: "CUBANA SECTION · D2, CUBANA SECTION · D1", channel: "offline", status: "CONFIRMED",
+    guest: { name: "Rohit Jorvekar", phone: "+91*******1749", email: "********or@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "",
+  },
+  {
+    ref: "T727JDW", party: 4, deposit: 0, minSpend: 30000, date: "05 Dec 2026",
+    table: "DANCE FLOOR AREA · H5, DANCE FLOOR AREA · H4", channel: "offline", status: "CONFIRMED",
+    guest: { name: "Rohit Jorvekar", phone: "+91*******1749", email: "********or@gmail.com" },
+    category: "", memberId: "", photo: "", referredBy: "THEM1594",
+  },
+];
 
 const FILTERS = [
   {
@@ -601,6 +649,240 @@ function DateRangeField({ label, from, to, onChange, dark }) {
 }
 
 /* =====================================================
+   TABLE BOOKINGS MODAL
+   Opened by the "View table bookings" button.
+   - rows per page + prev / next
+   - search across ref, table, guest, staff ref
+   - sticky header, scrolls both ways inside the popup
+   - Esc / backdrop click / Close button / X to close
+   ===================================================== */
+const PAGE_SIZES = [10, 20, 50, 100];
+
+const statusTone = (status = "") => {
+  const s = status.toLowerCase();
+  if (s.includes("cancel") || s.includes("reject") || s.includes("fail")) return "neg";
+  if (s.includes("pend") || s.includes("hold")) return "warn";
+  return "pos";
+};
+
+function TableBookingsModal({ rows, title, subtitle, dark, onClose }) {
+  const [size, setSize] = useState(20);
+  const [page, setPage] = useState(1);
+  const [q, setQ] = useState("");
+  const closeRef = useRef(null);
+
+  /* Esc to close, lock the page behind, focus the Close button */
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const prevFocus = document.activeElement;
+    if (closeRef.current) closeRef.current.focus();
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+    };
+  }, [onClose]);
+
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((r) =>
+      [
+        r.ref, r.party, r.table, r.channel, r.status, r.date,
+        r.guest && r.guest.name, r.guest && r.guest.phone, r.guest && r.guest.email,
+        r.category, r.memberId, r.referredBy,
+      ]
+        .filter((v) => v !== undefined && v !== null)
+        .join(" ")
+        .toLowerCase()
+        .includes(term)
+    );
+  }, [rows, q]);
+
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const cur = Math.min(page, pages);
+  const from = total ? (cur - 1) * size : 0;
+  const slice = filtered.slice(from, from + size);
+
+  const dash = <span className="rz-bk-dash">—</span>;
+
+  return createPortal(
+    <RzPopoverScope dark={dark}>
+      <div
+        className="rz-bk-back"
+        onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      >
+        <div
+          className="rz-bk-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rz-bk-title"
+        >
+          {/* header */}
+          <header className="rz-bk-head">
+            <div className="rz-bk-head-t">
+              <h3 id="rz-bk-title">{title}</h3>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+            <button type="button" className="rz-bk-x" aria-label="Close" onClick={onClose}>
+              <Icon name="x" size={18} sw={2.2} />
+            </button>
+          </header>
+
+          {/* toolbar */}
+          <div className="rz-bk-tools">
+            <label className="rz-bk-select">
+              <span className="rz-bk-sr">Rows per page</span>
+              <select
+                value={size}
+                onChange={(e) => {
+                  setSize(Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                {PAGE_SIZES.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+              <Icon name="chev" size={16} sw={2.2} />
+            </label>
+
+            <label className="rz-bk-search">
+              <Icon name="search" size={16} sw={1.9} />
+              <input
+                type="text"
+                placeholder="Search ref, table, guest or staff"
+                aria-label="Search bookings"
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+
+            <div className="rz-bk-pager">
+              <span className="rz-bk-count">
+                {total ? `${from + 1}–${from + slice.length} of ${total}` : "0 of 0"}
+              </span>
+              <button
+                type="button"
+                className="rz-bk-pg"
+                aria-label="Previous page"
+                disabled={cur <= 1}
+                onClick={() => setPage(cur - 1)}
+              >
+                <Icon name="left" size={16} sw={2.2} />
+              </button>
+              <button
+                type="button"
+                className="rz-bk-pg"
+                aria-label="Next page"
+                disabled={cur >= pages}
+                onClick={() => setPage(cur + 1)}
+              >
+                <Icon name="right" size={16} sw={2.2} />
+              </button>
+            </div>
+          </div>
+
+          {/* table */}
+          <div className="rz-bk-body">
+            <div className="rz-bk-tbl">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Booking ref</th>
+                    <th className="num">Party size</th>
+                    <th className="num">Deposit</th>
+                    <th className="num">Min. spend</th>
+                    <th>Service date</th>
+                    <th>Table</th>
+                    <th>Online / Offline</th>
+                    <th>Status</th>
+                    <th>Guest</th>
+                    <th>Category</th>
+                    <th>Member ID</th>
+                    <th>Face photo</th>
+                    <th>Referred by</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {slice.map((r) => (
+                    <tr key={r.ref}>
+                      <td>
+                        <span className="rz-bk-ref">{r.ref}</span>
+                      </td>
+                      <td className="num">{r.party}</td>
+                      <td className="num">{inr(r.deposit, 2)}</td>
+                      <td className="num">{inr(r.minSpend, 2)}</td>
+                      <td>{r.date}</td>
+                      <td className="rz-bk-table">{r.table}</td>
+                      <td>
+                        <span className={`rz-bk-badge ${r.channel === "online" ? "on" : "off"}`}>
+                          {r.channel === "online" ? "Online" : "Offline"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`rz-bk-status ${statusTone(r.status)}`}>{r.status}</span>
+                      </td>
+                      <td>
+                        {r.guest ? (
+                          <div className="rz-bk-guest">
+                            <b>{r.guest.name}</b>
+                            <small>{r.guest.phone}</small>
+                            <small>{r.guest.email}</small>
+                          </div>
+                        ) : (
+                          dash
+                        )}
+                      </td>
+                      <td>{r.category || dash}</td>
+                      <td>{r.memberId || dash}</td>
+                      <td>
+                        {r.photo ? (
+                          <img className="rz-bk-photo" src={r.photo} alt="Guest face" />
+                        ) : (
+                          dash
+                        )}
+                      </td>
+                      <td>{r.referredBy ? <span className="rz-bk-refby">{r.referredBy}</span> : dash}</td>
+                    </tr>
+                  ))}
+
+                  {slice.length === 0 && (
+                    <tr className="rz-bk-none">
+                      <td colSpan={13}>No table bookings found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* footer */}
+          <footer className="rz-bk-foot">
+            <button ref={closeRef} type="button" className="rz-bk-close" onClick={onClose}>
+              Close
+            </button>
+          </footer>
+        </div>
+      </div>
+    </RzPopoverScope>,
+    document.body
+  );
+}
+
+/* =====================================================
    YEARLY TREND CHART
    Responsive: margins, month labels and the tooltip all
    adapt to the width, and touch dragging scrubs the chart
@@ -831,6 +1113,7 @@ export default function SalesReportForm({
   theme = "auto",
   onLoadReport,
   onThemeChange,
+  tableBookings = TABLE_BOOKINGS,
 }) {
   const systemDark = useSystemDark();
   const dark = theme === "auto"
@@ -964,6 +1247,10 @@ export default function SalesReportForm({
   const [ready, setReady] = useState(false);
   const [ringReady, setRingReady] = useState(false);
   const [donutReady, setDonutReady] = useState(false);
+
+  /* table bookings popup */
+  const [bookingsOpen, setBookingsOpen] = useState(false);
+  const closeBookings = useCallback(() => setBookingsOpen(false), []);
 
   /* bar, ring and donut animations start once the report is loaded */
   useEffect(() => {
@@ -1578,7 +1865,12 @@ export default function SalesReportForm({
                     <td data-label="CGST (9%)">₹590.44</td>
                     <td data-label="SGST (9%)">₹590.45</td>
                     <td data-label="Action">
-                      <button className="rz-btn-o" type="button">
+                      <button
+                        className="rz-btn-o"
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setBookingsOpen(true)}
+                      >
                         View table bookings
                       </button>
                     </td>
@@ -1637,6 +1929,17 @@ export default function SalesReportForm({
           )}
         </main>
       </div>
+
+      {/* TABLE BOOKINGS POPUP */}
+      {bookingsOpen && (
+        <TableBookingsModal
+          rows={tableBookings}
+          title="Table Booking Details"
+          subtitle={`${String(filters.event).toUpperCase()} · ${fmtDate(fromDate)} to ${fmtDate(toDate)}`}
+          dark={dark}
+          onClose={closeBookings}
+        />
+      )}
     </div>
   );
 }
