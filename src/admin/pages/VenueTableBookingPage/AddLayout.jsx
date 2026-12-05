@@ -1,8 +1,166 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./AddLayout.css";
+
+/* Accepts options as strings or { value, label } objects */
+const normalizeOption = (option) =>
+  typeof option === "object" && option !== null
+    ? { value: option.value ?? option.v, label: option.label ?? option.l ?? String(option.value) }
+    : { value: option, label: String(option) };
+
+function SelectDropdown({ label, icon, value, options = [], onChange, Icon }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const items = options.map(normalizeOption);
+  const current = items.find((item) => item.value === value);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const gap = 6;
+    const edge = 8;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const width = Math.min(Math.max(rect.width, 200), vw - edge * 2);
+    let left = rect.left;
+    if (left + width > vw - edge) left = vw - edge - width;
+    if (left < edge) left = edge;
+
+    const spaceBelow = vh - rect.bottom - gap - edge;
+    const spaceAbove = rect.top - gap - edge;
+    const openUp = spaceBelow < 200 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(280, openUp ? spaceAbove : spaceBelow));
+
+    setPos({
+      left,
+      width,
+      maxHeight,
+      ...(openUp
+        ? { bottom: vh - rect.top + gap, top: "auto" }
+        : { top: rect.bottom + gap, bottom: "auto" }),
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onPointerDown = (event) => {
+      if (
+        triggerRef.current?.contains(event.target) ||
+        menuRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  /* scroll the selected option into view when opened */
+  useEffect(() => {
+    if (!open || !pos) return;
+    menuRef.current?.querySelector(".vt-dd-opt.on")?.scrollIntoView({ block: "nearest" });
+  }, [open, pos]);
+
+  /* render inside .vt-page so the theme CSS variables still apply */
+  const portalTarget =
+    (triggerRef.current && triggerRef.current.closest(".vt-page")) || document.body;
+
+  return (
+    <div className="vt-dd">
+      {label && <span className="vt-dd-label">{label}</span>}
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`vt-dd-btn${open ? " open" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+      >
+        {icon && Icon && <Icon name={icon} size={16} sw={2} />}
+        <span className="vt-dd-value">{current ? current.label : "Select..."}</span>
+        <i className="vt-dd-caret" />
+      </button>
+
+      {open &&
+        pos &&
+        createPortal(
+          <ul
+            ref={menuRef}
+            role="listbox"
+            className="vt-dd-menu"
+            style={{
+              top: pos.top,
+              bottom: pos.bottom,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+            }}
+          >
+            {items.map((item) => (
+              <li
+                key={String(item.value)}
+                role="option"
+                aria-selected={item.value === value}
+                tabIndex={0}
+                className={`vt-dd-opt${item.value === value ? " on" : ""}`}
+                onClick={() => {
+                  onChange(item.value);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onChange(item.value);
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                  }
+                }}
+              >
+                {item.label}
+              </li>
+            ))}
+          </ul>,
+          portalTarget
+        )}
+    </div>
+  );
+}
 
 export default function AddLayout({
   AVAILABILITY,
-  Dropdown,
   Icon,
   addArea,
   addSlot,
@@ -82,7 +240,8 @@ export default function AddLayout({
                   onChange={(event) => setField("title", event.target.value)}
                 />
               </div>
-              <Dropdown
+              <SelectDropdown
+                Icon={Icon}
                 label="Timezone (IANA)"
                 icon="clock"
                 value={form.timezone}

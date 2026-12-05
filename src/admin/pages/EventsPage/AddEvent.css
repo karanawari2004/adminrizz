@@ -65,8 +65,8 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh - var(--admin-topbar-height, 68px));
+  min-height: calc(100dvh - var(--admin-topbar-height, 68px));
   margin: 0;
   padding: var(--rz-gutter);
   -webkit-text-size-adjust: 100%;

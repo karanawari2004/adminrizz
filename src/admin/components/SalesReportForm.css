@@ -58,8 +58,8 @@
   flex: 1 1 0;
   width: 100%;
   min-width: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh - var(--admin-topbar-height, 68px));
+  min-height: calc(100dvh - var(--admin-topbar-height, 68px));
   margin: 0;
   padding: var(--rz-gutter);
   /* keep clear of phone notches / rounded corners */

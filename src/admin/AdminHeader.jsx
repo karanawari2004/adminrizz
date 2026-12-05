@@ -65,7 +65,7 @@ export default function AdminHeader({
         >
           <Menu size={21} />
         </button>
-        <span>Rizztixx Admin</span>
+        
       </div>
 
       <div className="admin-topbar-actions">

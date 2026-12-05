@@ -5,8 +5,11 @@
    ===================================================== */
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap");
 
-/* ---------- LIGHT (default) ---------- */
-.vt-page {
+/* ---------- LIGHT (default) ----------
+   .vt-portal wraps popups that are drawn into <body> (dropdown lists,
+   calendar), so they get the same colours as the page. */
+.vt-page,
+.vt-portal {
   --vt-gutter: 12px;
 
   --vt-page: #EAF7FF;
@@ -39,31 +42,47 @@
   --vt-f-d: "Outfit", system-ui, sans-serif;
   --vt-f-b: "Inter", system-ui, sans-serif;
   --vt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
 
-  box-sizing: border-box;
-
-  /* Plain block, same as the Change Password page: height comes from
-     the content, and the app layout decides scrolling. No forced 100vh. */
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  padding: var(--vt-gutter);
-  padding-bottom: calc(var(--vt-gutter) + env(safe-area-inset-bottom, 0px));
-  overflow-x: clip;
-  background: transparent;
+.vt-portal {
+  display: contents;
   color: var(--vt-fg);
   font-family: var(--vt-f-b);
   font-size: 14px;
   line-height: 1.5;
-  color-scheme: light;
+}
+
+.vt-page {
+  box-sizing: border-box;
+
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--vt-gutter);
+  padding-bottom: calc(var(--vt-gutter) + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+
+  height: calc(100vh - var(--admin-topbar-height, 68px) - var(--vt-bottom, 0px));
+  height: calc(100dvh - var(--admin-topbar-height, 68px) - var(--vt-bottom, 0px));
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vt-pill-line) transparent;
+  -webkit-overflow-scrolling: touch;
+  color: var(--vt-fg);
+  font-family: var(--vt-f-b);
+  font-size: 14px;
+  line-height: 1.5;
   transition: background 0.5s, color 0.5s;
 }
 
 /* ---------- DARK ---------- */
-.vt-page.vt-dark {
+.vt-page.vt-dark,
+.vt-portal.vt-dark {
   --vt-page: #060406;
   --vt-frame: linear-gradient(160deg, #4b4048, #2b2429);
   --vt-side: #070507;
@@ -97,9 +116,14 @@
 
 .vt-page *,
 .vt-page *::before,
-.vt-page *::after {
+.vt-page *::after,
+.vt-portal *,
+.vt-portal *::before,
+.vt-portal *::after {
   box-sizing: border-box;
 }
+
+.vt-portal button { font: inherit; color: inherit; }
 
 .vt-page h1,
 .vt-page h2,
@@ -883,6 +907,357 @@
 }
 
 /* =====================================================
+   TABS BADGE + BOOKINGS + DRAFTS + DETAILS DIALOG
+   ===================================================== */
+.vt-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 2px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #2a1700;
+  background: var(--vt-h3);
+}
+
+.vt-filters {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vt-frow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.vt-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vt-field.grow { flex: 1 1 240px; }
+
+.vt-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1px solid var(--vt-line);
+  background: var(--vt-field);
+  color: var(--vt-fg);
+  font: inherit;
+  font-size: 0.88rem;
+  outline: 0;
+  transition: border-color 0.35s, box-shadow 0.5s var(--vt-ease);
+}
+
+.vt-input:hover { border-color: var(--vt-pill-line); }
+
+.vt-input:focus {
+  border-color: var(--vt-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--vt-accent) 22%, transparent);
+}
+
+.vt-input::placeholder { color: var(--vt-muted); }
+
+.vt-err {
+  margin: -4px 4px 0;
+  font-size: 0.78rem;
+  color: var(--vt-neg);
+}
+
+.vt-tbl.wide table { min-width: 1120px; }
+
+.vt-tbl td { line-height: 1.4; }
+
+.vt-nowrap { white-space: nowrap; }
+
+.vt-cell-main {
+  display: block;
+  font-weight: 500;
+}
+
+.vt-sub {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--vt-muted);
+  overflow-wrap: anywhere;
+}
+
+.vt-st {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.vt-st.ok {
+  color: var(--vt-pos);
+  background: color-mix(in srgb, var(--vt-pos) 14%, transparent);
+  border-color: color-mix(in srgb, var(--vt-pos) 40%, transparent);
+}
+
+.vt-st.warn {
+  color: var(--vt-h3);
+  background: color-mix(in srgb, var(--vt-h3) 14%, transparent);
+  border-color: color-mix(in srgb, var(--vt-h3) 40%, transparent);
+}
+
+.vt-st.bad {
+  color: var(--vt-neg);
+  background: color-mix(in srgb, var(--vt-neg) 14%, transparent);
+  border-color: color-mix(in srgb, var(--vt-neg) 40%, transparent);
+}
+
+.vt-page .vt-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vt-accent);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.vt-page .vt-link:hover { filter: brightness(1.15); }
+
+.vt-page .vt-link:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.vt-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.vt-modal-card {
+  width: min(560px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--vt-card);
+  color: var(--vt-fg);
+  border: 1px solid var(--vt-line);
+  box-shadow: var(--vt-pop);
+  animation: vt-rise 0.4s var(--vt-ease);
+}
+
+.vt-dl {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 10px 14px;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.vt-dl dt {
+  color: var(--vt-muted);
+  font-size: 0.78rem;
+}
+
+.vt-dl dd { margin: 0; }
+
+/* =====================================================
+   CALENDAR (date range picker)
+   300px wide, opens under the field. Position is set by the JSX
+   (position: fixed, so it is never clipped by a card).
+   ===================================================== */
+@keyframes vt-pop-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+}
+
+.vt-field.dr {
+  flex: 0 1 300px;
+  min-width: 220px;
+}
+
+.vt-cal {
+  position: fixed;
+  z-index: 300;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 12px 12px 10px;
+  background: var(--vt-card);
+  color: var(--vt-fg);
+  border: 1px solid var(--vt-line);
+  border-radius: 18px;
+  box-shadow: var(--vt-pop);
+  transform-origin: top left;
+  animation: vt-pop-in 0.28s var(--vt-ease);
+}
+
+.vt-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.vt-cal-title {
+  font-family: var(--vt-f-d);
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.vt-portal .vt-cal-nav {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--vt-pill-line);
+  cursor: pointer;
+  transition: border-color 0.3s, background 0.3s, transform 0.3s var(--vt-ease);
+}
+
+.vt-portal .vt-cal-nav:hover {
+  background: var(--vt-hl);
+  border-color: var(--vt-accent);
+}
+
+.vt-portal .vt-cal-nav:active { transform: scale(0.94); }
+
+.vt-cal-week,
+.vt-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.vt-cal-week {
+  margin: 8px 0 4px;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--vt-muted);
+}
+
+.vt-cal-grid { row-gap: 2px; }
+
+.vt-portal .vt-cal-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.vt-cal-day .n {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: background 0.25s, color 0.25s;
+}
+
+.vt-portal .vt-cal-day:hover .n { background: var(--vt-hl); }
+
+.vt-portal .vt-cal-day:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+.vt-cal-day.out {
+  color: color-mix(in srgb, var(--vt-muted) 60%, transparent);
+}
+
+/* today: small underline, like the Events page */
+.vt-cal-day.today .n { font-weight: 600; }
+
+.vt-cal-day.today .n::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--vt-accent);
+  transform: translateX(-50%);
+}
+
+/* range strip */
+.vt-cal-day.in { background: var(--vt-hl); }
+
+.vt-cal-day.start:not(.end) {
+  background: linear-gradient(90deg, transparent 50%, var(--vt-hl) 50%);
+}
+
+.vt-cal-day.end:not(.start) {
+  background: linear-gradient(270deg, transparent 50%, var(--vt-hl) 50%);
+}
+
+.vt-cal-day.start .n,
+.vt-cal-day.end .n {
+  color: var(--vt-pa-fg);
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--vt-pa1), var(--vt-pa2));
+}
+
+.vt-cal-day.start .n::after,
+.vt-cal-day.end .n::after { background: currentColor; }
+
+.vt-cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 4px 0;
+  border-top: 1px solid var(--vt-line);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vt-muted);
+}
+
+.vt-portal .vt-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vt-accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* =====================================================
    RESPONSIVE
    ===================================================== */
 @media (max-width: 920px) {
@@ -918,6 +1293,13 @@
   .vt-g-title > .vt-pills > .vt-cta { flex: 1 1 auto; }
 
   .vt-user div { display: none; }
+}
+
+@media (max-width: 520px) {
+  .vt-dl { grid-template-columns: 1fr; gap: 2px; }
+  .vt-dl dd { margin-bottom: 8px; }
+  .vt-frow > .vt-cta { width: 100%; }
+  .vt-frow > .vt-field:not(.grow) { flex: 1 1 140px; }
 }
 
 @media (max-width: 420px) {

@@ -53,7 +53,8 @@
 
   width: 100%;
   min-width: 0;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--admin-topbar-height, 68px));
+  min-height: calc(100dvh - var(--admin-topbar-height, 68px));
   padding: var(--rz-gutter);
 
   background: var(--rz-page);
