@@ -413,45 +413,6 @@
   transform: scale(1.08);
 }
 
-.admin-clubs-page .admin-club-theme-preview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 20px;
-  padding: 15px 18px;
-  border: 2px solid var(--club-pa2);
-  border-radius: 18px;
-  transition: transform 0.5s var(--club-ease), box-shadow 0.5s;
-}
-
-.admin-clubs-page .admin-club-theme-preview:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--club-pop);
-}
-
-.admin-clubs-page .admin-club-theme-preview span {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.admin-clubs-page .admin-club-preview-pill {
-  padding: 8px 18px;
-  border-radius: 999px;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: transform 0.4s var(--club-ease), box-shadow 0.4s;
-}
-
-.admin-clubs-page .admin-club-preview-pill:hover {
-  transform: scale(1.08);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
-}
-
 /* ---- Table booking fees box ---- */
 .admin-clubs-page .admin-club-fees-box {
   margin-top: 20px;
@@ -479,6 +440,88 @@
   align-content: flex-end;
   column-gap: 4px;
   min-height: 3.6em;
+}
+
+/* ---- GSTIN + PAN side by side ---- */
+.admin-clubs-page .admin-club-form-grid.admin-club-pair-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* ---- Registered address ---- */
+.admin-clubs-page .admin-club-field textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 18px;
+  border: 1px solid var(--club-line);
+  border-radius: 20px;
+  background: var(--club-field);
+  color: var(--club-fg);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  resize: vertical;
+}
+
+.admin-clubs-page .admin-club-field textarea:focus {
+  border-color: var(--club-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--club-accent) 22%, transparent);
+}
+
+/* ---- Active toggle ---- */
+.admin-clubs-page .admin-club-toggle {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  color: var(--club-fg);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.admin-clubs-page .admin-club-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.admin-clubs-page .admin-club-toggle-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border: 1px solid var(--club-pill-line);
+  border-radius: 999px;
+  transition: background 0.3s;
+}
+
+.admin-clubs-page .admin-club-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--club-muted);
+  transition: transform 0.3s, background 0.3s;
+}
+
+.admin-clubs-page .admin-club-toggle input:checked + .admin-club-toggle-track {
+  background: var(--club-accent);
+  border-color: var(--club-accent);
+}
+
+.admin-clubs-page .admin-club-toggle input:checked + .admin-club-toggle-track::after {
+  background: #ffffff;
+  transform: translateX(18px);
+}
+
+.admin-clubs-page .admin-club-toggle input:focus-visible + .admin-club-toggle-track {
+  outline: 2px solid var(--club-accent);
+  outline-offset: 2px;
 }
 
 /* ---- Accordion ---- */
@@ -529,6 +572,100 @@
 @keyframes club-slide-down {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Advanced branding ---- */
+.admin-clubs-page .admin-club-adv-note {
+  margin: 0 0 14px;
+  color: var(--club-muted);
+  font-size: 0.8rem;
+}
+
+.admin-clubs-page .admin-club-form-grid.admin-club-adv-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
+}
+
+.admin-clubs-page .admin-club-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 150px;
+}
+
+.admin-clubs-page button.admin-club-swatch {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 1px solid var(--club-pill-line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.admin-clubs-page button.admin-club-swatch:hover {
+  transform: scale(1.12);
+}
+
+.admin-clubs-page button.admin-club-swatch[aria-pressed="true"],
+.admin-clubs-page button.admin-club-swatch:focus-visible {
+  outline: 2px solid var(--club-accent);
+  outline-offset: 1px;
+}
+
+.admin-clubs-page .admin-club-bg-preview {
+  display: grid;
+  place-items: center;
+  width: 136px;
+  height: 76px;
+  overflow: hidden;
+  border: 1px solid var(--club-line);
+  border-radius: 8px;
+  background: var(--club-field);
+  color: var(--club-muted);
+  font-size: 0.7rem;
+}
+
+.admin-clubs-page .admin-club-bg-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-clubs-page .admin-club-bg-remove {
+  align-self: flex-start;
+}
+
+.admin-clubs-page .admin-club-opacity-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  color: var(--club-fg);
+  font-size: 0.8rem;
+}
+
+.admin-clubs-page .admin-club-field input.admin-club-range {
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  accent-color: #0d6efd;
+  cursor: pointer;
+}
+
+.admin-clubs-page .admin-club-field input.admin-club-range:focus-visible {
+  outline: 2px solid var(--club-accent);
+}
+
+.admin-clubs-page .admin-club-field textarea.admin-club-custom-css {
+  min-height: 160px;
+  border-radius: 8px;
+  font-family: ui-monospace, Consolas, monospace;
 }
 
 /* ---- Branding gallery ---- */

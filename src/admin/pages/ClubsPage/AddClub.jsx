@@ -5,8 +5,116 @@ import {
 } from "lucide-react";
 import "./AddClub.css";
 
+const COLOR_PRESETS = [
+  "#000000", "#ffffff", "#e53e3e", "#dd6b20", "#d69e2e",
+  "#38a169", "#3182ce", "#805ad5", "#718096",
+];
+
+function ColorField({ id, label, value = "", isValidHex, onChange }) {
+  return (
+    <div className="admin-club-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="admin-club-swatches">
+        {COLOR_PRESETS.map((color) => (
+          <button
+            aria-label={`${label} ${color}`}
+            aria-pressed={value.toLowerCase() === color}
+            className="admin-club-swatch"
+            key={color}
+            onClick={() => onChange(color)}
+            style={{ background: color }}
+            type="button"
+          />
+        ))}
+      </div>
+      <div className="admin-club-color-row">
+        <input
+          aria-label={`Pick ${label}`}
+          className="admin-club-color-picker"
+          onChange={(event) => onChange(event.target.value)}
+          type="color"
+          value={isValidHex(value) ? value : "#000000"}
+        />
+        <input
+          id={id}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="#RRGGBB"
+          type="text"
+          value={value}
+        />
+      </div>
+    </div>
+  );
+}
+
+function BackgroundField({ id, label, image, opacity = 1, onImage, onOpacity }) {
+  const inputRef = useRef(null);
+  const percent = Math.round(opacity * 100);
+
+  const handleFile = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => onImage({ name: file.name, url: reader.result });
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemove = () => {
+    onImage(null);
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  return (
+    <div className="admin-club-field admin-club-field-full">
+      <label htmlFor={id}>{label}</label>
+      <div className="admin-club-bg-preview">
+        {image?.url ? (
+          <img alt={`${label} preview`} src={image.url} />
+        ) : (
+          <span>No Image</span>
+        )}
+      </div>
+      <input
+        accept="image/*"
+        className="admin-club-file-input"
+        id={id}
+        onChange={handleFile}
+        ref={inputRef}
+        type="file"
+      />
+      {image && (
+        <button
+          className="admin-club-remove-btn admin-club-bg-remove"
+          onClick={handleRemove}
+          type="button"
+        >
+          Remove
+        </button>
+      )}
+
+      <div className="admin-club-opacity-head">
+        <label htmlFor={`${id}-opacity`}>Background Opacity</label>
+        <span>{percent}%</span>
+      </div>
+      <input
+        className="admin-club-range"
+        id={`${id}-opacity`}
+        max="100"
+        min="0"
+        onChange={(event) => onOpacity(Number(event.target.value) / 100)}
+        type="range"
+        value={percent}
+      />
+      <small>
+        How strong the image appears on the public site (0% = invisible, 100% =
+        full). Stored as a decimal 0–1 for CSS.
+      </small>
+    </div>
+  );
+}
+
 export default function AddClub({
-  DEFAULT_PRIMARY, DEFAULT_SECONDARY, DEFAULT_ACCENT, MINI_SITE_SECTIONS,
+  DEFAULT_PRIMARY, DEFAULT_SECONDARY, MINI_SITE_SECTIONS,
   advancedOpen, closeEditor, editorMode, error, form, handleGalleryDrop,
   handleGalleryUpload, handleLogoUpload, handleNameChange, handleSlugChange,
   handleSubmit, isValidHex, removeGalleryImage, setAdvancedOpen, setDragIndex,
@@ -110,18 +218,6 @@ export default function AddClub({
               <small>
                 Public URL preview: /clubs/{form.slug || "your-club-slug"}
               </small>
-            </div>
-
-            <div className="admin-club-field">
-              <label htmlFor="club-status">Status</label>
-              <select
-                id="club-status"
-                onChange={(event) => updateField("status", event.target.value)}
-                value={form.status}
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
             </div>
 
             <div className="admin-club-field">
@@ -302,59 +398,115 @@ export default function AddClub({
 
             {advancedOpen && (
               <div className="admin-club-accordion-body">
-                <div className="admin-club-form-grid">
-                  <div className="admin-club-field">
-                    <label htmlFor="club-accent">Accent Color</label>
-                    <div className="admin-club-color-row">
-                      <input
-                        aria-label="Pick accent color"
-                        className="admin-club-color-picker"
-                        onChange={(event) =>
-                          updateField("accentColor", event.target.value)
-                        }
-                        type="color"
-                        value={
-                          isValidHex(form.accentColor)
-                            ? form.accentColor
-                            : DEFAULT_ACCENT
-                        }
-                      />
-                      <input
-                        id="club-accent"
-                        onChange={(event) =>
-                          updateField("accentColor", event.target.value)
-                        }
-                        type="text"
-                        value={form.accentColor}
-                      />
-                    </div>
-                  </div>
+                <p className="admin-club-adv-note">
+                  Optional fields sent with full club update (PUT /club/update).
+                </p>
 
-                  <div className="admin-club-field">
-                    <label htmlFor="club-btn-style">Button Style</label>
-                    <select
-                      id="club-btn-style"
-                      onChange={(event) =>
-                        updateField("buttonStyle", event.target.value)
-                      }
-                      value={form.buttonStyle}
-                    >
-                      <option value="Rounded">Rounded</option>
-                      <option value="Pill">Pill</option>
-                      <option value="Sharp">Sharp</option>
-                    </select>
-                  </div>
-
+                <div className="admin-club-form-grid admin-club-adv-grid">
                   <div className="admin-club-field admin-club-field-full">
-                    <label htmlFor="club-tagline">Public Page Tagline</label>
+                    <label htmlFor="club-instagram">Instagram URL</label>
                     <input
-                      id="club-tagline"
+                      id="club-instagram"
                       onChange={(event) =>
-                        updateField("tagline", event.target.value)
+                        updateField("instagramUrl", event.target.value)
                       }
-                      placeholder="Short subtitle shown on the public club page"
+                      placeholder="https://www.instagram.com/yourclub"
+                      type="url"
+                      value={form.instagramUrl || ""}
+                    />
+                  </div>
+                  <ColorField
+                    id="club-accent"
+                    isValidHex={isValidHex}
+                    label="Accent Color"
+                    onChange={(value) => updateField("accentColor", value)}
+                    value={form.accentColor}
+                  />
+                  <ColorField
+                    id="club-text-color"
+                    isValidHex={isValidHex}
+                    label="Text Color"
+                    onChange={(value) => updateField("textColor", value)}
+                    value={form.textColor}
+                  />
+                  <ColorField
+                    id="club-surface-color"
+                    isValidHex={isValidHex}
+                    label="Surface Color"
+                    onChange={(value) => updateField("surfaceColor", value)}
+                    value={form.surfaceColor}
+                  />
+                  <div className="admin-club-field">
+                    <label htmlFor="club-body-font">Body Font Family</label>
+                    <input
+                      id="club-body-font"
+                      onChange={(event) =>
+                        updateField("bodyFont", event.target.value)
+                      }
                       type="text"
-                      value={form.tagline}
+                      value={form.bodyFont || ""}
+                    />
+                  </div>
+                  <ColorField
+                    id="club-btn-text-color"
+                    isValidHex={isValidHex}
+                    label="Button Text Color"
+                    onChange={(value) => updateField("buttonTextColor", value)}
+                    value={form.buttonTextColor}
+                  />
+                  <div className="admin-club-field">
+                    <label htmlFor="club-btn-radius">Button Border Radius</label>
+                    <input
+                      id="club-btn-radius"
+                      onChange={(event) =>
+                        updateField("buttonRadius", event.target.value)
+                      }
+                      type="text"
+                      value={form.buttonRadius || ""}
+                    />
+                  </div>
+                  <ColorField
+                    id="club-btn-hover-color"
+                    isValidHex={isValidHex}
+                    label="Button Hover Color"
+                    onChange={(value) => updateField("buttonHoverColor", value)}
+                    value={form.buttonHoverColor}
+                  />
+                  <BackgroundField
+                    id="club-page-bg"
+                    image={form.pageBackgroundImage}
+                    label="Page Background Image"
+                    onImage={(value) => updateField("pageBackgroundImage", value)}
+                    onOpacity={(value) => updateField("pageBackgroundOpacity", value)}
+                    opacity={form.pageBackgroundOpacity}
+                  />
+                  <BackgroundField
+                    id="club-hero-bg"
+                    image={form.heroBackgroundImage}
+                    label="Hero Background Image"
+                    onImage={(value) => updateField("heroBackgroundImage", value)}
+                    onOpacity={(value) => updateField("heroBackgroundOpacity", value)}
+                    opacity={form.heroBackgroundOpacity}
+                  />
+                  <BackgroundField
+                    id="club-footer-bg"
+                    image={form.footerBackgroundImage}
+                    label="Footer Background Image"
+                    onImage={(value) => updateField("footerBackgroundImage", value)}
+                    onOpacity={(value) => updateField("footerBackgroundOpacity", value)}
+                    opacity={form.footerBackgroundOpacity}
+                  />
+                  <div className="admin-club-field admin-club-field-full">
+                    <label htmlFor="club-custom-css">Custom CSS</label>
+                    <textarea
+                      className="admin-club-custom-css"
+                      id="club-custom-css"
+                      onChange={(event) =>
+                        updateField("customCss", event.target.value)
+                      }
+                      rows={7}
+                      spellCheck={false}
+                      value={form.customCss || ""}
                     />
                   </div>
                 </div>
@@ -362,42 +514,6 @@ export default function AddClub({
             )}
           </div>
 
-          {/* LIVE THEME PREVIEW STRIP */}
-          <div
-            className="admin-club-theme-preview"
-            style={{
-              borderColor: isValidHex(form.primaryColor)
-                ? form.primaryColor
-                : DEFAULT_PRIMARY,
-              backgroundColor: isValidHex(form.secondaryColor)
-                ? form.secondaryColor
-                : DEFAULT_SECONDARY,
-            }}
-          >
-            <div>
-              <strong
-                style={{
-                  color:
-                    form.secondaryColor.toLowerCase() === "#000000"
-                      ? "#ffffff"
-                      : "#0f172a",
-                }}
-              >
-                Theme Preview: {form.name || "Your Club Name"}
-              </strong>
-              <span>/{form.slug || "club-slug"}</span>
-            </div>
-            <div
-              className="admin-club-preview-pill"
-              style={{
-                backgroundColor: isValidHex(form.primaryColor)
-                  ? form.primaryColor
-                  : DEFAULT_PRIMARY,
-              }}
-            >
-              Book Table
-            </div>
-          </div>
         </section>
 
         {/* SECTION 2: BRANDING GALLERY */}
@@ -411,7 +527,8 @@ export default function AddClub({
               <p>
                 Up to 10 images on your public club page. Select multiple images
                 at once, or drag to reorder — other photos slide into place as
-                you move one. New images are sent as Base64 on save.
+                you move one. New images are sent as Base64
+                on save (existing images keep their https URL).
               </p>
             </div>
             <div className="admin-club-gallery-count">
@@ -515,39 +632,83 @@ export default function AddClub({
               <small>As on GST registration; can differ from display name.</small>
             </div>
 
-            <div className="admin-club-field">
-              <label htmlFor="billing-gstin">
-                GSTIN <b>*</b>
+            <div className="admin-club-form-grid admin-club-pair-grid admin-club-field-full">
+              <div className="admin-club-field">
+                <label htmlFor="billing-gstin">
+                  GSTIN <b>*</b>
+                </label>
+                <input
+                  id="billing-gstin"
+                  maxLength={15}
+                  onChange={(event) =>
+                    updateBilling("gstin", event.target.value.toUpperCase())
+                  }
+                  type="text"
+                  value={form.billing.gstin}
+                />
+                <small>15 characters, uppercase.</small>
+              </div>
+
+              <div className="admin-club-field">
+                <label htmlFor="billing-pan">
+                  PAN <b>*</b>
+                </label>
+                <input
+                  id="billing-pan"
+                  maxLength={10}
+                  onChange={(event) =>
+                    updateBilling("pan", event.target.value.toUpperCase())
+                  }
+                  type="text"
+                  value={form.billing.pan}
+                />
+                <small>10 characters, uppercase.</small>
+              </div>
+            </div>
+
+            <div className="admin-club-field admin-club-field-full">
+              <label htmlFor="billing-address">
+                Registered Address <b>*</b>
               </label>
-              <input
-                id="billing-gstin"
-                maxLength={15}
+              <textarea
+                id="billing-address"
                 onChange={(event) =>
-                  updateBilling("gstin", event.target.value.toUpperCase())
+                  updateBilling("address", event.target.value)
                 }
-                placeholder="e.g. 27AABCU9603R1ZM"
-                type="text"
-                value={form.billing.gstin}
+                rows={4}
+                value={form.billing.address || ""}
               />
             </div>
 
-            <div className="admin-club-field">
-              <label htmlFor="billing-pan">
-                PAN <b>*</b>
+            <div className="admin-club-field admin-club-field-full">
+              <label htmlFor="billing-state">
+                State <b>*</b>
               </label>
               <input
-                id="billing-pan"
-                maxLength={10}
-                onChange={(event) =>
-                  updateBilling("pan", event.target.value.toUpperCase())
-                }
-                placeholder="e.g. AABCU9603R"
+                id="billing-state"
+                onChange={(event) => updateBilling("state", event.target.value)}
+                placeholder="e.g. Maharashtra"
                 type="text"
-                value={form.billing.pan}
+                value={form.billing.state || ""}
               />
+              <small>Place of supply for GST invoices.</small>
             </div>
           </div>
         </section>
+
+        {/* ACTIVE / INACTIVE */}
+        <label className="admin-club-toggle">
+          <input
+            checked={form.status === "Active"}
+            onChange={(event) =>
+              updateField("status", event.target.checked ? "Active" : "Inactive")
+            }
+            role="switch"
+            type="checkbox"
+          />
+          <span aria-hidden="true" className="admin-club-toggle-track" />
+          Active
+        </label>
 
         {/* SECTION 4: MINI-SITE PAGES */}
         <section className="admin-club-section-card">
