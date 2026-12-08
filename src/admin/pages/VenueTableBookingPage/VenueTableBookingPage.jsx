@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { formatNumber, getLocale, useLocaleChange } from "../../locale";
 import useAnchoredPopover from "../../useAnchoredPopover";
 import "./VenueTableBookingPage.css";
 import AddLayout from "./AddLayout";
@@ -265,7 +266,7 @@ const toForm = (layout) => ({
 });
 
 const fmtTime = (ts) =>
-  new Date(ts).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(ts).toLocaleString(getLocale(), { dateStyle: "medium", timeStyle: "short" });
 
 /* =====================================================
    THEME  (follows the app's single mode-change button)
@@ -654,6 +655,7 @@ function DateRangePicker({ label, value, onChange, placeholder = "Any date" }) {
    MAIN PAGE
    ===================================================== */
 export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoadBookings }) {
+  useLocaleChange();
   /* ---------- theme (controlled by the app's mode button) ---------- */
   const dark = useAppTheme();
   const rootRef = useRef(null);
@@ -1136,7 +1138,7 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
         <div className="vt-g-title">
           <h3>Bookings</h3>
           <span className="vt-muted vt-sm">
-            Showing {visibleBookings.length} of {bookings.length}
+            Showing {formatNumber(visibleBookings.length)} of {formatNumber(bookings.length)}
           </span>
         </div>
 
