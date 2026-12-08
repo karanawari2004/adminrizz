@@ -1,19 +1,64 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import useAnchoredPopover from "../useAnchoredPopover";
+import { formatCurrency, formatNumber, getLocale, useLocaleChange } from "../locale";
 import "./SalesReportForm.css";
 
 /* =====================================================
    HELPERS
    ===================================================== */
 const inr = (n, d = 0) =>
-  "₹" +
-  Number(n).toLocaleString("en-IN", {
+  formatCurrency(n, {
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   });
 
-const fmtDate = (d) => d.split("-").reverse().join("-");
+const fmtDate = (d) => {
+  if (!d) return "";
+  const [year, month, day] = d.split("-").map(Number);
+  return new Intl.DateTimeFormat(getLocale(), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(year, month - 1, day));
+};
+
+const REPORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatReportDate = (value) => {
+  const match = /^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/.exec(value);
+  if (!match) return value;
+  const month = REPORT_MONTHS.indexOf(match[2]);
+  if (month < 0) return value;
+  return new Intl.DateTimeFormat(getLocale(), {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(Number(match[3]), month, Number(match[1])));
+};
+
+const formatPercent = (value) =>
+  new Intl.NumberFormat(getLocale(), {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(value);
+
+const formatTrendMonth = (month) => {
+  const index = REPORT_MONTHS.indexOf(month);
+  if (index < 0) return month;
+  return new Intl.DateTimeFormat(getLocale(), { month: "short" })
+    .format(new Date(2026, index, 1));
+};
+
+const formatTrendDate = (month) => {
+  const index = REPORT_MONTHS.indexOf(month);
+  if (index < 0) return month;
+  return new Intl.DateTimeFormat(getLocale(), {
+    month: "short",
+    year: "numeric",
+  }).format(new Date(2026, index, 1));
+};
 
 const toISO = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -200,10 +245,10 @@ const CHANNELS = [
 ];
 
 const MINIS = [
-  { v: "3", l: "Bookings", s: "24 guests", c: "var(--rz-h1)", ico: "cal" },
-  { v: "24", l: "Guests", s: "All tables", c: "var(--rz-h2)", ico: "users" },
-  { v: inr(340000), l: "Collected", s: "Table sales", c: "var(--rz-h3)", ico: "coin" },
-  { v: inr(340000), l: "Min. spend", s: "Committed", c: "var(--rz-h4)", ico: "glass" },
+  { v: 3, l: "Bookings", sCount: 24, c: "var(--rz-h1)", ico: "cal" },
+  { v: 24, l: "Guests", s: "All tables", c: "var(--rz-h2)", ico: "users" },
+  { v: 340000, currency: true, l: "Collected", s: "Table sales", c: "var(--rz-h3)", ico: "coin" },
+  { v: 340000, currency: true, l: "Min. spend", s: "Committed", c: "var(--rz-h4)", ico: "glass" },
 ];
 
 const ADDONS = [
@@ -438,12 +483,6 @@ function Dropdown({ label, icon, value, options, onChange, dark }) {
    Click once → start date, click again → end date.
    ===================================================== */
 const DP_WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const DP_WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const DP_MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
 const dpStartOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 const dpSameDay = (a, b) =>
@@ -467,12 +506,22 @@ const dpBuildGrid = (year, month) => {
 };
 
 const dpFormatLong = (d) =>
-  `${DP_WEEKDAY_NAMES[d.getDay()]}, ${DP_MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  new Intl.DateTimeFormat(getLocale(), {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(d);
 
 const dpFormatShort = (d) =>
-  `${DP_WEEKDAY_NAMES[d.getDay()].slice(0, 3)}, ${DP_MONTH_NAMES[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  new Intl.DateTimeFormat(getLocale(), {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(d);
 
 function DatePicker({ initialStart, initialEnd, onChange }) {
+  const { t } = useTranslation();
   const [viewDate, setViewDate] = useState(
     new Date(initialStart.getFullYear(), initialStart.getMonth(), 1)
   );
@@ -505,12 +554,12 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
   };
 
   const footerText = !start
-    ? "Select a start date"
+    ? t("Select a start date")
     : end && !dpSameDay(start, end)
     ? `${dpFormatShort(start)} – ${dpFormatShort(end)}, ${end.getFullYear()}`
     : end
     ? dpFormatLong(start)
-    : `${dpFormatShort(start)} · select end date`;
+    : `${dpFormatShort(start)} · ${t("select end date")}`;
 
   return (
     <div className="rz-dp" role="group" aria-label="Date picker">
@@ -522,7 +571,7 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
         </button>
 
         <h2 className="rz-dp-title" aria-live="polite">
-          {DP_MONTH_NAMES[month]} {year}
+          {new Intl.DateTimeFormat(getLocale(), { month: "long", year: "numeric" }).format(new Date(year, month, 1))}
         </h2>
 
         <button type="button" className="rz-dp-nav" onClick={() => goToMonth(1)} aria-label="Next month">
@@ -565,7 +614,7 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
               aria-selected={isStart || isEnd || inRange}
               aria-label={dpFormatLong(date)}
             >
-              <span className="rz-dp-num">{date.getDate()}</span>
+              <span className="rz-dp-num">{formatNumber(date.getDate())}</span>
             </button>
           );
         })}
@@ -580,6 +629,7 @@ function DatePicker({ initialStart, initialEnd, onChange }) {
    DATE RANGE FIELD (pill button + animated calendar)
    ===================================================== */
 function DateRangeField({ label, from, to, onChange, dark }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState(0);
   const ref = useRef(null);
@@ -607,7 +657,7 @@ function DateRangeField({ label, from, to, onChange, dark }) {
         className="rz-dd-btn"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${fmtDate(from)} to ${fmtDate(to)}`}
+        aria-label={`${t(label)}: ${fmtDate(from)} ${t("dateRangeSeparator")} ${fmtDate(to)}`}
         onClick={toggle}
       >
         <span className="rz-dd-ico">
@@ -666,6 +716,7 @@ const statusTone = (status = "") => {
 };
 
 function TableBookingsModal({ rows, title, subtitle, dark, onClose }) {
+  const { t } = useTranslation();
   const [size, setSize] = useState(20);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
@@ -749,7 +800,7 @@ function TableBookingsModal({ rows, title, subtitle, dark, onClose }) {
               >
                 {PAGE_SIZES.map((n) => (
                   <option key={n} value={n}>
-                    {n}
+                    {formatNumber(n)}
                   </option>
                 ))}
               </select>
@@ -772,7 +823,9 @@ function TableBookingsModal({ rows, title, subtitle, dark, onClose }) {
 
             <div className="rz-bk-pager">
               <span className="rz-bk-count">
-                {total ? `${from + 1}–${from + slice.length} of ${total}` : "0 of 0"}
+                {total
+                  ? `${formatNumber(from + 1)}–${formatNumber(from + slice.length)} ${t("of")} ${formatNumber(total)}`
+                  : `0 ${t("of")} 0`}
               </span>
               <button
                 type="button"
@@ -822,18 +875,18 @@ function TableBookingsModal({ rows, title, subtitle, dark, onClose }) {
                       <td>
                         <span className="rz-bk-ref">{r.ref}</span>
                       </td>
-                      <td className="num">{r.party}</td>
+                      <td className="num">{formatNumber(r.party)}</td>
                       <td className="num">{inr(r.deposit, 2)}</td>
                       <td className="num">{inr(r.minSpend, 2)}</td>
-                      <td>{r.date}</td>
+                      <td>{formatReportDate(r.date)}</td>
                       <td className="rz-bk-table">{r.table}</td>
                       <td>
                         <span className={`rz-bk-badge ${r.channel === "online" ? "on" : "off"}`}>
-                          {r.channel === "online" ? "Online" : "Offline"}
+                          {t(r.channel === "online" ? "Online" : "Offline")}
                         </span>
                       </td>
                       <td>
-                        <span className={`rz-bk-status ${statusTone(r.status)}`}>{r.status}</span>
+                        <span className={`rz-bk-status ${statusTone(r.status)}`}>{t(r.status)}</span>
                       </td>
                       <td>
                         {r.guest ? (
@@ -889,6 +942,7 @@ function TableBookingsModal({ rows, title, subtitle, dark, onClose }) {
    while vertical swipes still scroll the page.
    ===================================================== */
 function TrendChart({ span, act, setAct }) {
+  const { t } = useTranslation();
   const ref = useRef(null);
   const tipRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -982,7 +1036,7 @@ function TrendChart({ span, act, setAct }) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Yearly sales trend"
+        aria-label={t("Yearly sales trend")}
         style={{ touchAction: "pan-y" }}
       >
         <defs>
@@ -1016,7 +1070,7 @@ function TrendChart({ span, act, setAct }) {
               fontSize={fs}
               style={{ fill: "var(--rz-muted)" }}
             >
-              {v ? `₹${v / 1000}k` : "₹0"}
+              {v ? `${formatCurrency(v / 1000, { maximumFractionDigits: 0 })}k` : inr(0)}
             </text>
           </g>
         ))}
@@ -1061,7 +1115,7 @@ function TrendChart({ span, act, setAct }) {
               fontWeight={i === a ? 600 : 400}
               style={{ fill: i === a ? "var(--rz-fg)" : "var(--rz-muted)" }}
             >
-              {p.r.m}
+              {formatTrendMonth(p.r.m)}
             </text>
           ) : null
         )}
@@ -1079,11 +1133,11 @@ function TrendChart({ span, act, setAct }) {
 
       <div className="rz-tip" ref={tipRef} style={{ left: tipLeft, top: tipTop, width: tw }}>
         <div className="rz-t1">
-          <span>{r.m} 2026</span>
+          <span>{formatTrendDate(r.m)}</span>
         </div>
         <div className="rz-t2">
           <span>{inr(r.s)}</span>
-          <span className="rz-badge">+{pct.toFixed(1)}%</span>
+          <span className="rz-badge">+{formatPercent(pct / 100)}</span>
         </div>
         <ul>
           {[
@@ -1095,7 +1149,7 @@ function TrendChart({ span, act, setAct }) {
             <li key={q[0]}>
               <span>
                 <i style={{ "--c": q[2] }} />
-                {q[0]}
+                {t(q[0])}
               </span>
               <b>{inr(q[1])}</b>
             </li>
@@ -1115,6 +1169,8 @@ export default function SalesReportForm({
   onThemeChange,
   tableBookings = TABLE_BOOKINGS,
 }) {
+  const { t } = useTranslation();
+  useLocaleChange();
   const systemDark = useSystemDark();
   const dark = theme === "auto"
     ? systemDark
@@ -1316,11 +1372,11 @@ export default function SalesReportForm({
 
   /* table row search text */
   const eventRowText =
-    "GOA SUNSPLASH 17 Nov 2026, 11:06 PM 29 200 / 300 ₹14,000.00 ₹495.60 ₹37.80 ₹37.80 Ended";
+    `GOA SUNSPLASH 17 Nov 2026, 11:06 PM 29 200 / 300 ${inr(14000, 2)} ${inr(495.6, 2)} ${inr(37.8, 2)} ${inr(37.8, 2)} Ended`;
   const bookingRowText =
-    "3 24 ₹3,40,000.00 ₹3,40,000.00 ₹7,741.39 ₹590.44 ₹590.45 View table bookings";
-  const staffRowText = "Thalaasa Employee THEM1594 2 14 ₹1,40,000.00 ₹1,40,000.00";
-  const totalRowText = "Total — 2 14 ₹1,40,000.00 ₹1,40,000.00";
+    `3 24 ${inr(340000, 2)} ${inr(340000, 2)} ${inr(7741.39, 2)} ${inr(590.44, 2)} ${inr(590.45, 2)} View table bookings`;
+  const staffRowText = `Thalaasa Employee THEM1594 2 14 ${inr(140000, 2)} ${inr(140000, 2)}`;
+  const totalRowText = `Total — 2 14 ${inr(140000, 2)} ${inr(140000, 2)}`;
 
   return (
     <div ref={rootRef} className={`rz-page${dark ? " rz-dark" : ""}`}>
@@ -1330,10 +1386,10 @@ export default function SalesReportForm({
           <header className="rz-top">
             <div className="rz-top-l">
               <h1>
-                Sales <em>Report</em>
+                {t("Sales Report")}
               </h1>
               <p>
-                {filters.event} &middot; {fmtDate(fromDate)} to {fmtDate(toDate)} &middot;{" "}
+                {filters.event} &middot; {fmtDate(fromDate)} {t("dateRangeSeparator")} {fmtDate(toDate)} &middot;{" "}
                 {filters.club}
               </p>
             </div>
@@ -1345,7 +1401,9 @@ export default function SalesReportForm({
             <div className="rz-g-title">
               <h3>Filters</h3>
               <span className="rz-muted" style={{ fontSize: ".8rem" }}>
-                {appliedCount ? `${appliedCount} applied` : "No filters applied"}
+                {appliedCount
+                  ? `${formatNumber(appliedCount)} ${t("applied")}`
+                  : t("No filters applied")}
               </span>
             </div>
 
@@ -1462,7 +1520,7 @@ export default function SalesReportForm({
                   <h3>Total Revenue</h3>
                   <div className="rz-chip-wrap" ref={rangeRef}>
                     <button className="rz-chip" type="button" onClick={() => setRangeOpen((o) => !o)}>
-                      {range}
+                      {t(range)}
                     </button>
                     <button
                       className="rz-chip-i"
@@ -1489,7 +1547,7 @@ export default function SalesReportForm({
                                 setRangeOpen(false);
                               }}
                             >
-                              {k}
+                              {t(k)}
                             </button>
                           ))}
                         </div>
@@ -1503,7 +1561,7 @@ export default function SalesReportForm({
 
                 <div className="rz-rev-meta">
                   <span>
-                    Commission (2%) <b>₹495.60</b>
+                    Commission (2%) <b>{inr(495.6, 2)}</b>
                   </span>
                   <span>
                     CGST <b>₹37.80</b>
@@ -1529,11 +1587,17 @@ export default function SalesReportForm({
                     />
                     <div>
                       <strong>200</strong>
-                      <small>of 300</small>
+                      <small>{t("capacityCount", {
+                        sold: formatNumber(200),
+                        capacity: formatNumber(300),
+                      })}</small>
                     </div>
                   </div>
                 </div>
-                <p>66.7% of capacity filled. VVIP is the top-selling category.</p>
+                <p>{t("capacityFilled", {
+                  percent: formatPercent(200 / 300),
+                  category: "VVIP",
+                })}</p>
                 <button className="rz-cta" type="button" onClick={() => setTab("tickets")}>
                   View ticket breakdown
                 </button>
@@ -1561,7 +1625,7 @@ export default function SalesReportForm({
                         <small>{x.sub}</small>
                       </div>
                       <div className="rz-row-r">
-                        <b>{v} tickets</b>
+                        <b>{formatNumber(v)} {t("tickets")}</b>
                         <div className="rz-bar-mini">
                           <i style={{ width: ready ? `${(v / chMax) * 100}%` : 0 }} />
                         </div>
@@ -1586,14 +1650,18 @@ export default function SalesReportForm({
               <div className="rz-mini-grid">
                 {MINIS.map((m) => (
                   <div className="rz-mini" key={m.l} style={{ "--c": m.c }}>
-                    <b>{m.v}</b>
-                    <span className="rz-delta">{m.s}</span>
+                    <b>{m.currency ? inr(m.v) : formatNumber(m.v)}</b>
+                    <span className="rz-delta">
+                      {m.sCount !== undefined
+                        ? t("guestCount", { count: formatNumber(m.sCount) })
+                        : t(m.s)}
+                    </span>
                     <div className="rz-mini-foot">
                       <span>
                         <Icon name={m.ico} size={18} />
                       </span>
                       <span>
-                        <b>{m.l}</b>
+                        <b>{t(m.l)}</b>
                       </span>
                     </div>
                   </div>
@@ -1603,11 +1671,11 @@ export default function SalesReportForm({
               <div className="rz-rows rz-tb-rows">
                 <div className="rz-row">
                   <div className="rz-row-t">
-                    <b>Commission</b>
+                    <b>{t("Commission")}</b>
                     <small>Rizztixx share on table bookings</small>
                   </div>
                   <div className="rz-row-r">
-                    <b>₹7,741.39</b>
+                    <b>{inr(7741.39, 2)}</b>
                   </div>
                 </div>
                 <div className="rz-row">
@@ -1615,7 +1683,7 @@ export default function SalesReportForm({
                     <b>CGST (9%)</b>
                   </div>
                   <div className="rz-row-r">
-                    <b>₹590.44</b>
+                    <b>{inr(590.44, 2)}</b>
                   </div>
                 </div>
                 <div className="rz-row">
@@ -1623,7 +1691,7 @@ export default function SalesReportForm({
                     <b>SGST (9%)</b>
                   </div>
                   <div className="rz-row-r">
-                    <b>₹590.45</b>
+                    <b>{inr(590.45, 2)}</b>
                   </div>
                 </div>
               </div>
@@ -1697,8 +1765,8 @@ export default function SalesReportForm({
                     <div key={it.n}>
                       <i style={{ "--c": it.c }} />
                       <span>
-                        {it.n}
-                        <small>{((it.v / addonTotal) * 100).toFixed(1)}%</small>
+                        {t(it.n)}
+                        <small>{formatPercent(it.v / addonTotal)}</small>
                       </span>
                       <b>{inr(it.v)}</b>
                     </div>
@@ -1714,7 +1782,7 @@ export default function SalesReportForm({
               <div>
                 <div className="rz-big">₹0</div>
                 <p className="rz-muted" style={{ margin: "6px 0 0", fontSize: ".8rem" }}>
-                  5 tickets &middot; Complimentary
+                  {formatNumber(5)} {t("tickets")} &middot; {t("Complimentary")}
                 </p>
               </div>
               <div className="rz-bar-mini" style={{ "--c": "var(--rz-h4)" }}>
@@ -1752,21 +1820,21 @@ export default function SalesReportForm({
                 <tbody>
                   <tr className={match(eventRowText) ? "" : "rz-hide"}>
                     <td data-label="Event">GOA SUNSPLASH</td>
-                    <td data-label="When">17 Nov 2026, 11:06 PM</td>
-                    <td data-label="Ticket orders">29</td>
+                    <td data-label="When">{formatReportDate("17 Nov 2026")}</td>
+                    <td data-label="Ticket orders">{formatNumber(29)}</td>
                     <td data-label="Tickets sold">
                       <div className="rz-cellv">
-                        <strong>200</strong>
-                        <span className="rz-cap">/ 300</span>
+                        <strong>{formatNumber(200)}</strong>
+                        <span className="rz-cap">/ {formatNumber(300)}</span>
                         <div className="rz-prog">
                           <i style={{ "--w": "66.7%" }} />
                         </div>
                       </div>
                     </td>
-                    <td data-label="Online revenue">₹14,000.00</td>
-                    <td data-label="Commission (2%)">₹495.60</td>
-                    <td data-label="CGST (9%)">₹37.80</td>
-                    <td data-label="SGST (9%)">₹37.80</td>
+                    <td data-label="Online revenue">{inr(14000, 2)}</td>
+                    <td data-label="Commission (2%)">{inr(495.6, 2)}</td>
+                    <td data-label="CGST (9%)">{inr(37.8, 2)}</td>
+                    <td data-label="SGST (9%)">{inr(37.8, 2)}</td>
                     <td data-label="Status">
                       <span className="rz-status">
                         <i />
@@ -1813,8 +1881,8 @@ export default function SalesReportForm({
                         <td data-label="Category">{c.n}</td>
                         <td data-label="Tickets sold">
                           <div className="rz-cellv">
-                            <strong>{c.s}</strong>
-                            <span className="rz-cap">/ 100</span>
+                            <strong>{formatNumber(c.s)}</strong>
+                            <span className="rz-cap">/ {formatNumber(100)}</span>
                             <div className="rz-prog">
                               <i style={{ "--w": `${c.s}%` }} />
                             </div>
@@ -1822,9 +1890,9 @@ export default function SalesReportForm({
                         </td>
                         <td data-label="Online revenue">{inr(c.rev, 2)}</td>
                         <td data-label="Price">{inr(c.p)}</td>
-                        <td data-label="Online tickets">{c.on}</td>
-                        <td data-label="Offline tickets">{c.off}</td>
-                        <td data-label="Guestlist">{c.g || "—"}</td>
+                        <td data-label="Online tickets">{formatNumber(c.on)}</td>
+                        <td data-label="Offline tickets">{formatNumber(c.off)}</td>
+                        <td data-label="Guestlist">{c.g ? formatNumber(c.g) : "—"}</td>
                       </tr>
                     );
                   })}
@@ -1857,13 +1925,13 @@ export default function SalesReportForm({
                 </thead>
                 <tbody>
                   <tr className={match(bookingRowText) ? "" : "rz-hide"}>
-                    <td data-label="Bookings">3</td>
-                    <td data-label="Guests">24</td>
-                    <td data-label="Table revenue">₹3,40,000.00</td>
-                    <td data-label="Min. spend">₹3,40,000.00</td>
-                    <td data-label="Commission">₹7,741.39</td>
-                    <td data-label="CGST (9%)">₹590.44</td>
-                    <td data-label="SGST (9%)">₹590.45</td>
+                    <td data-label="Bookings">{formatNumber(3)}</td>
+                    <td data-label="Guests">{formatNumber(24)}</td>
+                    <td data-label="Table revenue">{inr(340000, 2)}</td>
+                    <td data-label="Min. spend">{inr(340000, 2)}</td>
+                    <td data-label="Commission">{inr(7741.39, 2)}</td>
+                    <td data-label="CGST (9%)">{inr(590.44, 2)}</td>
+                    <td data-label="SGST (9%)">{inr(590.45, 2)}</td>
                     <td data-label="Action">
                       <button
                         className="rz-btn-o"
@@ -1907,18 +1975,18 @@ export default function SalesReportForm({
                   <tr className={match(staffRowText) ? "" : "rz-hide"}>
                     <td data-label="Staff">Thalaasa Employee</td>
                     <td data-label="Emp ref">THEM1594</td>
-                    <td data-label="Bookings">2</td>
-                    <td data-label="Guests">14</td>
-                    <td data-label="Total revenue">₹1,40,000.00</td>
-                    <td data-label="Min. spend">₹1,40,000.00</td>
+                    <td data-label="Bookings">{formatNumber(2)}</td>
+                    <td data-label="Guests">{formatNumber(14)}</td>
+                    <td data-label="Total revenue">{inr(140000, 2)}</td>
+                    <td data-label="Min. spend">{inr(140000, 2)}</td>
                   </tr>
                   <tr className={`rz-total${match(totalRowText) ? "" : " rz-hide"}`}>
                     <td data-label="Staff">Total</td>
                     <td data-label="Emp ref">&mdash;</td>
-                    <td data-label="Bookings">2</td>
-                    <td data-label="Guests">14</td>
-                    <td data-label="Total revenue">₹1,40,000.00</td>
-                    <td data-label="Min. spend">₹1,40,000.00</td>
+                    <td data-label="Bookings">{formatNumber(2)}</td>
+                    <td data-label="Guests">{formatNumber(14)}</td>
+                    <td data-label="Total revenue">{inr(140000, 2)}</td>
+                    <td data-label="Min. spend">{inr(140000, 2)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1935,7 +2003,7 @@ export default function SalesReportForm({
         <TableBookingsModal
           rows={tableBookings}
           title="Table Booking Details"
-          subtitle={`${String(filters.event).toUpperCase()} · ${fmtDate(fromDate)} to ${fmtDate(toDate)}`}
+          subtitle={`${String(filters.event).toUpperCase()} · ${fmtDate(fromDate)} ${t("dateRangeSeparator")} ${fmtDate(toDate)}`}
           dark={dark}
           onClose={closeBookings}
         />

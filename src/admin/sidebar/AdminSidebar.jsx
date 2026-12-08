@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import {
   BarChart3,
@@ -271,6 +272,7 @@ export default function AdminSidebar({
   theme: themeProp, // optional: "dark" | "light"
 }) {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   const asideRef = useRef(null);
 
   const salesActive = matches(pathname, SALES_PATHS);
@@ -377,8 +379,8 @@ export default function AdminSidebar({
           type="button"
           className="mini-sidebar-edge-toggle"
           onClick={handleCollapse}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
+          aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
         >
           <ChevronLeft size={15} strokeWidth={2.5} />
         </button>
@@ -413,8 +415,8 @@ export default function AdminSidebar({
               type="button"
               className="mobile-close-btn"
               onClick={closeSidebar}
-              title="Close sidebar"
-              aria-label="Close sidebar"
+              title={t("closeSidebar")}
+              aria-label={t("closeSidebar")}
             >
               <X size={18} />
             </button>
@@ -427,7 +429,7 @@ export default function AdminSidebar({
 
             <div className="mini-sidebar-section">
               <div className="mini-sidebar-section-title">
-                <span>Main menu</span>
+                <span>{t("mainMenu")}</span>
               </div>
 
               {/* SALES ANALYSIS */}
@@ -438,13 +440,13 @@ export default function AdminSidebar({
                   salesActive ? " has-active" : ""
                 }`}
                 onClick={toggleSales}
-                title={collapsed ? "Sales Analysis" : undefined}
+                title={collapsed ? t("salesAnalysis") : undefined}
                 aria-expanded={salesOpen && !collapsed}
               >
                 <span className="nav-icon">
                   <BarChart3 size={19} strokeWidth={1.9} />
                 </span>
-                <span className="nav-label">Sales Analysis</span>
+                <span className="nav-label">{t("salesAnalysis")}</span>
                 <ChevronDown
                   className={`chevron ${salesOpen ? "rotated" : ""}`}
                   size={16}
@@ -463,7 +465,7 @@ export default function AdminSidebar({
                     index={0}
                     to="/admin/sales-report"
                     icon={BarChart3}
-                    label="Sales Report"
+                    label={t("salesReport")}
                   />
                   <NavItem
                     {...navProps}
@@ -471,7 +473,7 @@ export default function AdminSidebar({
                     index={1}
                     to="/admin/event-end-report"
                     icon={CalendarCheck}
-                    label="Event End Report"
+                    label={t("eventEndReport")}
                   />
                 </div>
               </div>
@@ -484,13 +486,13 @@ export default function AdminSidebar({
                   eventsActive ? " has-active" : ""
                 }`}
                 onClick={toggleEvents}
-                title={collapsed ? "Events" : undefined}
+                title={collapsed ? t("events") : undefined}
                 aria-expanded={eventsOpen && !collapsed}
               >
                 <span className="nav-icon">
                   <CalendarDays size={19} strokeWidth={1.9} />
                 </span>
-                <span className="nav-label">Events</span>
+                <span className="nav-label">{t("events")}</span>
                 <ChevronDown
                   className={`chevron ${eventsOpen ? "rotated" : ""}`}
                   size={16}
@@ -509,7 +511,7 @@ export default function AdminSidebar({
                     index={0}
                     to="/admin/events"
                     icon={CalendarDays}
-                    label="Events List"
+                    label={t("eventsList")}
                   />
                   <NavItem
                     {...navProps}
@@ -517,7 +519,7 @@ export default function AdminSidebar({
                     index={1}
                     to="/admin/event-phases"
                     icon={CalendarCheck}
-                    label="Event Phases"
+                    label={t("eventPhases")}
                   />
                   <NavItem
                     {...navProps}
@@ -525,7 +527,7 @@ export default function AdminSidebar({
                     index={2}
                     to="/admin/clubs"
                     icon={Building2}
-                    label="Clubs"
+                    label={t("clubs")}
                   />
                   <NavItem
                     {...navProps}
@@ -533,7 +535,7 @@ export default function AdminSidebar({
                     index={3}
                     to="/admin/club-managers"
                     icon={Users}
-                    label="Club Managers"
+                    label={t("clubManagers")}
                   />
                   <NavItem
                     {...navProps}
@@ -541,7 +543,7 @@ export default function AdminSidebar({
                     index={4}
                     to="/admin/categories"
                     icon={Tags}
-                    label="Category Management"
+                    label={t("categoryManagement")}
                   />
                   <NavItem
                     {...navProps}
@@ -549,7 +551,7 @@ export default function AdminSidebar({
                     index={5}
                     to="/admin/genres"
                     icon={Music}
-                    label="Genres Management"
+                    label={t("genresManagement")}
                   />
                 </div>
               </div>
@@ -559,21 +561,21 @@ export default function AdminSidebar({
 
             <div className="mini-sidebar-section">
               <div className="mini-sidebar-section-title">
-                <span>Management</span>
+                <span>{t("management")}</span>
               </div>
 
               <NavItem
                 {...navProps}
                 to="/admin/artists"
                 icon={Mic2}
-                label="Artists"
+                label={t("artists")}
               />
 
               <NavItem
                 {...navProps}
                 to="/admin/venue-booking"
                 icon={Armchair}
-                label="Venue & Table Booking"
+                label={t("venueTableBooking")}
               />
             </div>
 
@@ -581,14 +583,14 @@ export default function AdminSidebar({
 
             <div className="mini-sidebar-section">
               <div className="mini-sidebar-section-title">
-                <span>Settings</span>
+                <span>{t("settings")}</span>
               </div>
 
               <NavItem
                 {...navProps}
                 to="/admin/change-password"
                 icon={KeyRound}
-                label="Change Password"
+                label={t("changePassword")}
               />
             </div>
           </ProgressScroll>
@@ -600,12 +602,12 @@ export default function AdminSidebar({
               type="button"
               className="mini-sidebar-logout"
               onClick={onLogout}
-              title={collapsed ? "Logout" : undefined}
+              title={collapsed ? t("logout") : undefined}
             >
               <span className="nav-icon">
                 <LogOut size={19} strokeWidth={1.9} />
               </span>
-              <span className="nav-label">Logout</span>
+              <span className="nav-label">{t("logout")}</span>
             </button>
           </div>
         </div>

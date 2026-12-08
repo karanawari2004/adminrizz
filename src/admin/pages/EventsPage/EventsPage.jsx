@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 
 import { events as initialEvents } from "../../data";
+import { formatCurrency, formatNumber, getLocale, useLocaleChange } from "../../locale";
 import EventDetails from "../EventDetails/EventDetails";
 import "./EventsPage.css";
 import AddEventForm from "./AddEvent";
@@ -120,14 +121,14 @@ const SECTIONS = [
 const num = (v) => Number(v) || 0;
 
 const money = (n) =>
-  `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  formatCurrency(n, { maximumFractionDigits: 0 });
 
 const formatWhen = (value) => {
   if (!value) return "Date not set";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "Date not set";
 
-  return d.toLocaleString("en-IN", {
+  return d.toLocaleString(getLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -176,14 +177,14 @@ const fmtDMY = (d) =>
   `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
 
 const fmtShort = (d) =>
-  d.toLocaleDateString("en-US", {
+  d.toLocaleDateString(getLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
   });
 
 const fmtMonth = (d) =>
-  d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  d.toLocaleDateString(getLocale(), { month: "long", year: "numeric" });
 
 // "2026-11-20T20:00"  <->  { date: Date, time: "20:00" }
 const splitDT = (value) => {
@@ -1388,13 +1389,13 @@ const hashOf = (value) => {
 const hasClock = (value) => /\d{1,2}:\d{2}/.test(String(value || ""));
 
 const dayLabel = (d) =>
-  `${d.toLocaleDateString("en-US", { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString(
-    "en-US",
+  `${d.toLocaleDateString(getLocale(), { weekday: "short" })} ${formatNumber(d.getDate())} ${d.toLocaleDateString(
+    getLocale(),
     { month: "short" }
   )}`;
 
 const clockLabel = (d) =>
-  d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
 
 // Everything the "When" column needs, from either the form fields or the sample data
 const whenOf = (item) => {
@@ -1414,8 +1415,8 @@ const whenOf = (item) => {
   }
 
   return {
-    month: start.toLocaleDateString("en-US", { month: "short" }),
-    day: start.getDate(),
+    month: start.toLocaleDateString(getLocale(), { month: "short" }),
+    day: formatNumber(start.getDate()),
     range: sameDate ? dayLabel(start) : `${dayLabel(start)} - ${dayLabel(end)}`,
     time,
   };
@@ -1535,6 +1536,7 @@ function RowMenu({ name, onView, onDelete }) {
 ===================================================== */
 
 export default function EventsPage({ theme = "auto" }) {
+  useLocaleChange();
   const rootRef = useRef(null);
   const searchRef = useRef(null);
 
@@ -1743,7 +1745,7 @@ export default function EventsPage({ theme = "auto" }) {
         <PageTop
           title="Events"
           accent="List"
-          subtitle={`${counts.current} current · ${counts.past} past events`}
+          subtitle={`${formatNumber(counts.current)} current · ${formatNumber(counts.past)} past events`}
         />
 
         <div className="ev-content">
@@ -1763,9 +1765,9 @@ export default function EventsPage({ theme = "auto" }) {
             <div className="ev-stat">
               <span className="ev-stat-label">Tickets sold</span>
               <strong className="ev-stat-value">
-                {stats.sold.toLocaleString("en-IN")}
+                {formatNumber(stats.sold)}
                 {stats.capacity > 0 && (
-                  <small>of {stats.capacity.toLocaleString("en-IN")}</small>
+                  <small>of {formatNumber(stats.capacity)}</small>
                 )}
               </strong>
             </div>
@@ -1788,7 +1790,7 @@ export default function EventsPage({ theme = "auto" }) {
                   onClick={() => switchTab(item.id)}
                 >
                   {item.label}
-                  <span className="ev-tab-count">{counts[item.id]}</span>
+                  <span className="ev-tab-count">{formatNumber(counts[item.id])}</span>
                 </button>
               ))}
             </div>
@@ -2071,8 +2073,8 @@ export default function EventsPage({ theme = "auto" }) {
                         <td>
                           <div className="ev-tickets">
                             <span className="ev-sold">
-                              <b>{tix.sold}</b>
-                              {tix.capacity > 0 && ` / ${tix.capacity}`} sold
+                              <b>{formatNumber(tix.sold)}</b>
+                              {tix.capacity > 0 && ` / ${formatNumber(tix.capacity)}`} sold
                             </span>
 
                             {tix.capacity > 0 && (
@@ -2132,7 +2134,7 @@ export default function EventsPage({ theme = "auto" }) {
             </div>
 
             <div className="ev-table-foot">
-              Showing {filteredEvents.length} of {counts[tab]} {tab} events
+              Showing {formatNumber(filteredEvents.length)} of {formatNumber(counts[tab])} {tab} events
             </div>
           </div>
         </div>

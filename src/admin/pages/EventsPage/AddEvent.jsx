@@ -3,6 +3,7 @@ import {
   ArrowLeft, Building2, CalendarDays, Check, Languages, MapPin, Percent,
   Plus, Save, Ticket, Trash2, User, X,
 } from "lucide-react";
+import { formatNumber, useLocaleChange } from "../../locale";
 import "./AddEvent.css";
 
 /* =====================================================
@@ -187,6 +188,7 @@ function useHostFlush(rootRef, watch) {
 
 
 export default function AddEventForm({ onBack, onSave, theme = "auto", data, ui }) {
+  useLocaleChange();
   const {
     SECTIONS, LANGUAGES, GENRES, CATEGORIES, ORGANISERS, CLUBS, EMPLOYEES,
     ARTIST_SUGGESTIONS, TICKET_TYPES, GST_OPTIONS, num, money, formatWhen,
@@ -949,7 +951,7 @@ export default function AddEventForm({ onBack, onSave, theme = "auto", data, ui 
                   </div>
 
                   <div className="ae-pill">
-                    <b>{capacity.toLocaleString("en-IN")}</b>
+                    <b>{formatNumber(capacity)}</b>
                     total tickets
                   </div>
 

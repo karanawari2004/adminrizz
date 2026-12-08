@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 
+import { formatCurrency, formatNumber, getLocale, useLocaleChange } from "../../locale";
 import "./EventDetails.css";
 
 /* =====================================================
@@ -35,7 +36,7 @@ import "./EventDetails.css";
 const num = (v) => Number(v) || 0;
 
 const money = (n) =>
-  `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  formatCurrency(n, { maximumFractionDigits: 0 });
 
 const parseLoose = (value) => {
   if (!value) return null;
@@ -46,7 +47,7 @@ const parseLoose = (value) => {
 const hasClock = (value) => /\d{1,2}:\d{2}/.test(String(value || ""));
 
 const clock = (d) =>
-  d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
 
 // { main: "Fri 27 Nov 2026", sub: "7:00 PM" }
 const whenParts = (value) => {
@@ -55,7 +56,7 @@ const whenParts = (value) => {
   if (!d) return { main: value ? String(value) : "Not set", sub: "" };
 
   return {
-    main: d.toLocaleDateString("en-GB", {
+    main: d.toLocaleDateString(getLocale(), {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -69,7 +70,7 @@ const shortWhen = (value) => {
   const d = parseLoose(value);
   if (!d) return "";
 
-  const day = `${d.getDate()} ${d.toLocaleDateString("en-US", {
+  const day = `${formatNumber(d.getDate())} ${d.toLocaleDateString(getLocale(), {
     month: "short",
   })}`;
 
@@ -286,6 +287,7 @@ export default function EventDetails({
   onStatusChange,
   onEdit,
 }) {
+  useLocaleChange();
   const [copied, setCopied] = useState(false);
   const [layoutOpen, setLayoutOpen] = useState(false);
 
@@ -600,8 +602,8 @@ export default function EventDetails({
       <section className="ed-stats" aria-label="Sales snapshot">
         <Stat tone="primary" icon={<Ticket size={16} />} label="Tickets sold">
           <strong>
-            {sold.toLocaleString("en-IN")}
-            {capacity > 0 && <small>of {capacity.toLocaleString("en-IN")}</small>}
+            {formatNumber(sold)}
+            {capacity > 0 && <small>of {formatNumber(capacity)}</small>}
           </strong>
 
           {capacity > 0 && (
@@ -794,7 +796,7 @@ export default function EventDetails({
                         {t.gst !== undefined && t.gst !== "" ? `${t.gst}%` : "—"}
                       </td>
 
-                      <td>{t.total.toLocaleString("en-IN")}</td>
+                      <td>{formatNumber(t.total)}</td>
 
                       <td>{t.passes}</td>
 
@@ -804,7 +806,7 @@ export default function EventDetails({
                         {t.hasSold ? (
                           <div className="ed-sold">
                             <span>
-                              <b>{t.sold}</b> / {t.total}
+                              <b>{formatNumber(t.sold)}</b> / {formatNumber(t.total)}
                             </span>
 
                             <div className="ed-progress">
@@ -825,10 +827,10 @@ export default function EventDetails({
                   <td>Total</td>
                   <td />
                   <td />
-                  <td>{capacity.toLocaleString("en-IN")}</td>
+                  <td>{formatNumber(capacity)}</td>
                   <td />
                   <td />
-                  <td>{sold.toLocaleString("en-IN")} sold</td>
+                  <td>{formatNumber(sold)} sold</td>
                 </tr>
               </tfoot>
             </table>

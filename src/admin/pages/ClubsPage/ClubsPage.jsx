@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import AdminHeading from "../../AdminHeading";
+import { formatNumber, useLocaleChange } from "../../locale";
 import { clubs as seedClubs } from "../../data";
 import "./ClubsPage.css";
 import AddClub from "./AddClub";
@@ -120,6 +121,7 @@ function createEmptyForm() {
 }
 
 export default function ClubsPage() {
+  useLocaleChange();
   const [clubs, setClubs] = useState(INITIAL_CLUBS);
   const [search, setSearch] = useState("");
   const [editorMode, setEditorMode] = useState(null); // "create" | "edit" | null
@@ -402,7 +404,7 @@ export default function ClubsPage() {
               </div>
               <div className="admin-club-stat-info">
                 <div className="admin-club-stat-label">Active Partners</div>
-                <strong>{activeCount}</strong>
+                <strong>{formatNumber(activeCount)}</strong>
               </div>
             </div>
 

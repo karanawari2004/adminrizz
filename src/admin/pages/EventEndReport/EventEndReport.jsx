@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { formatCurrency, formatNumber, getLocale, useLocaleChange } from "../../locale";
 import useAnchoredPopover from "../../useAnchoredPopover";
 import "./EventEndReport.css";
 
@@ -110,9 +111,9 @@ const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const toNumber = (v) => Number(String(v).replace(/,/g, "")) || 0;
 
 const money = (n) =>
-  Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const rupees = (n) => `₹ ${money(n)}`;
+const rupees = (n) => formatCurrency(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Reads "5 * 1000" or "2000*20%" safely (no eval). Returns null if incomplete.
 const calculate = (text) => {
@@ -391,11 +392,11 @@ function createPdf() {
 const pad = (n) => String(n).padStart(2, "0");
 
 const stamp = (d, seconds) => {
-  const day = d.toLocaleDateString("en-GB", { weekday: "short" });
-  const date = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const day = d.toLocaleDateString(getLocale(), { weekday: "short" });
+  const date = d.toLocaleDateString(getLocale(), { day: "2-digit", month: "short", year: "numeric" });
   const time = seconds
     ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-    : d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    : d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
   return `${day}, ${date}, ${time}`;
 };
 
@@ -614,7 +615,15 @@ function Portal({ children }) {
    DATE HELPERS
 ===================================================== */
 
-const fmtDate = (d) => (d ? d.split("-").reverse().join("-") : "");
+const fmtDate = (d) => {
+  if (!d) return "";
+  const [year, month, day] = d.split("-").map(Number);
+  return new Intl.DateTimeFormat(getLocale(), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(year, month - 1, day));
+};
 
 const parseDate = (value) => {
   if (!value) return new Date();
@@ -980,7 +989,7 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
   const end = rangeEnd ? parseDate(rangeEnd) : null;
   const rangeIsValid = start && end && start <= end;
 
-  const monthTitle = currentMonth.toLocaleDateString("en-US", {
+  const monthTitle = currentMonth.toLocaleDateString(getLocale(), {
     month: "long",
     year: "numeric",
   });
@@ -1083,7 +1092,7 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
                     type="button"
                     className={classes}
                     onClick={() => pick(date)}
-                    aria-label={date.toLocaleDateString("en-US", { dateStyle: "full" })}
+                    aria-label={date.toLocaleDateString(getLocale(), { dateStyle: "full" })}
                     aria-pressed={isSelected}
                   >
                     <span className="dp-day-num">{date.getDate()}</span>
@@ -1382,6 +1391,7 @@ export default function EventEndReport({
   theme,
   logoSrc, // your logo file for the payslip PDF, e.g. import logo from "../../assets/logo.png"
 }) {
+  useLocaleChange();
   const rootRef = useRef(null);
   const activeTheme = useTheme(rootRef, theme);
 

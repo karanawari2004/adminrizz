@@ -3,6 +3,7 @@ import {
   ArrowLeft, Building2, ChevronDown, ChevronRight, FileText, Globe, ImagePlus,
   Plus, ReceiptText, SlidersHorizontal, X,
 } from "lucide-react";
+import { formatNumber, useLocaleChange } from "../../locale";
 import "./AddClub.css";
 
 const COLOR_PRESETS = [
@@ -94,7 +95,7 @@ function BackgroundField({ id, label, image, opacity = 1, onImage, onOpacity }) 
 
       <div className="admin-club-opacity-head">
         <label htmlFor={`${id}-opacity`}>Background Opacity</label>
-        <span>{percent}%</span>
+        <span>{formatNumber(percent)}%</span>
       </div>
       <input
         className="admin-club-range"
@@ -120,6 +121,7 @@ export default function AddClub({
   handleSubmit, isValidHex, removeGalleryImage, setAdvancedOpen, setDragIndex,
   setForm, updateBilling, updateMiniSite,
 }) {
+  useLocaleChange();
   const logoInputRef = useRef(null);
 
   const updateField = (key, value) =>

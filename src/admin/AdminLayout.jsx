@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useOutlet } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AdminSidebar from "./sidebar/AdminSidebar";
 import AdminHeader from "./AdminHeader";
+import LocalizedContent from "./LocalizedContent";
+import { getCurrencyCode, loadCurrencyRates, useLocaleChange } from "./locale";
 import { PageTransition } from "../Components/MotionEffects";
 import { artists, categories, clubs, events } from "./data";
 
@@ -10,6 +13,13 @@ import "./components/AdminShared.css";
 import "./AdminTheme.css";
 
 export default function AdminLayout() {
+  const { t } = useTranslation();
+  const currencyStatus = useLocaleChange();
+  const selectedCurrency = getCurrencyCode();
+  useEffect(() => {
+    loadCurrencyRates();
+  }, []);
+
   const [theme, setTheme] = useState(() => (
     typeof window !== "undefined" &&
     window.localStorage.getItem("rizztix-admin-theme") === "dark"
@@ -22,6 +32,7 @@ export default function AdminLayout() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const navigate = useNavigate();
+  const outlet = useOutlet({ theme, setTheme: changeTheme, onLogout: logout });
 
   const searchIndex = useMemo(() => [
     { title: "Sales Report", subtitle: "Reports", path: "/admin/sales-report", keywords: "sales report revenue" },
@@ -122,10 +133,21 @@ export default function AdminLayout() {
           onSearchSelect={selectSearchResult}
         />
 
+        {selectedCurrency !== "INR" && currencyStatus.status === "loading" && (
+          <div className="admin-currency-notice" role="status">
+            {t("currencyLoading")}
+          </div>
+        )}
+        {selectedCurrency !== "INR" && currencyStatus.status === "error" && (
+          <div className="admin-currency-notice is-error" role="alert">
+            {t("currencyUnavailable")}
+          </div>
+        )}
+
         {/* PAGE CONTENT */}
         <main className="admin-content">
           <PageTransition>
-            <Outlet context={{ theme, setTheme: changeTheme, onLogout: logout }} />
+            <LocalizedContent>{outlet}</LocalizedContent>
           </PageTransition>
         </main>
 

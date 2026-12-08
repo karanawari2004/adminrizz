@@ -272,6 +272,19 @@
   color: #fff;
 }
 
+.admin-currency-notice {
+  padding: 8px 20px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  text-align: center;
+}
+
+.admin-currency-notice.is-error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
 .admin-content {
   --admin-topbar-height: 68px;
   width: 100%;

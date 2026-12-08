@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import AdminHeading from "../../AdminHeading";
+import { formatCurrency, formatNumber, useLocaleChange } from "../../locale";
 import useAnchoredPopover from "../../useAnchoredPopover";
 import "./EventPhasesPage.css";
 
@@ -65,7 +66,7 @@ const HIKE_TYPES = [
 const initials = (name) =>
   name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-const money = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const money = (n) => formatCurrency(Math.round(n), { maximumFractionDigits: 0 });
 
 // price after the manual (one-shot) table hike
 function applyHike(price, type, value) {
@@ -379,7 +380,7 @@ function PhasesTab({ tiers }) {
             <div className="admin-phase-meta">
               <strong>{t.name}</strong>
               <small>
-                {money(t.price)} · {t.qty} tickets
+                {money(t.price)} · {formatNumber(t.qty)} tickets
               </small>
             </div>
           </li>
@@ -602,6 +603,7 @@ function TiersTab({ tiers, setTiers, hike }) {
 ========================================================= */
 
 export default function EventPhasesPage() {
+  useLocaleChange();
   const [clubId, setClubId] = useState(CLUBS[0].id);
   const [eventId, setEventId] = useState(CLUBS[0].events[0].id);
   const [tab, setTab] = useState("phases");
@@ -623,7 +625,7 @@ export default function EventPhasesPage() {
   const clubOptions = CLUBS.map((c) => ({
     value: c.id,
     title: c.name,
-    sub: `${c.events.length} ${c.events.length === 1 ? "event" : "events"}`,
+    sub: `${formatNumber(c.events.length)} ${c.events.length === 1 ? "event" : "events"}`,
     tone: c.tone,
   }));
 

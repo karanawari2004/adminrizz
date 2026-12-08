@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import AdminHeading from "../../AdminHeading";
+import { formatNumber, useLocaleChange } from "../../locale";
 import "./GenresPage.css";
 
 const INITIAL_GENRES = [
@@ -51,6 +52,7 @@ const EMPTY_FORM = {
 };
 
 export default function GenresPage() {
+  useLocaleChange();
   const [genres, setGenres] = useState(INITIAL_GENRES);
   const [search, setSearch] = useState("");
   const [modalMode, setModalMode] = useState(null); // "add" | "edit" | null
@@ -219,7 +221,7 @@ export default function GenresPage() {
                 <td>
                   <div className="admin-genre-events-pill">
                     <CalendarDays aria-hidden="true" size={14} />
-                    {genre.events}
+                    {formatNumber(genre.events)}
                   </div>
                 </td>
 

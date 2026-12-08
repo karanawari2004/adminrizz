@@ -7,6 +7,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import "./Login.css";
 
 /* =====================================================
@@ -57,6 +58,7 @@ function resolveTheme(el) {
 
 export default function Login({ theme: themeProp }) {
   const pageRef = useRef(null);
+  const { t } = useTranslation();
   const [autoTheme, setAutoTheme] = useState("dark");
   const theme = themeProp || autoTheme;
 
@@ -104,7 +106,7 @@ export default function Login({ theme: themeProp }) {
       return;
     }
 
-    setError("Invalid email or password.");
+    setError(t("invalidCredentials"));
   };
 
   return (
@@ -129,8 +131,8 @@ export default function Login({ theme: themeProp }) {
         <div className="login-content">
           {/* Heading */}
           <div className="login-header">
-            <h1>Welcome Back</h1>
-            <p>Sign in to your account to continue</p>
+            <h1>{t("welcomeBack")}</h1>
+            <p>{t("signInContinue")}</p>
           </div>
 
           {/* Login Form */}
@@ -142,8 +144,8 @@ export default function Login({ theme: themeProp }) {
 
                 <input
                   type="email"
-                  placeholder="Email Address"
-                  aria-label="Email Address"
+                  placeholder={t("emailAddress")}
+                  aria-label={t("emailAddress")}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -162,8 +164,8 @@ export default function Login({ theme: themeProp }) {
 
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Password"
-                  aria-label="Password"
+                  placeholder={t("password")}
+                  aria-label={t("password")}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -193,10 +195,10 @@ export default function Login({ theme: themeProp }) {
                   onChange={(e) => setRemember(e.target.checked)}
                 />
 
-                <span>Remember Me</span>
+                <span>{t("rememberMe")}</span>
               </label>
 
-              <a href="/forgot-password">Forgot Password?</a>
+              <a href="/forgot-password">{t("forgotPassword")}</a>
             </div>
 
             {/* Error */}
@@ -208,7 +210,7 @@ export default function Login({ theme: themeProp }) {
 
             {/* Login Button */}
             <button type="submit" className="login-button">
-              <span>Login</span>
+              <span>{t("signIn")}</span>
 
               <ArrowRight size={25} />
             </button>

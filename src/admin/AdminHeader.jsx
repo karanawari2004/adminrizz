@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Bell,
+  Check,
   ChevronDown,
+  Globe,
   LogOut,
   Menu,
   Moon,
@@ -9,6 +12,9 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { LANGUAGES } from "./i18n";
+
+const flagUrl = (flag) => `https://flagcdn.com/w40/${flag}.png`;
 
 export default function AdminHeader({
   isSidebarOpen,
@@ -21,7 +27,10 @@ export default function AdminHeader({
   searchResults = [],
   onSearchSelect,
 }) {
+  const { t, i18n } = useTranslation();
+
   const [profileOpen, setProfileOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -35,6 +44,9 @@ export default function AdminHeader({
   const name = "Karan Awari";
   const email = "karan@rizztixx.com";
 
+  const currentLanguage =
+    LANGUAGES.find((lang) => lang.code === String(i18n.language).split("-")[0]) || LANGUAGES[0];
+
   const initials = name
     .split(" ")
     .map((part) => part[0])
@@ -45,17 +57,21 @@ export default function AdminHeader({
   useEffect(() => {
     if (!profileOpen) return;
 
+    const closeProfile = () => {
+      setProfileOpen(false);
+      setConfirmLogout(false);
+      setLanguageOpen(false);
+    };
+
     const closeOnOutsideClick = (event) => {
       if (!profileRef.current?.contains(event.target)) {
-        setProfileOpen(false);
-        setConfirmLogout(false);
+        closeProfile();
       }
     };
 
     const closeOnEscape = (event) => {
       if (event.key === "Escape") {
-        setProfileOpen(false);
-        setConfirmLogout(false);
+        closeProfile();
         profileButtonRef.current?.focus();
       }
     };
@@ -112,6 +128,7 @@ export default function AdminHeader({
   const handleLogout = () => {
     setProfileOpen(false);
     setConfirmLogout(false);
+    setLanguageOpen(false);
     onLogout();
   };
 
@@ -252,6 +269,68 @@ export default function AdminHeader({
           text-align: center;
         }
 
+        /* LANGUAGE SELECTOR */
+        .admin-header-lang-toggle,
+        .admin-header-lang-option {
+          display: flex;
+          width: 100%;
+          align-items: center;
+          gap: 10px;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: inherit;
+          cursor: pointer;
+          padding: 9px 10px;
+          text-align: start;
+          font-size: 13px;
+        }
+
+        .admin-header-lang-toggle {
+          margin: 6px 0;
+        }
+
+        .admin-header-lang-toggle:hover,
+        .admin-header-lang-toggle:focus-visible,
+        .admin-header-lang-option:hover,
+        .admin-header-lang-option:focus-visible,
+        .admin-header-lang-option.is-active {
+          background: var(--admin-primary-soft, rgba(148, 163, 184, 0.18));
+          outline: none;
+        }
+
+        .admin-header-lang-current {
+          margin-inline-start: auto;
+          color: var(--admin-muted, #667992);
+          font-size: 12px;
+        }
+
+        .admin-header-lang-list {
+          max-height: 220px;
+          overflow-y: auto;
+          margin-bottom: 6px;
+        }
+
+        .admin-header-lang-flag {
+          width: 22px;
+          height: 16px;
+          flex: none;
+          object-fit: cover;
+          border-radius: 3px;
+        }
+
+        .admin-header-lang-copy {
+          display: flex;
+          flex: 1;
+          min-width: 0;
+          flex-direction: column;
+        }
+
+        .admin-header-lang-copy small {
+          color: var(--admin-muted, #667992);
+          font-size: 11px;
+        }
+
         @media (max-width: 600px) {
           .admin-header-search-form {
             position: absolute;
@@ -299,7 +378,7 @@ export default function AdminHeader({
                 <input
                   ref={searchInputRef}
                   type="search"
-                  placeholder="Search..."
+                  placeholder={t("search")}
                   value={searchValue}
                   onChange={(e) => {
                     setSearchValue(e.target.value);
@@ -351,13 +430,13 @@ export default function AdminHeader({
                     </button>
                   ))
                 ) : (
-                  <p className="admin-header-search-empty">No results found</p>
+                  <p className="admin-header-search-empty">{t("noResults")}</p>
                 )}
               </div>
             )}
 
             <button
-              aria-label={searchOpen ? "Close search" : "Open search"}
+              aria-label={searchOpen ? t("closeSearch") : t("openSearch")}
               className="admin-topbar-icon-btn"
               type="button"
               onClick={() => {
@@ -377,7 +456,7 @@ export default function AdminHeader({
 
           {/* NOTIFICATIONS */}
           <button
-            aria-label="Notifications"
+            aria-label={t("notifications")}
             className="admin-topbar-icon-btn"
             type="button"
           >
@@ -386,7 +465,7 @@ export default function AdminHeader({
 
           {/* THEME */}
           <button
-            aria-label={`Switch to ${dark ? "light" : "dark"} mode`}
+            aria-label={dark ? t("switchToLight") : t("switchToDark")}
             className="admin-topbar-icon-btn"
             onClick={() => onThemeChange(dark ? "light" : "dark")}
             type="button"
@@ -402,7 +481,10 @@ export default function AdminHeader({
               aria-haspopup="dialog"
               className={`admin-topbar-profile-btn${profileOpen ? " is-open" : ""}`}
               onClick={() => {
-                if (profileOpen) setConfirmLogout(false);
+                if (profileOpen) {
+                  setConfirmLogout(false);
+                  setLanguageOpen(false);
+                }
                 setProfileOpen((open) => !open);
               }}
               ref={profileButtonRef}
@@ -430,9 +512,53 @@ export default function AdminHeader({
                   <div>
                     <b>{name}</b>
                     <small>{email}</small>
-                    <span className="admin-topbar-role">Admin</span>
+                    <span className="admin-topbar-role">{t("admin")}</span>
                   </div>
                 </div>
+
+                {/* LANGUAGE */}
+                <button
+                  aria-expanded={languageOpen}
+                  className="admin-header-lang-toggle"
+                  onClick={() => setLanguageOpen((open) => !open)}
+                  type="button"
+                >
+                  <Globe size={17} />
+                  {t("language")}
+                  <span className="admin-header-lang-current">
+                    {currentLanguage.name}
+                  </span>
+                  <ChevronDown aria-hidden="true" size={15} />
+                </button>
+
+                {languageOpen && (
+                  <div className="admin-header-lang-list">
+                    {LANGUAGES.map((lang) => (
+                      <button
+                        className={`admin-header-lang-option${
+                          lang.code === currentLanguage.code ? " is-active" : ""
+                        }`}
+                        key={lang.code}
+                        onClick={() => {
+                          i18n.changeLanguage(lang.code);
+                          setLanguageOpen(false);
+                        }}
+                        type="button"
+                      >
+                        <img
+                          alt=""
+                          className="admin-header-lang-flag"
+                          src={flagUrl(lang.flag)}
+                        />
+                        <span className="admin-header-lang-copy">
+                          <b>{lang.name}</b>
+                          <small>{lang.region}</small>
+                        </span>
+                        {lang.code === currentLanguage.code && <Check size={15} />}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {!confirmLogout ? (
                   <button
@@ -441,21 +567,21 @@ export default function AdminHeader({
                     type="button"
                   >
                     <LogOut size={17} />
-                    Logout
+                    {t("logout")}
                   </button>
                 ) : (
                   <div className="admin-topbar-logout-confirm">
-                    <p>Sign out of the admin panel?</p>
+                    <p>{t("confirmLogout")}</p>
 
                     <button
                       onClick={() => setConfirmLogout(false)}
                       type="button"
                     >
-                      Stay
+                      {t("stay")}
                     </button>
 
                     <button onClick={handleLogout} type="button">
-                      Logout
+                      {t("logout")}
                     </button>
                   </div>
                 )}

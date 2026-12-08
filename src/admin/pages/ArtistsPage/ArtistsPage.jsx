@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import AdminHeading from "../../AdminHeading";
+import { formatNumber, useLocaleChange } from "../../locale";
 import { artists as initialArtists } from "../../data";
 import "./ArtistsPage.css";
 
@@ -63,6 +64,7 @@ function ArtistAvatar({ artist, index }) {
 }
 
 export default function ArtistsPage() {
+  useLocaleChange();
   const [artistsList, setArtistsList] = useState(
     initialArtists.map((artist) => ({
       ...artist,
@@ -377,7 +379,7 @@ export default function ArtistsPage() {
 
                       <td>
                         <span className="admin-followers">
-                          {artist.followers || 0}
+                          {formatNumber(artist.followers || 0)}
                         </span>
                       </td>
 

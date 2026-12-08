@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Search, Tags, Trash2, X } from "lucide-react";
 import AdminHeading from "../AdminHeading";
+import { formatNumber, useLocaleChange } from "../locale";
 import "./ManageCatalog.css";
 
 function toSlug(value) {
@@ -28,6 +29,7 @@ export default function ManageCatalog({
   summaryCards,
   onItemsChange,
 }) {
+  useLocaleChange();
   const [items, setItems] = useState(rows);
   const [search, setSearch] = useState("");
   const [modalMode, setModalMode] = useState(null); // "add" | "edit" | null
@@ -164,7 +166,7 @@ export default function ManageCatalog({
                 </div>
                 <div className="admin-catalog-stat-info">
                   <span>{stat.label}</span>
-                  <strong>{stat.value}</strong>
+                  <strong>{typeof stat.value === "number" ? formatNumber(stat.value) : stat.value}</strong>
                 </div>
               </div>
             );
@@ -205,7 +207,7 @@ export default function ManageCatalog({
                     )}
                     {column}
                     {index === 0 && count != null && (
-                      <span className="admin-count">{displayCount}</span>
+                      <span className="admin-count">{formatNumber(displayCount)}</span>
                     )}
                   </span>
                 </th>
@@ -222,7 +224,9 @@ export default function ManageCatalog({
                       ? renderPrimaryCell(value, row)
                       : cellIndex === 1 && renderSecondaryCell
                         ? renderSecondaryCell(value, row)
-                        : value}
+                        : typeof value === "number"
+                          ? formatNumber(value)
+                          : value}
                   </td>
                 ))}
                 <td>
