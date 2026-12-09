@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./AddLayout.css";
 
 const TIMEZONE = "Asia/Kolkata";
@@ -10,6 +11,7 @@ const MAP_URL =
 /* ------------------------------------------------------------------ */
 /* Preset areas. These positions were measured on the DEFAULT map only */
 /* (465 x 330 px), so they are used only while MAP_URL is the map.     */
+/* Every table has the same price as its area.                         */
 /* ------------------------------------------------------------------ */
 const pts = (text) =>
   text.split(" ").map((pair) => {
@@ -18,9 +20,9 @@ const pts = (text) =>
   });
 
 const preset = (id, label, price, minGuests, maxGuests, pin, outline, tables) => ({
-  id, label, price, minGuests, maxGuests, code: "", availability: "available",
+  id, label, price, priceType: "person", minGuests, maxGuests, code: "", availability: "available",
   onlineSoldOut: false, offlineSoldOut: false, ...pts(pin)[0], points: pts(outline),
-  tables: pts(tables).map((p, i) => ({ id: `${id}_t${i + 1}`, label: "", ...p })),
+  tables: pts(tables).map((p, i) => ({ id: `${id}_t${i + 1}`, label: "", price, priceType: "person", ...p })),
 });
 
 const PRESET_AREAS = [
@@ -41,7 +43,8 @@ const PRESET_AREAS = [
 /* ------------------------------------------------------------------ */
 /* Map placement helpers                                               */
 /* An area's "placement" = pin (x, y) + outline (points) + tables.     */
-/* It only makes sense on the map it was drawn on.                     */
+/* It only makes sense on the map it was drawn on, so every map keeps  */
+/* its own placement (see placementsRef in AddLayout).                 */
 /* ------------------------------------------------------------------ */
 const hasPlacement = (a) => a.x !== undefined || !!a.points?.length || !!a.tables?.length;
 
@@ -51,11 +54,14 @@ const clearPlacement = (area) => {
   return details;
 };
 
+// only the "where it is on the map" part of an area
+const pickPlacement = ({ x, y, points, tables }) => ({ x, y, points, tables });
+
 const HINTS = {
   select: "Click an area to select it. Scroll or use + / − to zoom, drag to move the map.",
   place: "Click on the map to place the pin for the selected area.",
-  pin: "Click on the map to place a new area.",
-  table: "Click on the map to add a table to the selected area.",
+  pin: "Click on the map where the new area should go. A box opens to set its name and price.",
+  table: "Click on the map to add a table. It gets the same price as the area.",
   outline: "Click to add corners. Drag a corner to move it, double-click to remove it.",
 };
 
@@ -107,9 +113,130 @@ const areaBounds = (area) => {
 };
 
 /* ================================================================== */
+/* Add Party Area popup (glass dialog)                                 */
+/* Opens when a pin is dropped on the map (hasPin) or from the         */
+/* "Add Party Area" button. Rendered in <body> so nothing clips it.    */
+/* ================================================================== */
+function AddAreaModal({ defaultLabel, hasPin, themeClass, onClose, onSubmit }) {
+  const [f, setF] = useState({ label: defaultLabel, code: "", price: "", priceType: "person" });
+  const [err, setErr] = useState("");
+  const firstRef = useRef(null);
+
+  const set = (patch) => {
+    setErr("");
+    setF((v) => ({ ...v, ...patch }));
+  };
+
+  useEffect(() => {
+    firstRef.current?.focus();
+    firstRef.current?.select();
+
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  const submit = (e) => {
+    e.preventDefault();
+
+    if (!f.label.trim()) return setErr("Label is required.");
+    if (f.price === "" || Number.isNaN(Number(f.price)) || Number(f.price) < 0) {
+      return setErr("Enter a valid price (0 or more).");
+    }
+
+    onSubmit({ ...f, label: f.label.trim(), code: f.code.trim(), price: String(f.price) });
+  };
+
+  return createPortal(
+    <div className={`${themeClass} vt-modal-root`}>
+      <div className="vt-modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <form className="vt-modal" role="dialog" aria-modal="true" aria-labelledby="vt-modal-title" onSubmit={submit}>
+          <header className="vt-modal-head">
+            <div>
+              <h3 id="vt-modal-title">Add Party Area</h3>
+              <p>Name the area and set the price. Its tables use the same price.</p>
+            </div>
+
+            <button type="button" className="vt-modal-x" aria-label="Close" onClick={onClose}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </header>
+
+          <div className="vt-modal-body">
+            <div className="vt-mnote">
+              {hasPin
+                ? "Pin placed on the map. You can drag it afterwards."
+                : "No pin yet. After adding, click the map to place it."}
+            </div>
+
+            <label className="vt-mf">
+              <span>Label <b>*</b></span>
+              <input ref={firstRef} className="vt-mi" value={f.label}
+                onChange={(e) => set({ label: e.target.value })} placeholder="e.g. VIP Deck" />
+            </label>
+
+            <label className="vt-mf">
+              <span>Code <em>(optional)</em></span>
+              <input className="vt-mi" value={f.code}
+                onChange={(e) => set({ code: e.target.value })} placeholder="e.g. VIP-1" />
+            </label>
+
+            <div className="vt-mf">
+              <span>Price <b>*</b> <em>(same for every table in this area)</em></span>
+
+              <div className="vt-price">
+                <input className="vt-mi" type="number" min="0" inputMode="decimal" aria-label="Price"
+                  value={f.price} onChange={(e) => set({ price: e.target.value })}
+                  placeholder={f.priceType === "person" ? "Price per person" : "Fixed price"} />
+
+                <div className="vt-mseg" role="radiogroup" aria-label="Price type">
+                  {[["person", "Per Person"], ["fixed", "Fixed Price"]].map(([v, l]) => (
+                    <button key={v} type="button" role="radio" aria-checked={f.priceType === v}
+                      className={f.priceType === v ? "on" : ""} onClick={() => set({ priceType: v })}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <small>
+                {f.priceType === "person"
+                  ? "The amount is multiplied by the number of guests."
+                  : "One flat price for the whole booking, whatever the guest count."}
+              </small>
+            </div>
+
+            {err && <div className="vt-merr" role="alert">{err}</div>}
+          </div>
+
+          <footer className="vt-modal-foot">
+            <button type="button" className="vt-mbtn ghost" onClick={onClose}>Cancel</button>
+            <button type="submit" className="vt-mbtn solid">Add Area</button>
+          </footer>
+        </form>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+/* ================================================================== */
 /* Map panel                                                           */
 /* ================================================================== */
-function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, setSelectedAreaId, statusColor, legend }) {
+function MapPanel({
+  url, onChange, hasSaved, form, updateArea, onPinRequest,
+  selectedAreaId, setSelectedAreaId, statusColor, legend,
+}) {
   const [mode, setMode] = useState("select"); // select | pin | table | outline
   const [tableId, setTableId] = useState(null);
   const [show, setShow] = useState({ Labels: true, Prices: true, Availability: true, Radius: true, "Areas First": true });
@@ -138,17 +265,16 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
   useEffect(() => setDraft(url), [url]);
 
   /* ---------- change the map ---------- */
-  // The parent clears pins / outlines / tables (they belong to the old map).
   const change = (next) => {
-    if (next === url) return;
+    if (!next || next === url) return;
     const hadPlacement = form.areas.some(hasPlacement);
     setFailed(false);
     setMode("select");
     setTableId(null);
     setCam({ ...FULL_VIEW });
     setNotice(
-      hadPlacement && next !== MAP_URL
-        ? "Map changed. Pins, outlines and tables were cleared because they belong to the old map. Select an area and click the new map to place it again."
+      hadPlacement && !hasSaved(next) && next !== MAP_URL
+        ? "New map. Pins, outlines and tables are saved per map, so place them on this one. Your other map keeps its own."
         : ""
     );
     onChange(next);
@@ -180,20 +306,23 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
     const p = point(e);
     setNotice("");
 
+    // new area: open the popup at this spot
     if (mode === "pin") {
-      const area = {
-        id: `area_${Date.now()}`, label: `Area ${form.areas.length + 1}`, code: "", availability: "available",
-        onlineSoldOut: false, offlineSoldOut: false, price: "", minGuests: 1, maxGuests: 10, ...p,
-      };
-      setField("areas", [...form.areas, area]);
-      setSelectedAreaId(area.id);
+      onPinRequest(p);
       setMode("select");
       return;
     }
     if (!selected) return;
 
     if (mode === "table") {
-      const t = { id: `table_${Date.now()}`, label: `T${tables.length + 1}`, ...p };
+      // a table always uses the price of its area
+      const t = {
+        id: `table_${Date.now()}`,
+        label: `T${tables.length + 1}`,
+        price: selected.price ?? "",
+        priceType: selected.priceType || "person",
+        ...p,
+      };
       updateArea(selected.id, { tables: [...tables, t] });
       setTableId(t.id);
     } else if (mode === "outline") {
@@ -381,7 +510,7 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
           {url && !failed ? (
             <div ref={stageRef} className="vt-stage" onClick={onMapClick}
               style={{ width: `${zoom * 100}%`, cursor: mode !== "select" ? "crosshair" : zoom > 1 ? "grab" : "default" }}>
-              <img src={url} alt="Venue floor plan" draggable="false"
+              <img key={url} src={url} alt="Venue floor plan" draggable="false"
                 onLoad={(e) => {
                   setRatio(e.target.naturalWidth / e.target.naturalHeight);
                   setCam((c) => ({ ...c })); // position again once the image has its size
@@ -457,7 +586,9 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
 
       {table && (
         <div className="vt-map-row" style={{ marginTop: 12 }}>
-          <span className="vt-muted vt-sm">Table in {selected.label}</span>
+          <span className="vt-muted vt-sm">
+            Table in {selected.label}{selected.price ? ` · ₹${selected.price}` : ""}
+          </span>
           <input className="vt-input" style={{ width: 140 }} aria-label="Table label" value={table.label}
             onChange={(e) => setTable(selected.id, tables, table.id, { label: e.target.value })} />
           {button("Delete Table", "Delete table", () => updateArea(selected.id, { tables: tables.filter((t) => t.id !== table.id) }))}
@@ -471,11 +602,21 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
 /* Layout editor page                                                  */
 /* ================================================================== */
 export default function AddLayout({
-  AVAILABILITY, Icon, addArea, addSlot, deleteSlot, error, form, isEditing, removeArea,
+  AVAILABILITY, Icon, addSlot, deleteSlot, error, form, isEditing, removeArea,
   saveLayout, selectedArea, selectedAreaId, setField, setSelectedAreaId,
   setView, statusColor, updateArea, updateSlot,
 }) {
   const mapUrl = form.imageUrl ?? MAP_URL;
+
+  const editorRef = useRef(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [pending, setPending] = useState(null); // pin position chosen on the map, if any
+  const [themeClass, setThemeClass] = useState("vt-page");
+
+  /* Every map remembers its own pins, outlines and tables:
+     { [mapUrl]: { [areaId]: { x, y, points, tables } } }
+     Kept here (not in the form) so nothing extra is sent to the backend. */
+  const placementsRef = useRef({});
 
   useEffect(() => {
     if (form.timezone !== TIMEZONE) setField("timezone", TIMEZONE);
@@ -489,30 +630,96 @@ export default function AddLayout({
     setSelectedAreaId(PRESET_AREAS[0].id);
   }, [form.areas, mapUrl, setField, setSelectedAreaId]);
 
-  // Changing the map: pins, outlines and tables belong to the old picture, so they are cleared.
-  // Going back to the default map brings the preset sections back (only if nothing is placed).
+  const hasSaved = (url) => !!placementsRef.current[url];
+
+  /* Changing the map:
+     1. save what is placed on the current map,
+     2. load what was placed on the new map before (if anything),
+     3. otherwise start clean (the default map brings its presets back). */
   const changeMap = (next) => {
+    if (!next || next === mapUrl) return;
+
+    placementsRef.current[mapUrl] = Object.fromEntries(
+      form.areas.filter(hasPlacement).map((a) => [a.id, pickPlacement(a)])
+    );
+
     setField("imageUrl", next);
-    if (next === MAP_URL) {
-      if (form.areas.every((a) => !hasPlacement(a))) {
-        setField("areas", PRESET_AREAS);
-        setSelectedAreaId(PRESET_AREAS[0].id);
-      }
+
+    const saved = placementsRef.current[next];
+    if (saved) {
+      setField(
+        "areas",
+        form.areas.map((a) => {
+          const base = clearPlacement(a);
+          return saved[a.id] ? { ...base, ...saved[a.id] } : base;
+        })
+      );
+      return;
+    }
+
+    if (next === MAP_URL && form.areas.every((a) => !hasPlacement(a))) {
+      setField("areas", PRESET_AREAS);
+      setSelectedAreaId(PRESET_AREAS[0].id);
     } else {
       setField("areas", form.areas.map(clearPlacement));
     }
   };
 
+  /* ---------- Add Party Area popup ---------- */
+  // pos = { x, y } when opened by clicking the map, or nothing from the button
+  const openAdd = (pos) => {
+    setThemeClass(editorRef.current?.closest(".vt-page")?.className || "vt-page");
+    setPending(pos && typeof pos.x === "number" ? pos : null);
+    setAddOpen(true);
+  };
+
+  const closeAdd = () => {
+    setAddOpen(false);
+    setPending(null);
+  };
+
+  const createArea = ({ label, code, price, priceType }) => {
+    const area = {
+      id: `area_${Date.now()}`,
+      label,
+      code,
+      price,
+      priceType,
+      availability: "available",
+      onlineSoldOut: false,
+      offlineSoldOut: false,
+      minGuests: 1,
+      maxGuests: 10,
+      ...(pending || {}), // x, y from the map click
+    };
+    setField("areas", [...form.areas, area]);
+    setSelectedAreaId(area.id);
+    closeAdd();
+  };
+
+  /* ---------- Area Details ---------- */
   const input = (label, value, onChange, props) => (
     <div>
       <span className="vt-dd-label">{label}</span>
       <input className="vt-input" value={value} onChange={(e) => onChange(e.target.value)} {...props} />
     </div>
   );
-  const patch = (p) => updateArea(selectedArea.id, p);
+
+  // changing the price (or price type) of an area also updates all of its tables
+  const patch = (p) => {
+    const next = { ...p };
+    if (("price" in p || "priceType" in p) && selectedArea.tables?.length) {
+      next.tables = selectedArea.tables.map((t) => ({
+        ...t,
+        ..."price" in p ? { price: p.price } : {},
+        ..."priceType" in p ? { priceType: p.priceType } : {},
+      }));
+    }
+    updateArea(selectedArea.id, next);
+  };
 
   return (
-    <div className="vt-editor">
+    <div className="vt-editor" ref={editorRef}>
       {/* ---------- top bar ---------- */}
       <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".1s" }}>
         <div className="vt-bar">
@@ -583,7 +790,7 @@ export default function AddLayout({
             <span className="vt-count">{form.areas.length}</span>
           </div>
           <div className="vt-areas">
-            <button className="vt-add" type="button" onClick={addArea}>
+            <button className="vt-add" type="button" onClick={() => openAdd()}>
               <Icon name="plus" size={16} sw={2.2} /> Add Party Area
             </button>
             {form.areas.map((area) => (
@@ -599,7 +806,9 @@ export default function AddLayout({
                 <span className="vt-area-dot" />
                 <div className="vt-area-txt">
                   <b>{area.label || "Untitled"}</b>
-                  <small>INR {area.price} / pax · {area.minGuests}-{area.maxGuests} guests</small>
+                  <small>
+                    INR {area.price} {area.priceType === "fixed" ? "fixed" : "/ pax"} · {area.minGuests}-{area.maxGuests} guests
+                  </small>
                   <span className="vt-status"><i />Auto</span>
                 </div>
                 <button className="vt-x" type="button" aria-label="Remove area"
@@ -617,9 +826,10 @@ export default function AddLayout({
         <MapPanel
           url={mapUrl}
           onChange={changeMap}
+          hasSaved={hasSaved}
           form={form}
-          setField={setField}
           updateArea={updateArea}
+          onPinRequest={openAdd}
           selectedAreaId={selectedAreaId}
           setSelectedAreaId={setSelectedAreaId}
           statusColor={statusColor}
@@ -636,6 +846,24 @@ export default function AddLayout({
             <div className="vt-details">
               {input("Label *", selectedArea.label, (v) => patch({ label: v }))}
               {input("Code (optional)", selectedArea.code, (v) => patch({ code: v }))}
+
+              <div>
+                <span className="vt-dd-label">
+                  Price {selectedArea.tables?.length ? "(applies to all tables)" : ""}
+                </span>
+                <input className="vt-input" type="number" min="0" value={selectedArea.price ?? ""}
+                  onChange={(e) => patch({ price: e.target.value })} />
+                <div className="vt-segment" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", marginTop: 8 }}>
+                  {[["person", "Per Person"], ["fixed", "Fixed Price"]].map(([v, l]) => (
+                    <button key={v} type="button"
+                      className={`vt-pill sm${(selectedArea.priceType || "person") === v ? " on" : " ol"}`}
+                      onClick={() => patch({ priceType: v })}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <span className="vt-dd-label">Manual availability</span>
                 <div className="vt-segment">
@@ -667,6 +895,16 @@ export default function AddLayout({
           )}
         </section>
       </div>
+
+      {addOpen && (
+        <AddAreaModal
+          defaultLabel={`Area ${form.areas.length + 1}`}
+          hasPin={!!pending}
+          themeClass={themeClass}
+          onClose={closeAdd}
+          onSubmit={createArea}
+        />
+      )}
     </div>
   );
 }
