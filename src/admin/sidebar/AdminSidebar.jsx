@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -14,32 +14,11 @@ import {
   Armchair,
   KeyRound,
   LogOut,
-  ChevronDown,
   ChevronLeft,
   X,
 } from "lucide-react";
 
 import "./AdminSidebar.css";
-
-/* =====================================================
-   ROUTE GROUPS
-   (a parent opens + highlights when one of its pages
-   is the current route)
-===================================================== */
-
-const SALES_PATHS = ["/admin/sales-report", "/admin/event-end-report"];
-
-const EVENT_PATHS = [
-  "/admin/events",
-  "/admin/event-phases",
-  "/admin/clubs",
-  "/admin/club-managers",
-  "/admin/categories",
-  "/admin/genres",
-];
-
-const matches = (pathname, paths) =>
-  paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /* =====================================================
    THEME DETECTION
@@ -192,7 +171,7 @@ function ProgressScroll({ children }) {
     thumb.addEventListener("pointercancel", onUp);
     rail.addEventListener("pointerdown", onRailDown);
 
-    /* recalculate when the menu grows or shrinks (submenus, collapse, resize) */
+    /* recalculate when the menu grows or shrinks (collapse, resize) */
     let ro;
     if (window.ResizeObserver) {
       ro = new ResizeObserver(request);
@@ -235,25 +214,20 @@ function ProgressScroll({ children }) {
 }
 
 /* =====================================================
-   NAVIGATION ITEM
-   - sub   : smaller submenu variant
-   - index : position inside a submenu (drives the stagger)
+   NAVIGATION ITEM  (one flat link)
 ===================================================== */
 
-function NavItem({ to, icon: Icon, label, collapsed, onClick, sub, index = 0 }) {
+function NavItem({ to, icon: Icon, label, collapsed, onClick }) {
   return (
     <NavLink
       to={to}
       end
       onClick={onClick}
       title={collapsed ? label : undefined}
-      style={{ "--i": index }}
-      className={({ isActive }) =>
-        `mini-nav-link${sub ? " sub" : ""}${isActive ? " active" : ""}`
-      }
+      className={({ isActive }) => `mini-nav-link${isActive ? " active" : ""}`}
     >
       <span className="nav-icon">
-        <Icon size={sub ? 15 : 19} strokeWidth={1.9} />
+        <Icon size={19} strokeWidth={1.9} />
       </span>
       <span className="nav-label">{label}</span>
     </NavLink>
@@ -271,16 +245,10 @@ export default function AdminSidebar({
   onCollapseChange,
   theme: themeProp, // optional: "dark" | "light"
 }) {
-  const { pathname } = useLocation();
   const { t } = useTranslation();
   const asideRef = useRef(null);
 
-  const salesActive = matches(pathname, SALES_PATHS);
-  const eventsActive = matches(pathname, EVENT_PATHS);
-
   const [collapsed, setCollapsed] = useState(false);
-  const [salesOpen, setSalesOpen] = useState(salesActive);
-  const [eventsOpen, setEventsOpen] = useState(eventsActive);
   const [autoTheme, setAutoTheme] = useState("light");
 
   const theme = themeProp || autoTheme;
@@ -308,13 +276,6 @@ export default function AdminSidebar({
     };
   }, [themeProp]);
 
-  /* OPEN THE GROUP THAT OWNS THE CURRENT PAGE */
-
-  useEffect(() => {
-    if (salesActive) setSalesOpen(true);
-    if (eventsActive) setEventsOpen(true);
-  }, [salesActive, eventsActive]);
-
   /* CLOSE MOBILE SIDEBAR */
 
   const closeSidebar = () => {
@@ -329,28 +290,6 @@ export default function AdminSidebar({
       if (onCollapseChange) onCollapseChange(next);
       return next;
     });
-  };
-
-  /* SUBMENU TOGGLES (expand the rail first if it is collapsed) */
-
-  const toggleSales = () => {
-    if (collapsed) {
-      setCollapsed(false);
-      onCollapseChange?.(false);
-      setSalesOpen(true);
-      return;
-    }
-    setSalesOpen((prev) => !prev);
-  };
-
-  const toggleEvents = () => {
-    if (collapsed) {
-      setCollapsed(false);
-      onCollapseChange?.(false);
-      setEventsOpen(true);
-      return;
-    }
-    setEventsOpen((prev) => !prev);
   };
 
   const navProps = { collapsed, onClick: closeSidebar };
@@ -425,144 +364,68 @@ export default function AdminSidebar({
           {/* NAVIGATION (progress scrollbar) */}
 
           <ProgressScroll>
-            {/* MAIN MENU */}
+            {/* MAIN MENU (one continuous list, no gaps) */}
 
             <div className="mini-sidebar-section">
               <div className="mini-sidebar-section-title">
                 <span>{t("mainMenu")}</span>
               </div>
 
-              {/* SALES ANALYSIS */}
+              <NavItem
+                {...navProps}
+                to="/admin/sales-report"
+                icon={BarChart3}
+                label={t("salesReport")}
+              />
 
-              <button
-                type="button"
-                className={`mini-sidebar-parent${
-                  salesActive ? " has-active" : ""
-                }`}
-                onClick={toggleSales}
-                title={collapsed ? t("salesAnalysis") : undefined}
-                aria-expanded={salesOpen && !collapsed}
-              >
-                <span className="nav-icon">
-                  <BarChart3 size={19} strokeWidth={1.9} />
-                </span>
-                <span className="nav-label">{t("salesAnalysis")}</span>
-                <ChevronDown
-                  className={`chevron ${salesOpen ? "rotated" : ""}`}
-                  size={16}
-                />
-              </button>
+              <NavItem
+                {...navProps}
+                to="/admin/event-end-report"
+                icon={CalendarCheck}
+                label={t("eventEndReport")}
+              />
 
-              <div
-                className={`mini-sidebar-submenu-wrap ${
-                  salesOpen && !collapsed ? "open" : ""
-                }`}
-              >
-                <div className="mini-sidebar-submenu">
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={0}
-                    to="/admin/sales-report"
-                    icon={BarChart3}
-                    label={t("salesReport")}
-                  />
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={1}
-                    to="/admin/event-end-report"
-                    icon={CalendarCheck}
-                    label={t("eventEndReport")}
-                  />
-                </div>
-              </div>
+              <NavItem
+                {...navProps}
+                to="/admin/events"
+                icon={CalendarDays}
+                label={t("eventsList")}
+              />
 
-              {/* EVENTS */}
+              <NavItem
+                {...navProps}
+                to="/admin/event-phases"
+                icon={CalendarCheck}
+                label={t("eventPhases")}
+              />
 
-              <button
-                type="button"
-                className={`mini-sidebar-parent${
-                  eventsActive ? " has-active" : ""
-                }`}
-                onClick={toggleEvents}
-                title={collapsed ? t("events") : undefined}
-                aria-expanded={eventsOpen && !collapsed}
-              >
-                <span className="nav-icon">
-                  <CalendarDays size={19} strokeWidth={1.9} />
-                </span>
-                <span className="nav-label">{t("events")}</span>
-                <ChevronDown
-                  className={`chevron ${eventsOpen ? "rotated" : ""}`}
-                  size={16}
-                />
-              </button>
+              <NavItem
+                {...navProps}
+                to="/admin/clubs"
+                icon={Building2}
+                label={t("clubs")}
+              />
 
-              <div
-                className={`mini-sidebar-submenu-wrap ${
-                  eventsOpen && !collapsed ? "open" : ""
-                }`}
-              >
-                <div className="mini-sidebar-submenu">
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={0}
-                    to="/admin/events"
-                    icon={CalendarDays}
-                    label={t("eventsList")}
-                  />
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={1}
-                    to="/admin/event-phases"
-                    icon={CalendarCheck}
-                    label={t("eventPhases")}
-                  />
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={2}
-                    to="/admin/clubs"
-                    icon={Building2}
-                    label={t("clubs")}
-                  />
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={3}
-                    to="/admin/club-managers"
-                    icon={Users}
-                    label={t("clubManagers")}
-                  />
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={4}
-                    to="/admin/categories"
-                    icon={Tags}
-                    label={t("categoryManagement")}
-                  />
-                  <NavItem
-                    {...navProps}
-                    sub
-                    index={5}
-                    to="/admin/genres"
-                    icon={Music}
-                    label={t("genresManagement")}
-                  />
-                </div>
-              </div>
-            </div>
+              <NavItem
+                {...navProps}
+                to="/admin/club-managers"
+                icon={Users}
+                label={t("clubManagers")}
+              />
 
-            {/* MANAGEMENT */}
+              <NavItem
+                {...navProps}
+                to="/admin/categories"
+                icon={Tags}
+                label={t("categoryManagement")}
+              />
 
-            <div className="mini-sidebar-section">
-              <div className="mini-sidebar-section-title">
-                <span>{t("management")}</span>
-              </div>
+              <NavItem
+                {...navProps}
+                to="/admin/genres"
+                icon={Music}
+                label={t("genresManagement")}
+              />
 
               <NavItem
                 {...navProps}

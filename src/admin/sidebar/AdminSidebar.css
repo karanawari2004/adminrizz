@@ -1,5 +1,5 @@
 /* =====================================================
-   RIZZTIXX - ADMIN SIDEBAR  (v4.1 - logo position fix)
+   RIZZTIXX - ADMIN SIDEBAR  (v4.2 - flat menu)
    Plum glass theme · mauve gradient pills · smooth rail
    + Progress scrollbar + Logo morph
    -----------------------------------------------------
@@ -187,7 +187,6 @@
 
 .mini-sidebar-edge-toggle:focus-visible,
 .mini-nav-link:focus-visible,
-.mini-sidebar-parent:focus-visible,
 .mini-sidebar-logout:focus-visible,
 .mini-sidebar-brand:focus-visible,
 .mobile-close-btn:focus-visible {
@@ -464,10 +463,9 @@
 }
 
 /* =====================================================
-   SHARED ITEM LOOK (parent, link, logout)
+   SHARED ITEM LOOK (link, logout)
    ===================================================== */
 
-.mini-sidebar-parent,
 .mini-nav-link,
 .mini-sidebar-logout {
   position: relative;
@@ -533,12 +531,10 @@
 }
 
 /* hover */
-.mini-sidebar-parent:hover,
 .mini-nav-link:hover {
   background: var(--sb-hover);
 }
 
-.mini-sidebar-parent:hover .nav-icon,
 .mini-nav-link:not(.active):hover .nav-icon {
   background: var(--sb-grad);
   box-shadow: var(--sb-glow);
@@ -546,37 +542,9 @@
   transform: scale(1.06) rotate(-4deg);
 }
 
-.mini-sidebar-parent:active,
 .mini-nav-link:active,
 .mini-sidebar-logout:active {
   transform: scale(0.98);
-}
-
-/* parent that owns the current page */
-.mini-sidebar-parent.has-active {
-  color: var(--sb-accent);
-}
-
-.mini-sidebar-parent.has-active .nav-icon {
-  background: var(--sb-grad);
-  box-shadow: var(--sb-glow);
-  color: #fff;
-}
-
-/* chevron */
-.mini-sidebar-parent .chevron {
-  flex-shrink: 0;
-  margin-right: 8px;
-  color: var(--sb-muted);
-  opacity: 1;
-  transition:
-    transform 0.45s var(--sb-spring),
-    opacity 0.25s ease 0.12s,
-    color 0.25s ease;
-}
-
-.mini-sidebar-parent .chevron.rotated {
-  transform: rotate(180deg);
 }
 
 /* =====================================================
@@ -599,140 +567,18 @@
 }
 
 /* =====================================================
-   SUBMENU - animated open / close with staggered items
-   ===================================================== */
-
-.mini-sidebar-submenu-wrap {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition:
-    grid-template-rows var(--sb-speed) var(--sb-ease),
-    visibility 0s linear var(--sb-speed);
-}
-
-.mini-sidebar-submenu-wrap.open {
-  grid-template-rows: 1fr;
-  visibility: visible;
-  transition:
-    grid-template-rows var(--sb-speed) var(--sb-ease),
-    visibility 0s;
-}
-
-.mini-sidebar-submenu {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  margin-left: 26px;
-  padding: 0 0 0 14px;
-}
-
-/* the tree line */
-.mini-sidebar-submenu::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 14px;
-  width: 1.5px;
-  border-radius: 2px;
-  background: linear-gradient(to bottom, var(--sb-line), transparent);
-}
-
-/* sub links */
-.mini-nav-link.sub {
-  min-height: 40px;
-  margin: 2px 0;
-  padding: 0 10px 0 8px;
-  gap: 8px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--sb-muted);
-  opacity: 0;
-  transform: translateX(-12px);
-  transition:
-    opacity 0.25s ease,
-    transform 0.3s var(--sb-ease),
-    background 0.25s ease,
-    color 0.25s ease,
-    box-shadow 0.3s ease;
-}
-
-/* tick that connects each link to the tree line */
-.mini-nav-link.sub::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 50%;
-  width: 9px;
-  height: 1.5px;
-  border-radius: 2px;
-  background: var(--sb-line);
-  transition: background 0.25s ease, width 0.3s var(--sb-ease);
-}
-
-.mini-nav-link.sub:hover::before,
-.mini-nav-link.sub.active::before {
-  width: 13px;
-  background: var(--sb-accent);
-}
-
-.mini-nav-link.sub .nav-icon {
-  width: 24px;
-  height: 24px;
-  background: transparent;
-  box-shadow: none;
-}
-
-.mini-nav-link.sub:hover {
-  color: var(--sb-text);
-}
-
-.mini-nav-link.sub:not(.active):hover .nav-icon {
-  background: transparent;
-  box-shadow: none;
-  color: var(--sb-accent);
-  transform: scale(1.12);
-}
-
-.mini-nav-link.sub.active {
-  color: #fff;
-  font-weight: 600;
-}
-
-.mini-nav-link.sub.active .nav-icon {
-  background: transparent;
-}
-
-/* staggered entrance (only while the submenu is open) */
-.mini-sidebar-submenu-wrap.open .mini-nav-link.sub {
-  opacity: 1;
-  transform: none;
-  transition-delay:
-    calc(var(--i, 0) * 45ms + 90ms),
-    calc(var(--i, 0) * 45ms + 90ms),
-    0s, 0s, 0s;
-}
-
-/* =====================================================
    COLLAPSED STATE
    Nothing moves - labels fade out and the pill narrows
    down to the icon chip.
    ===================================================== */
 
-.mini-sidebar.collapsed .nav-label,
-.mini-sidebar.collapsed .mini-sidebar-parent .chevron {
+.mini-sidebar.collapsed .nav-label {
   opacity: 0;
   pointer-events: none;
   transform: translateX(-8px);
   transition:
     opacity 0.12s ease,
     transform var(--sb-speed) var(--sb-ease);
-}
-
-.mini-sidebar.collapsed .mini-sidebar-parent .chevron {
-  transform: translateX(-8px) rotate(180deg);
 }
 
 /* =====================================================
@@ -771,15 +617,11 @@
   transform: translateX(2px);
 }
 
-.mini-sidebar[data-sb-theme="light"] :is(.mini-sidebar-parent:hover, .mini-nav-link:not(.active):hover, .mini-sidebar-logout:hover) {
+.mini-sidebar[data-sb-theme="light"] :is(.mini-nav-link:not(.active):hover, .mini-sidebar-logout:hover) {
   background: transparent;
 }
 
-.mini-sidebar[data-sb-theme="light"] .mini-nav-link.sub:not(.active):hover {
-  color: var(--sb-muted);
-}
-
-.mini-sidebar[data-sb-theme="light"] :is(.mini-sidebar-parent:hover .nav-icon, .mini-nav-link:not(.active):hover .nav-icon, .mini-sidebar-logout:hover .nav-icon) {
+.mini-sidebar[data-sb-theme="light"] :is(.mini-nav-link:not(.active):hover .nav-icon, .mini-sidebar-logout:hover .nav-icon) {
   background: var(--sb-chip);
   box-shadow: inset 0 0 0 1px var(--sb-chip-border);
   color: var(--sb-muted);
@@ -789,8 +631,7 @@
   color: #294861;
 }
 
-.mini-sidebar[data-sb-theme="light"] .mini-nav-link.active .nav-icon,
-.mini-sidebar[data-sb-theme="light"] .mini-sidebar-parent.has-active .nav-icon {
+.mini-sidebar[data-sb-theme="light"] .mini-nav-link.active .nav-icon {
   background: rgba(255, 255, 255, 0.58);
   box-shadow: inset 0 0 0 1px rgba(108, 182, 232, 0.24);
   color: #4E9CCF;
@@ -845,15 +686,10 @@
   }
 
   .mini-sidebar.collapsed .mini-sidebar-section-title span,
-  .mini-sidebar.collapsed .nav-label,
-  .mini-sidebar.collapsed .mini-sidebar-parent .chevron {
+  .mini-sidebar.collapsed .nav-label {
     opacity: 1;
     transform: none;
     pointer-events: auto;
-  }
-
-  .mini-sidebar.collapsed .mini-sidebar-parent .chevron.rotated {
-    transform: rotate(180deg);
   }
 
   .mini-sidebar.collapsed .mini-sidebar-section-title::after {

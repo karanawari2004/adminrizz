@@ -1,28 +1,26 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Armchair,
   Ban,
-  Building2,
-  CalendarDays,
-  CalendarRange,
+  Calendar,
   Check,
   CheckCircle2,
+  ChevronRight,
+  Clock,
   Copy,
-  FileText,
+  Download,
+  IndianRupee,
   LayoutGrid,
-  Layers,
   MapPin,
-  Music,
   Pencil,
-  Percent,
+  QrCode,
   RotateCcw,
-  ScrollText,
+  Search,
   Ticket,
   Trash2,
+  TrendingUp,
   User,
-  UsersRound,
-  Wallet,
+  Users,
   X,
 } from "lucide-react";
 
@@ -30,13 +28,175 @@ import { formatCurrency, formatNumber, getLocale, useLocaleChange } from "../../
 import "./EventDetails.css";
 
 /* =====================================================
+   STATIC SAMPLE DATA
+   Used only when the `event` / `bookings` / `queue` props
+   are not passed. Every field is filled so nothing is blank.
+   Replace with real data from your API.
+===================================================== */
+
+const svgUri = (svg) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+
+/* Sample poster so the preview is never an empty box */
+const SAMPLE_POSTER = svgUri(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2c1a3a"/>
+        <stop offset="0.55" stop-color="#7b449a"/>
+        <stop offset="1" stop-color="#d9788f"/>
+      </linearGradient>
+    </defs>
+    <rect width="400" height="500" fill="url(#g)"/>
+    <circle cx="320" cy="90" r="120" fill="#ffffff" opacity="0.08"/>
+    <circle cx="70" cy="430" r="150" fill="#ffffff" opacity="0.06"/>
+    <rect x="30" y="300" width="340" height="150" rx="6" fill="#f6f2ea"/>
+    <text x="200" y="365" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="34" fill="#2a2230">Champagne Showers</text>
+    <text x="200" y="395" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" letter-spacing="3" fill="#2a2230">EVERY NIGHT</text>
+    <text x="200" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" letter-spacing="2" fill="#6b6472">SIOLIM, GOA</text>
+  </svg>`
+);
+
+/* Sample QR look-alike (NOT scannable). Real QR comes from your backend. */
+const sampleQr = (seed) => {
+  let h = 0;
+  for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+
+  const rand = () => {
+    h = (h * 1664525 + 1013904223) >>> 0;
+    return h / 4294967296;
+  };
+
+  const n = 25;
+  const inFinder = (x, y) =>
+    (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+
+  let cells = "";
+
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (!inFinder(x, y) && rand() > 0.52) {
+        cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+      }
+    }
+  }
+
+  const finder = (ox, oy) =>
+    `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#111"/>` +
+    `<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" fill="#fff"/>` +
+    `<rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" fill="#111"/>`;
+
+  return svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">
+      <rect width="${n}" height="${n}" fill="#fff"/>
+      <g fill="#111">${cells}</g>
+      ${finder(0, 0)}${finder(n - 7, 0)}${finder(0, n - 7)}
+    </svg>`
+  );
+};
+
+const SAMPLE_EVENT = {
+  _id: "6b12fb1b05c6b3d1fc964942",
+  number: 261,
+  name: "Test Event",
+  status: "Ongoing",
+  image: SAMPLE_POSTER,
+  eventStart: "2026-12-08T23:09:00",
+  eventEnd: "2026-12-09T23:09:00",
+  organiser: "System Admin",
+  bookingPercentage: 5,
+  location: "Thalassa, Vaddy, Siolim, Goa, India",
+  language: ["Hindi", "English"],
+  genres: ["BollyTech"],
+  categories: ["Music"],
+  artists: [{ name: "AP Dhillon", image: "" }],
+  description:
+    "**Champagne Showers** is a late-night open-air party by the beach.\n- Live set by AP Dhillon\n- Premium bar and lounge seating\n- Entry is by QR ticket only",
+  terms:
+    "- Entry is allowed only with a valid ticket and photo ID\n- Tickets are non-transferable\n- Outside food and drinks are not allowed\n- The organiser can refuse entry for safety reasons",
+  layoutDescription:
+    "Main stage faces the beach. VVIP lounge is on the left of the stage, Choose On Spot area is behind the sound desk.",
+  ticketDetails: [
+    {
+      id: 1,
+      type: "VVIP",
+      price: 3000,
+      total: 100,
+      description: "Lounge seating, premium bar and a dedicated entry lane",
+    },
+    {
+      id: 2,
+      type: "Choose On Spot",
+      price: 1500,
+      total: 100,
+      description: "General entry, pick your spot on the floor",
+    },
+  ],
+};
+
+/* base = price per ticket. Fee, GST and total are worked out here. */
+const mk = (id, user, type, base, status, bookedAt, ticketId, extra = {}) => {
+  const qty = extra.qty || 1;
+  const delivery = extra.delivery || 0;
+  const fee = Math.round(base * qty * 0.05);
+  const cgst = Math.round((fee + delivery) * 0.09);
+  const total = base * qty + fee + delivery + cgst + cgst;
+
+  return {
+    id,
+    user,
+    tickets: qty,
+    type,
+    unitPrice: base,
+    amount: total,
+    addOns: extra.addOns || [],
+    status,
+    bookedAt,
+    ticketId,
+    qr: sampleQr(ticketId),
+    deliveryAddress:
+      extra.address ||
+      (delivery ? "" : "E-ticket, no home delivery"),
+    bookingFee: fee,
+    deliveryCharge: delivery,
+    basePrice: base * qty,
+    cgst,
+    sgst: cgst,
+  };
+};
+
+const HOME = "Flat 4B, Palm Residency, Candolim, Goa 403515";
+
+const SAMPLE_BOOKINGS = [
+  mk(1, "Rohan Mehta", "VVIP", 3000, "Paid", "2026-12-05T12:49:00", "A91KQ2", { addOns: ["Parking"] }),
+  mk(2, "Aisha Khan", "VVIP", 3000, "Paid", "2026-12-05T12:49:00", "B73LM8"),
+  mk(3, "Karan Shah", "VVIP", 3000, "Paid", "2026-12-05T12:53:00", "C28XZ4", { delivery: 40, address: HOME }),
+  mk(4, "Neha Kulkarni", "VVIP", 3000, "Paid", "2026-12-05T12:53:00", "D56PR1", { addOns: ["Welcome drink"] }),
+  mk(5, "Vikram Rao", "VVIP", 3000, "Paid", "2026-12-05T13:47:00", "E40TN9"),
+  mk(6, "Prerana", "Choose On Spot", 1500, "Paid", "2026-12-05T13:53:00", "F12WQ6"),
+  mk(7, "Prerana", "Choose On Spot", 1500, "Paid", "2026-12-05T13:53:00", "G85HV3", { addOns: ["Cloakroom"] }),
+  mk(8, "Sana Iyer", "VVIP", 3000, "Paid", "2026-12-05T14:50:00", "H67CD7"),
+  mk(9, "Dev Patel", "Choose On Spot", 1500, "Paid", "2026-12-07T13:07:00", "Y45UJX", { qty: 2 }),
+  mk(10, "Meera Nair", "VVIP", 3000, "Paid", "2026-12-07T16:40:00", "J33NB5", { addOns: ["Parking", "Welcome drink"] }),
+  mk(11, "Arjun Verma", "VVIP", 3000, "Paid", "2026-12-07T17:31:00", "K94RF2"),
+  mk(12, "Isha Bose", "VVIP", 3000, "Cancelled", "2026-12-07T19:32:00", "L18ES8"),
+  mk(13, "Rahul Jain", "VVIP", 3000, "Cancelled", "2026-12-07T19:32:00", "M72GA4"),
+  mk(14, "Tanvi Desai", "Choose On Spot", 1500, "Paid", "2026-12-07T19:33:00", "N50YT1"),
+  mk(15, "Yash Gupta", "Choose On Spot", 1500, "Pending", "2026-12-07T19:33:00", "P29UK6"),
+  mk(16, "Prerana", "Choose On Spot", 1500, "Paid", "2026-12-08T19:15:00", "Q81ZW9", { delivery: 40, address: HOME }),
+];
+
+const SAMPLE_QUEUE = [
+  mk(101, "Simran Kaur", "VVIP", 3000, "Pending", "2026-12-08T20:02:00", "R11AB3"),
+  mk(102, "Ankit Joshi", "Choose On Spot", 1500, "Pending", "2026-12-08T20:10:00", "S22CD4"),
+];
+
+/* =====================================================
    HELPERS
 ===================================================== */
 
 const num = (v) => Number(v) || 0;
 
-const money = (n) =>
-  formatCurrency(n, { maximumFractionDigits: 0 });
+const money = (n) => formatCurrency(n, { maximumFractionDigits: 0 });
 
 const parseLoose = (value) => {
   if (!value) return null;
@@ -44,37 +204,47 @@ const parseLoose = (value) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const hasClock = (value) => /\d{1,2}:\d{2}/.test(String(value || ""));
-
 const clock = (d) =>
   d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
 
-// { main: "Fri 27 Nov 2026", sub: "7:00 PM" }
-const whenParts = (value) => {
+// "08 Dec 26, 11:09 PM"
+const stamp = (value) => {
   const d = parseLoose(value);
+  if (!d) return value ? String(value) : "—";
 
-  if (!d) return { main: value ? String(value) : "Not set", sub: "" };
+  const date = d.toLocaleDateString(getLocale(), {
+    day: "2-digit",
+    month: "short",
+    year: "2-digit",
+  });
 
-  return {
-    main: d.toLocaleDateString(getLocale(), {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }),
-    sub: hasClock(value) ? clock(d) : "",
-  };
+  return `${date}, ${clock(d)}`;
 };
 
-const shortWhen = (value) => {
-  const d = parseLoose(value);
-  if (!d) return "";
+// "11:09 PM"
+const hoursBetween = (a, b) => {
+  const s = parseLoose(a);
+  const e = parseLoose(b);
+  if (!s || !e || e < s) return "—";
 
-  const day = `${formatNumber(d.getDate())} ${d.toLocaleDateString(getLocale(), {
-    month: "short",
-  })}`;
+  const h = Math.round((e - s) / 36e5);
+  return h >= 24 && h % 24 === 0
+    ? `${h / 24} day${h / 24 > 1 ? "s" : ""}`
+    : `${h} hrs`;
+};
 
-  return hasClock(value) ? `${day}, ${clock(d)}` : day;
+/* Some events store the whole range in eventStart ("14 Nov, 7 PM to 21 Nov, 11 PM")
+   and leave eventEnd empty. Split it so Start and End both show. */
+const rangeOf = (event) => {
+  const start = event.eventStart || event.date || "";
+  const end = event.eventEnd || "";
+
+  if (!end && typeof start === "string" && / to /i.test(start)) {
+    const [a, ...rest] = start.split(/ to /i);
+    return { start: a.trim(), end: rest.join(" to ").trim() };
+  }
+
+  return { start, end };
 };
 
 const asList = (...values) => {
@@ -92,12 +262,21 @@ const asList = (...values) => {
   return [];
 };
 
-const TONES = ["mint", "amber", "lavender", "sky", "rose"];
+// Artists can be plain names or { name, image }
+const artistsOf = (event) => {
+  const raw = Array.isArray(event.artists)
+    ? event.artists
+    : Array.isArray(event.artist)
+    ? event.artist
+    : asList(event.artists, event.artist);
 
-const hashOf = (value) => {
-  let h = 0;
-  for (const ch of String(value || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
+  return raw
+    .map((a) =>
+      typeof a === "object" && a
+        ? { name: String(a.name || a.title || ""), image: a.image || a.photo || "" }
+        : { name: String(a || ""), image: "" }
+    )
+    .filter((a) => a.name && a.name !== "Not Assigned");
 };
 
 const initialsOf = (title) => {
@@ -119,33 +298,84 @@ const statusKey = (status) =>
     .trim()
     .replace(/\s+/g, "-");
 
-// Accepts the form's ticketDetails, or an array in `tickets`
+/* Ticket types. Accepts ticketDetails, tickets, ticketTypes,
+   ticket_types or ticketCategories, with several field spellings.
+   Any number of ticket types is supported. */
 const ticketsOf = (event) => {
-  const raw = Array.isArray(event.ticketDetails)
-    ? event.ticketDetails
-    : Array.isArray(event.tickets)
-    ? event.tickets
-    : [];
+  const raw = [
+    event.ticketDetails,
+    event.tickets,
+    event.ticketTypes,
+    event.ticket_types,
+    event.ticketCategories,
+  ].find((v) => Array.isArray(v) && v.length);
 
-  return raw
+  return (raw || [])
     .filter((t) => t && typeof t === "object")
-    .map((t, i) => ({
-      key: t.id ?? i,
-      type: t.type ?? t.name ?? t.ticketType ?? "Ticket",
-      price: num(t.price),
-      total: num(t.total ?? t.totalTickets ?? t.quantity),
-      passes: num(t.passes) || 1,
-      gst: t.gst,
-      desc: t.CatagoryDescription ?? t.description ?? "",
-      sold: num(t.sold ?? t.ticketSold),
-      hasSold: t.sold != null || t.ticketSold != null,
-      online: !!t.online,
-      offline: !!t.offline,
-    }));
+    .map((t, i) => {
+      const soldRaw = t.sold ?? t.ticketSold ?? t.soldCount ?? t.booked;
+
+      return {
+        key: t.id ?? t._id ?? i,
+        type: t.type ?? t.name ?? t.ticketType ?? t.category ?? "Ticket",
+        price: num(t.price),
+        total: num(
+          t.total ?? t.totalTickets ?? t.quantity ?? t.totalQuantity ?? t.capacity
+        ),
+        desc: t.CatagoryDescription ?? t.description ?? t.ticketDescription ?? "",
+        sold: num(soldRaw),
+        hasSold: soldRaw != null,
+      };
+    });
 };
 
-/* About / Terms text comes from a plain textarea with **bold**, _italic_,
-   <u>underline</u> and "- " list markers. Render them without raw HTML. */
+const addOnsText = (list) => {
+  if (!Array.isArray(list) || !list.length) return "—";
+  return list.map((a) => (typeof a === "object" ? a.name : a)).join(", ");
+};
+
+/* ---------- ticket card helpers ---------- */
+
+const ticketIdOf = (b) =>
+  String(b.ticketId ?? b.ticketCode ?? b.code ?? b.bookingId ?? "") || "—";
+
+const rawQrOf = (b) => b.qr ?? b.qrCode ?? b.qrImage ?? b.qrUrl ?? b.qr_code ?? "";
+
+// URL, data URI or bare base64 -> something an <img> can show
+const qrSrc = (raw) => {
+  if (!raw) return "";
+
+  const s = String(raw).trim();
+
+  if (/^(data:|https?:|blob:|\/)/i.test(s)) return s;
+
+  if (s.length > 100 && /^[A-Za-z0-9+/=\s]+$/.test(s)) {
+    return `data:image/png;base64,${s.replace(/\s/g, "")}`;
+  }
+
+  return "";
+};
+
+const receiptOf = (b) => {
+  const qty = num(b.tickets) || 1;
+  const amount = num(b.amount ?? b.total);
+
+  return {
+    qty,
+    unit: num(b.unitPrice ?? b.price) || amount / qty,
+    bookingFee: num(b.bookingFee),
+    delivery: num(b.deliveryCharge ?? b.homeDeliveryCharge),
+    base: num(b.basePrice),
+    cgst: num(b.cgst),
+    sgst: num(b.sgst),
+    rate: b.gstRate ?? 9,
+    total: amount,
+    address: String(b.deliveryAddress || b.address || "").trim(),
+  };
+};
+
+/* About / Terms text can use **bold**, _italic_, <u>underline</u>
+   and "- " list markers. Rendered without raw HTML. */
 
 function renderInline(text) {
   return text
@@ -168,12 +398,10 @@ function renderInline(text) {
     });
 }
 
-function RichText({ text, empty }) {
-  const [open, setOpen] = useState(false);
-
+function RichText({ text }) {
   const value = String(text || "").trim();
 
-  if (!value) return <p className="ed-empty">{empty}</p>;
+  if (!value) return <p className="ed-empty">—</p>;
 
   const blocks = [];
 
@@ -190,82 +418,24 @@ function RichText({ text, empty }) {
     }
   });
 
-  const long = value.length > 340 || value.split("\n").length > 6;
-
   return (
-    <div>
-      <div className={`ed-rich${long && !open ? " is-clamped" : ""}`}>
-        {blocks.map((b, i) =>
-          b.list ? (
-            <ul key={i}>
-              {b.items.map((it, j) => (
-                <li key={j}>{renderInline(it)}</li>
-              ))}
-            </ul>
-          ) : (
-            <p key={i}>{renderInline(b.text)}</p>
-          )
-        )}
-      </div>
-
-      {long && (
-        <button
-          type="button"
-          className="ed-more"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? "Show less" : "Read more"}
-        </button>
+    <div className="ed-rich">
+      {blocks.map((b, i) =>
+        b.list ? (
+          <ul key={i}>
+            {b.items.map((it, j) => (
+              <li key={j}>{renderInline(it)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>{renderInline(b.text)}</p>
+        )
       )}
     </div>
   );
 }
 
-function CardTitle({ icon, children, pad }) {
-  return (
-    <h3 className={`ed-card-title${pad ? " ed-card-title-pad" : ""}`}>
-      <span className="ed-title-icon" aria-hidden="true">
-        {icon}
-      </span>
-      {children}
-    </h3>
-  );
-}
-
-function Fact({ label, value, sub, icon }) {
-  return (
-    <div className="ed-fact">
-      <span className="ed-fact-label">
-        <i className="ed-fact-icon" aria-hidden="true">
-          {icon}
-        </i>
-        {label}
-      </span>
-
-      <strong>{value}</strong>
-
-      {sub && <small>{sub}</small>}
-    </div>
-  );
-}
-
-function Stat({ tone, icon, label, children }) {
-  return (
-    <div className={`ed-stat is-${tone}`}>
-      <span className="ed-stat-head">
-        <i className="ed-stat-icon" aria-hidden="true">
-          {icon}
-        </i>
-        {label}
-      </span>
-
-      {children}
-    </div>
-  );
-}
-
-function Labelled({ label, children }) {
+function Field({ label, children }) {
   return (
     <div className="ed-field">
       <span className="ed-field-label">{label}</span>
@@ -274,33 +444,161 @@ function Labelled({ label, children }) {
   );
 }
 
+function Chips({ items }) {
+  if (!items.length) return <span className="ed-empty">—</span>;
+
+  return (
+    <div className="ed-chips">
+      {items.map((x) => (
+        <span className="ed-chip" key={x}>
+          {x}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ReceiptRow({ label, value }) {
+  return (
+    <div className="ed-t-row">
+      <span>{label}</span>
+      <b>{value}</b>
+    </div>
+  );
+}
+
+/* One small detail: icon + label + value. Hidden when the value is empty. */
+function Detail({ icon: Icon, label, value, wide }) {
+  if (value === undefined || value === null || String(value).trim() === "") return null;
+
+  return (
+    <div className={`ed-detail${wide ? " is-wide" : ""}`}>
+      <span className="ed-detail-icon" aria-hidden="true">
+        <Icon size={16} />
+      </span>
+
+      <div>
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ icon: Icon, label, value, hint, tone }) {
+  return (
+    <article className={`ed-stat${tone ? ` is-${tone}` : ""}`}>
+      <span className="ed-stat-icon" aria-hidden="true">
+        <Icon size={20} />
+      </span>
+
+      <div>
+        <span className="ed-stat-label">{label}</span>
+        <strong>{value}</strong>
+        {hint && <small>{hint}</small>}
+      </div>
+    </article>
+  );
+}
+
 /* =====================================================
    EVENT DETAILS
-   Props: event, onBack, onDelete, onStatusChange(status)
-   Optional: onEdit(event) shows the pencil button
+
+   Props (all optional, static sample data is the fallback)
+     event, bookings, queue
+     onBack, onDelete, onStatusChange(status), onEdit(event)
+     onExport(bookings)      - default: downloads a CSV
+     onOpenBooking(booking)  - called when a ticket card opens
+     fetchQr(booking)        - async, returns the QR image URL /
+                               data URI / base64 when the booking
+                               has no qr field of its own
 ===================================================== */
 
 export default function EventDetails({
-  event,
+  event = SAMPLE_EVENT,
+  bookings = SAMPLE_BOOKINGS,
+  queue = SAMPLE_QUEUE,
   onBack,
   onDelete,
   onStatusChange,
   onEdit,
+  onExport,
+  onOpenBooking,
+  fetchQr,
 }) {
   useLocaleChange();
-  const [copied, setCopied] = useState(false);
   const [layoutOpen, setLayoutOpen] = useState(false);
+  const [tab, setTab] = useState("status");
+  const [selected, setSelected] = useState(null);
+  const [qr, setQr] = useState({ src: "", state: "idle" });
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const fetchRef = useRef(fetchQr);
+  fetchRef.current = fetchQr;
+
+  /* close dialogs with Escape */
 
   useEffect(() => {
-    if (!layoutOpen) return undefined;
+    if (!layoutOpen && !selected) return undefined;
 
     const onKey = (e) => {
-      if (e.key === "Escape") setLayoutOpen(false);
+      if (e.key !== "Escape") return;
+      setLayoutOpen(false);
+      setSelected(null);
     };
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [layoutOpen]);
+  }, [layoutOpen, selected]);
+
+  /* lock page scroll while a dialog is open */
+
+  useEffect(() => {
+    if (!selected && !layoutOpen) return undefined;
+
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [selected, layoutOpen]);
+
+  /* QR: from the booking itself, otherwise from the backend */
+
+  useEffect(() => {
+    if (!selected) return undefined;
+
+    const direct = qrSrc(rawQrOf(selected));
+
+    if (direct) {
+      setQr({ src: direct, state: "ready" });
+      return undefined;
+    }
+
+    if (!fetchRef.current) {
+      setQr({ src: "", state: "missing" });
+      return undefined;
+    }
+
+    let live = true;
+    setQr({ src: "", state: "loading" });
+
+    Promise.resolve(fetchRef.current(selected))
+      .then((res) => {
+        if (!live) return;
+        const src = qrSrc(res);
+        setQr(src ? { src, state: "ready" } : { src: "", state: "missing" });
+      })
+      .catch(() => {
+        if (live) setQr({ src: "", state: "missing" });
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [selected]);
 
   if (!event) return null;
 
@@ -317,49 +615,98 @@ export default function EventDetails({
 
   const mongoId = typeof event._id === "string" ? event._id : "";
 
-  const start = whenParts(event.eventStart || event.date);
-  const end = whenParts(event.eventEnd);
-
-  const bookingFrom = shortWhen(event.bookingStart);
-  const bookingTo = shortWhen(event.bookingEnd);
-
   const genres = asList(event.genres, event.genre, event.type);
   const categories = asList(event.categories, event.category);
-  const artists = asList(event.artists, event.artist).filter(
-    (name) => name !== "Not Assigned"
-  );
-  const employees = asList(event.employees);
+  const artists = artistsOf(event);
   const languages = asList(event.language);
+  const range = rangeOf(event);
+  const duration = hoursBetween(range.start, range.end);
 
   const location = event.venueAnnouncement
     ? "Venue to be announced"
-    : event.location || event.venue || "Location not set";
+    : event.location || event.venue || "—";
 
-  const tickets = ticketsOf(event);
-  const capacity = tickets.reduce((s, t) => s + t.total, 0);
+  const hasLocation = !!location && location !== "—";
+
+  const hasLayout = !!(event.layoutImage || event.layoutDescription);
+
+  /* tickets: totals and sold across ALL ticket types */
+
+  const liveBookings = bookings.filter((b) => statusKey(b.status) !== "cancelled");
+
+  const soldFromBookings = (type) =>
+    liveBookings
+      .filter((b) => String(b.type).toLowerCase() === String(type).toLowerCase())
+      .reduce((s, b) => s + (num(b.tickets) || 1), 0);
+
+  let tickets = ticketsOf(event).map((t) =>
+    t.hasSold ? t : { ...t, sold: soldFromBookings(t.type), hasSold: true }
+  );
+
+  // the event has no ticket list: build the types from the bookings
+  if (!tickets.length && bookings.length) {
+    const seen = new Map();
+
+    bookings.forEach((b) => {
+      const name = b.type || "Ticket";
+
+      if (!seen.has(name)) {
+        const qty = num(b.tickets) || 1;
+
+        seen.set(name, {
+          key: name,
+          type: name,
+          price: num(b.unitPrice ?? b.price) || num(b.amount) / qty,
+          total: 0,
+          desc: "",
+          sold: soldFromBookings(name),
+          hasSold: true,
+        });
+      }
+    });
+
+    tickets = [...seen.values()];
+  }
 
   const sold =
     event.sold != null
       ? num(event.sold)
       : tickets.reduce((s, t) => s + t.sold, 0);
 
-  const pct = capacity ? Math.min(100, (sold / capacity) * 100) : 0;
+  const capacity =
+    tickets.reduce((s, t) => s + t.total, 0) || num(event.capacity);
 
-  const potential = tickets.reduce((s, t) => s + t.total * t.price, 0);
+  const remaining = capacity ? Math.max(capacity - sold, 0) : null;
+  const sellPct = capacity ? Math.min(Math.round((sold / capacity) * 100), 100) : 0;
 
-  const hasLayout = !!(event.layoutImage || event.layoutDescription);
+  /* totals row of the ticket types table */
+  const ticketTotals = {
+    total: tickets.reduce((s, t) => s + t.total, 0),
+    sold: tickets.reduce((s, t) => s + t.sold, 0),
+  };
+
+  const revenue = liveBookings
+    .filter((b) => statusKey(b.status) === "paid")
+    .reduce((s, b) => s + num(b.amount), 0);
+
+  const cancelledCount = bookings.length - liveBookings.length;
+
+  const source = tab === "status" ? bookings : queue;
+
+  const q = query.trim().toLowerCase();
+
+  const rows = q
+    ? source.filter((b) =>
+        [b.user, b.type, ticketIdOf(b), b.status]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      )
+    : source;
+
+  const sel = selected ? receiptOf(selected) : null;
 
   /* ---------- actions ---------- */
-
-  const copyId = async () => {
-    try {
-      await navigator.clipboard.writeText(mongoId || idText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   const change = (next, message) => {
     if (window.confirm(message)) onStatusChange?.(next);
@@ -369,6 +716,65 @@ export default function EventDetails({
     if (window.confirm(`Delete "${event.name}"? This can't be undone.`)) {
       onDelete?.();
     }
+  };
+
+  const openBooking = (b) => {
+    setSelected(b);
+    onOpenBooking?.(b);
+  };
+
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(mongoId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const exportBookings = () => {
+    if (onExport) {
+      onExport(bookings);
+      return;
+    }
+
+    const head = [
+      "Ticket ID",
+      "User",
+      "Tickets",
+      "Ticket type",
+      "Amount paid",
+      "Add-ons",
+      "Status",
+      "Booking timing",
+    ];
+
+    const body = bookings.map((b) => [
+      ticketIdOf(b),
+      b.user || "",
+      b.tickets ?? 1,
+      b.type || "",
+      b.amount ?? 0,
+      addOnsText(b.addOns),
+      b.status || "",
+      stamp(b.bookedAt),
+    ]);
+
+    const csv = [head, ...body]
+      .map((row) =>
+        row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")
+      )
+      .join("\n");
+
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = `${String(event.name || "event").replace(/\s+/g, "-")}-bookings.csv`;
+    a.click();
+
+    URL.revokeObjectURL(url);
   };
 
   /* ---------- render ---------- */
@@ -394,205 +800,178 @@ export default function EventDetails({
         </nav>
       </header>
 
-      {/* HERO */}
+      {/* ACTION BAR (every button lives here) */}
 
-      <section className="ed-card ed-hero">
-        <div className="ed-media">
-          <div className="ed-poster">
-            {event.image ? (
-              <img src={event.image} alt={`${event.name} poster`} />
-            ) : (
-              <span aria-hidden="true">
-                {String(event.name || "?").trim().charAt(0).toUpperCase()}
-              </span>
-            )}
-          </div>
+      <section className="ed-toolbar" aria-label="Event actions">
+        <div className="ed-status">
+          <span className="ed-status-label">Event status</span>
 
+          <span className={`admin-status-pill ${status}`}>
+            <span className="admin-status-dot" />
+            {event.status || "Unknown"}
+          </span>
+        </div>
+
+        <div className="ed-actions">
           {hasLayout && (
-            <button
-              type="button"
-              className="ed-btn ed-btn-quiet"
-              onClick={() => setLayoutOpen(true)}
-            >
+            <button type="button" className="ed-btn" onClick={() => setLayoutOpen(true)}>
               <LayoutGrid size={15} />
               View layout
             </button>
           )}
+
+          <button type="button" className="ed-btn" onClick={exportBookings}>
+            <Download size={15} />
+            Export booked ticket data
+          </button>
+
+          {onEdit && (
+            <button
+              type="button"
+              className="ed-icon-btn"
+              aria-label="Edit event"
+              title="Edit event"
+              onClick={() => onEdit(event)}
+            >
+              <Pencil size={16} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="ed-icon-btn is-danger"
+            aria-label="Delete event"
+            title="Delete event"
+            onClick={remove}
+          >
+            <Trash2 size={16} />
+          </button>
+
+          {canAct ? (
+            <>
+              <button
+                type="button"
+                className="ed-btn ed-btn-danger"
+                onClick={() =>
+                  change(
+                    "Cancelled",
+                    `Cancel "${event.name}"? Guests will no longer be able to book.`
+                  )
+                }
+              >
+                <Ban size={15} />
+                Cancel event
+              </button>
+
+              <button
+                type="button"
+                className="ed-btn ed-btn-primary"
+                onClick={() =>
+                  change("Completed", `Close "${event.name}" as completed?`)
+                }
+              >
+                <CheckCircle2 size={15} />
+                Close event
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="ed-btn"
+              onClick={() =>
+                change("Upcoming", `Reopen "${event.name}" as upcoming?`)
+              }
+            >
+              <RotateCcw size={15} />
+              Reopen event
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* EVENT HERO */}
+
+      <section className="ed-card ed-hero">
+        <div className="ed-poster">
+          {event.image ? (
+            <img src={event.image} alt={`${event.name} poster`} />
+          ) : (
+            <span aria-hidden="true">
+              {String(event.name || "?").trim().charAt(0).toUpperCase()}
+            </span>
+          )}
         </div>
 
         <div className="ed-hero-main">
-          <div className="ed-hero-top">
-            <div className="ed-title-block">
-              <div className="ed-badges">
-                {event.eighteenthEvent && <span>18+</span>}
-                {event.sponsored && <span>Sponsored</span>}
-                {event.clubTableBooking && <span>Table booking</span>}
-              </div>
+          <div className="ed-title-block">
+            <h2>{event.name}</h2>
 
-              <h2>{event.name}</h2>
+            <p className="ed-id">
+              Event ID <b>{idText}</b>
+            </p>
 
-              <div className="ed-id">
-                <span>
-                  Event ID <b>{idText}</b>
-                </span>
+            {mongoId && (
+              <button
+                type="button"
+                className="ed-mongo"
+                onClick={copyId}
+                title="Copy ID"
+                aria-label="Copy event ID"
+              >
+                <code>{mongoId}</code>
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+              </button>
+            )}
+          </div>
 
-                {mongoId && <code>{mongoId}</code>}
+          <div className="ed-pills">
+            <span className="ed-pill">
+              <Calendar size={14} aria-hidden="true" />
+              {stamp(range.start)}
+            </span>
 
-                <button
-                  type="button"
-                  className="ed-copy"
-                  aria-label="Copy event ID"
-                  onClick={copyId}
-                >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? "Copied" : "Copy"}
-                </button>
-              </div>
-            </div>
+            <span className="ed-pill">
+              <MapPin size={14} aria-hidden="true" />
+              {location}
+            </span>
 
-            <div className="ed-side">
-              <div className="ed-status">
-                <span className="ed-status-label">Event status</span>
-
-                <span className={`admin-status-pill ${status}`}>
-                  <span className="admin-status-dot" />
-                  {event.status || "Unknown"}
-                </span>
-              </div>
-
-              <div className="ed-actions">
-                {onEdit && (
-                  <button
-                    type="button"
-                    className="ed-icon-btn"
-                    aria-label="Edit event"
-                    title="Edit event"
-                    onClick={() => onEdit(event)}
-                  >
-                    <Pencil size={16} />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="ed-icon-btn is-danger"
-                  aria-label="Delete event"
-                  title="Delete event"
-                  onClick={remove}
-                >
-                  <Trash2 size={16} />
-                </button>
-
-                {canAct && (
-                  <>
-                    <button
-                      type="button"
-                      className="ed-btn ed-btn-danger"
-                      onClick={() =>
-                        change(
-                          "Cancelled",
-                          `Cancel "${event.name}"? Guests will no longer be able to book.`
-                        )
-                      }
-                    >
-                      <Ban size={15} />
-                      Cancel event
-                    </button>
-
-                    <button
-                      type="button"
-                      className="ed-btn ed-btn-primary"
-                      onClick={() =>
-                        change("Completed", `Close "${event.name}" as completed?`)
-                      }
-                    >
-                      <CheckCircle2 size={15} />
-                      Close event
-                    </button>
-                  </>
-                )}
-
-                {!canAct && (
-                  <button
-                    type="button"
-                    className="ed-btn"
-                    onClick={() =>
-                      change("Upcoming", `Reopen "${event.name}" as upcoming?`)
-                    }
-                  >
-                    <RotateCcw size={15} />
-                    Reopen event
-                  </button>
-                )}
-              </div>
-            </div>
+            {capacity > 0 && (
+              <span className="ed-pill">
+                <Users size={14} aria-hidden="true" />
+                {formatNumber(capacity)} tickets
+              </span>
+            )}
           </div>
 
           <div className="ed-facts">
-            <Fact
-              icon={<CalendarDays size={14} />}
-              label="Starts"
-              value={start.main}
-              sub={start.sub}
-            />
+            <Field label="Language">
+              <Chips items={languages} />
+            </Field>
 
-            <Fact
-              icon={<CalendarDays size={14} />}
-              label="Ends"
-              value={end.main}
-              sub={end.sub}
-            />
+            <Field label="Genres">
+              <Chips items={genres} />
+            </Field>
 
-            <Fact
-              icon={<User size={14} />}
-              label="Organiser"
-              value={event.organiser || "Not assigned"}
-              sub={
-                event.club && event.club !== "None / Platform-Wide"
-                  ? event.club
-                  : ""
-              }
-            />
+            <Field label="Category">
+              <Chips items={categories} />
+            </Field>
 
-            <Fact
-              icon={<Percent size={14} />}
-              label="Booking %"
-              value={
-                event.bookingPercentage !== undefined &&
-                event.bookingPercentage !== ""
-                  ? `${event.bookingPercentage}%`
-                  : "—"
-              }
-              sub="Platform commission"
-            />
-          </div>
-
-          <div className="ed-info-row">
-            <div className="ed-location">
-              <i className="ed-info-icon" aria-hidden="true">
-                <MapPin size={17} />
-              </i>
-
-              <div>
-                <span>Location</span>
-                <strong>{location}</strong>
-              </div>
-            </div>
-
-            <div className="ed-location">
-              <i className="ed-info-icon" aria-hidden="true">
-                <CalendarRange size={17} />
-              </i>
-
-              <div>
-                <span>Booking window</span>
-                <strong>
-                  {bookingFrom && bookingTo
-                    ? `${bookingFrom} → ${bookingTo}`
-                    : "Not set"}
-                </strong>
-              </div>
-            </div>
+            <Field label="Artist">
+              {artists.length ? (
+                <div className="ed-chips">
+                  {artists.map((a) => (
+                    <span className="ed-chip ed-chip-artist" key={a.name}>
+                      <span className="ed-avatar" aria-hidden="true">
+                        {a.image ? <img src={a.image} alt="" /> : initialsOf(a.name)}
+                      </span>
+                      {a.name}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <span className="ed-empty">—</span>
+              )}
+            </Field>
           </div>
         </div>
       </section>
@@ -600,219 +979,135 @@ export default function EventDetails({
       {/* SALES SNAPSHOT */}
 
       <section className="ed-stats" aria-label="Sales snapshot">
-        <Stat tone="primary" icon={<Ticket size={16} />} label="Tickets sold">
-          <strong>
-            {formatNumber(sold)}
-            {capacity > 0 && <small>of {formatNumber(capacity)}</small>}
-          </strong>
+        <StatCard
+          icon={Ticket}
+          label="Tickets sold"
+          value={formatNumber(sold)}
+          hint={capacity ? `of ${formatNumber(capacity)} total` : undefined}
+        />
 
-          {capacity > 0 && (
-            <div className="ed-meter">
-              <div
-                className="ed-progress"
-                role="progressbar"
-                aria-label="Tickets sold"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(pct)}
-              >
-                <i style={{ width: `${pct}%` }} />
-              </div>
+        <StatCard
+          icon={Users}
+          label="Tickets left"
+          value={remaining == null ? "—" : formatNumber(remaining)}
+          hint="Still available"
+        />
 
-              <span>{Math.round(pct)}% sold</span>
-            </div>
-          )}
-        </Stat>
+        <StatCard
+          icon={IndianRupee}
+          label="Revenue"
+          value={money(revenue)}
+          hint="From paid bookings"
+          tone="ok"
+        />
 
-        <Stat tone="ok" icon={<Wallet size={16} />} label="Potential revenue">
-          <strong>{potential ? money(potential) : "—"}</strong>
-        </Stat>
+        <StatCard
+          icon={TrendingUp}
+          label="Sold so far"
+          value={`${sellPct}%`}
+          hint="Of all tickets"
+        />
 
-        <Stat tone="upc" icon={<Layers size={16} />} label="Ticket types">
-          <strong>{tickets.length}</strong>
-        </Stat>
-
-        <Stat tone="warn" icon={<Armchair size={16} />} label="Table booking fee">
-          <strong>
-            {event.clubTableBooking && event.fixedTableFee !== undefined
-              ? money(event.fixedTableFee)
-              : "Off"}
-          </strong>
-        </Stat>
+        <StatCard
+          icon={Ban}
+          label="Cancelled"
+          value={formatNumber(cancelledCount)}
+          hint="Bookings"
+          tone="danger"
+        />
       </section>
 
-      {/* LINE-UP */}
+      {/* INFO CARDS */}
 
-      <section className="ed-card">
-        <CardTitle icon={<Music size={16} />}>Line-up and tags</CardTitle>
-
-        <div className="ed-fields">
-          <Labelled label="Language">
-            <div className="ed-chips">
-              {languages.length ? (
-                languages.map((l) => (
-                  <span className="ed-chip" key={l}>
-                    {l}
-                  </span>
-                ))
-              ) : (
-                <span className="ed-empty">Not set</span>
-              )}
-            </div>
-          </Labelled>
-
-          <Labelled label="Genres">
-            <div className="ed-chips">
-              {genres.length ? (
-                genres.map((g) => (
-                  <span className="ed-chip" key={g}>
-                    {g}
-                  </span>
-                ))
-              ) : (
-                <span className="ed-empty">Not set</span>
-              )}
-            </div>
-          </Labelled>
-
-          <Labelled label="Category">
-            <div className="ed-chips">
-              {categories.length ? (
-                categories.map((c) => (
-                  <span className="ed-chip" key={c}>
-                    {c}
-                  </span>
-                ))
-              ) : (
-                <span className="ed-empty">Not set</span>
-              )}
-            </div>
-          </Labelled>
-
-          <Labelled label="Artists">
-            <div className="ed-chips">
-              {artists.length ? (
-                artists.map((a) => (
-                  <span className="ed-chip ed-chip-artist" key={a}>
-                    <span
-                      className={`ed-avatar tone-${
-                        TONES[hashOf(a) % TONES.length]
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {initialsOf(a)}
-                    </span>
-                    {a}
-                  </span>
-                ))
-              ) : (
-                <span className="ed-empty">No artists added</span>
-              )}
-            </div>
-          </Labelled>
-
-          {(employees.length > 0 || event.club) && (
-            <Labelled label="Team">
-              <div className="ed-chips">
-                {event.club && (
-                  <span className="ed-chip">
-                    <Building2 size={14} />
-                    {event.club}
-                  </span>
-                )}
-
-                {employees.map((name) => (
-                  <span className="ed-chip" key={name}>
-                    <UsersRound size={14} />
-                    {name}
-                  </span>
-                ))}
-              </div>
-            </Labelled>
-          )}
-        </div>
+      <section className="ed-card ed-details" aria-label="Event details">
+        <Detail icon={MapPin} label="Venue" value={hasLocation ? location : ""} wide />
+        <Detail icon={Calendar} label="Starts" value={range.start ? stamp(range.start) : ""} />
+        <Detail icon={Calendar} label="Ends" value={range.end ? stamp(range.end) : ""} />
+        <Detail icon={Clock} label="Duration" value={duration === "—" ? "" : duration} />
+        <Detail icon={User} label="Organiser" value={event.organiser} />
+        <Detail
+          icon={TrendingUp}
+          label="Booking %"
+          value={
+            event.bookingPercentage !== undefined && event.bookingPercentage !== ""
+              ? String(event.bookingPercentage)
+              : ""
+          }
+        />
       </section>
 
-      {/* ABOUT + TERMS */}
+      {/* ABOUT / TERMS */}
 
-      <div className="ed-grid-2">
-        <section className="ed-card">
-          <CardTitle icon={<FileText size={16} />}>About</CardTitle>
-          <RichText text={event.description} empty="No description added." />
-        </section>
+      <section className="ed-two-cards">
+        <article className="ed-card ed-text-card">
+          <h3>About</h3>
+          <RichText text={event.description} />
+        </article>
 
-        <section className="ed-card">
-          <CardTitle icon={<ScrollText size={16} />}>Terms</CardTitle>
-          <RichText text={event.terms} empty="No terms added." />
-        </section>
-      </div>
+        <article className="ed-card ed-text-card">
+          <h3>Terms</h3>
+          <RichText text={event.terms} />
+        </article>
+      </section>
 
-      {/* TICKETS */}
+      {/* TICKET TYPES (table, any number of types) */}
 
-      <section className="ed-card ed-card-flush">
-        <CardTitle icon={<Ticket size={16} />} pad>
-          Tickets
-        </CardTitle>
+      {tickets.length > 0 && (
+        <section className="ed-card ed-card-flush" aria-label="Ticket types">
+          <div className="ed-tt-head">
+            <h3>Ticket types</h3>
+            <span className="ed-tt-count">
+              {formatNumber(tickets.length)} {tickets.length === 1 ? "type" : "types"}
+            </span>
+          </div>
 
-        {tickets.length === 0 ? (
-          <p className="ed-empty ed-empty-pad">
-            No ticket details have been added for this event.
-          </p>
-        ) : (
-          <div className="ed-table-wrap">
-            <table className="ed-table">
+          <div className="ed-tt-scroll">
+            <table className="ed-tt-table">
               <thead>
                 <tr>
-                  <th>Ticket type</th>
-                  <th>Price</th>
-                  <th>GST</th>
-                  <th>Total tickets</th>
-                  <th>Passes</th>
-                  <th>Description</th>
-                  <th>Sold</th>
+                  <th>Ticket Type</th>
+                  <th className="is-num">Price</th>
+                  <th className="is-num">Total Tickets</th>
+                  <th>Ticket Description</th>
+                  <th className="is-num">Ticket Sold</th>
+                  <th className="is-num">Left</th>
+                  <th>Sold %</th>
                 </tr>
               </thead>
 
               <tbody>
                 {tickets.map((t) => {
-                  const p = t.total ? Math.min(100, (t.sold / t.total) * 100) : 0;
+                  const pct = t.total
+                    ? Math.min(Math.round((t.sold / t.total) * 100), 100)
+                    : 0;
 
                   return (
                     <tr key={t.key}>
-                      <td>
-                        <strong>{t.type}</strong>
-
-                        {(t.online || t.offline) && (
-                          <div className="ed-flags">
-                            {t.online && <span>Online sold out</span>}
-                            {t.offline && <span>Offline sold out</span>}
-                          </div>
-                        )}
+                      <td className="ed-tt-name">{t.type}</td>
+                      <td className="is-num">{t.price > 0 ? money(t.price) : "Free"}</td>
+                      <td className="is-num">{t.total ? formatNumber(t.total) : "—"}</td>
+                      <td className="ed-tt-desc">{t.desc || "—"}</td>
+                      <td className="is-num">
+                        <b>{formatNumber(t.sold)}</b>
                       </td>
-
-                      <td>{money(t.price)}</td>
-
-                      <td>
-                        {t.gst !== undefined && t.gst !== "" ? `${t.gst}%` : "—"}
+                      <td className="is-num">
+                        {t.total ? formatNumber(Math.max(t.total - t.sold, 0)) : "—"}
                       </td>
-
-                      <td>{formatNumber(t.total)}</td>
-
-                      <td>{t.passes}</td>
-
-                      <td className="ed-desc">{t.desc || "—"}</td>
-
                       <td>
-                        {t.hasSold ? (
-                          <div className="ed-sold">
-                            <span>
-                              <b>{formatNumber(t.sold)}</b> / {formatNumber(t.total)}
+                        {t.total ? (
+                          <span className="ed-tt-meter">
+                            <span
+                              className="ed-bar"
+                              role="progressbar"
+                              aria-valuenow={pct}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${t.type} sold`}
+                            >
+                              <i style={{ width: `${pct}%` }} />
                             </span>
-
-                            <div className="ed-progress">
-                              <i style={{ width: `${p}%` }} />
-                            </div>
-                          </div>
+                            <em>{pct}%</em>
+                          </span>
                         ) : (
                           "—"
                         )}
@@ -822,21 +1117,251 @@ export default function EventDetails({
                 })}
               </tbody>
 
-              <tfoot>
+              {tickets.length > 1 && (
+                <tfoot>
+                  <tr>
+                    <td className="ed-tt-name">Total</td>
+                    <td className="is-num">—</td>
+                    <td className="is-num">
+                      {ticketTotals.total ? formatNumber(ticketTotals.total) : "—"}
+                    </td>
+                    <td>—</td>
+                    <td className="is-num">
+                      <b>{formatNumber(ticketTotals.sold)}</b>
+                    </td>
+                    <td className="is-num">
+                      {ticketTotals.total
+                        ? formatNumber(Math.max(ticketTotals.total - ticketTotals.sold, 0))
+                        : "—"}
+                    </td>
+                    <td>—</td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* BOOKINGS */}
+
+      <section className="ed-card ed-card-flush">
+        <div className="ed-tabs-bar">
+          <div className="ed-tabs" role="tablist" aria-label="Bookings">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "status"}
+              className={`ed-tab${tab === "status" ? " is-active" : ""}`}
+              onClick={() => setTab("status")}
+            >
+              Ticket Status
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "queue"}
+              className={`ed-tab${tab === "queue" ? " is-active" : ""}`}
+              onClick={() => setTab("queue")}
+            >
+              In Queue
+              {queue.length > 0 && <span className="ed-tab-count">{queue.length}</span>}
+            </button>
+          </div>
+
+          <label className="ed-search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              placeholder="Search name or ticket ID"
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search bookings"
+            />
+          </label>
+        </div>
+
+        {rows.length === 0 ? (
+          <p className="ed-queue-empty">
+            {q
+              ? "No bookings match your search."
+              : tab === "status"
+              ? "No tickets have been booked yet."
+              : "Nobody is waiting in the queue."}
+          </p>
+        ) : (
+          <div className="ed-bk-scroll">
+            <table className="ed-bk-table">
+              <thead>
                 <tr>
-                  <td>Total</td>
-                  <td />
-                  <td />
-                  <td>{formatNumber(capacity)}</td>
-                  <td />
-                  <td />
-                  <td>{formatNumber(sold)} sold</td>
+                  <th>User Details</th>
+                  <th>
+                    <span className="ed-th-count">
+                      Tickets
+                      <b>{formatNumber(sold)}</b>
+                    </span>
+                  </th>
+                  <th>Ticket Type</th>
+                  <th>Amount Paid</th>
+                  <th>Add-Ons</th>
+                  <th>Status</th>
+                  <th>Booking Timing</th>
+                  <th aria-label="Open" />
                 </tr>
-              </tfoot>
+              </thead>
+
+              <tbody>
+                {rows.map((b, i) => {
+                  const bStatus = statusKey(b.status);
+
+                  return (
+                    <tr key={b.id ?? i}>
+                      <td>
+                        <span className="ed-user">
+                          <i className="ed-user-avatar" aria-hidden="true">
+                            <User size={16} />
+                          </i>
+                          <span>{b.user || "Guest"}</span>
+                        </span>
+                      </td>
+
+                      <td>{num(b.tickets) || 1}</td>
+                      <td>{b.type || "—"}</td>
+                      <td>{money(num(b.amount))}</td>
+                      <td>{addOnsText(b.addOns)}</td>
+
+                      <td>
+                        <span className={`ed-pay ${bStatus}`}>{b.status || "—"}</span>
+                      </td>
+
+                      <td>{stamp(b.bookedAt)}</td>
+
+                      <td className="ed-go">
+                        {bStatus !== "cancelled" && (
+                          <button
+                            type="button"
+                            className="ed-row-btn"
+                            aria-label="View ticket"
+                            title="View ticket"
+                            onClick={() => openBooking(b)}
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
             </table>
           </div>
         )}
       </section>
+
+      {/* TICKET CARD */}
+
+      {selected && sel && (
+        <div
+          className="ed-ticket-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ticket details"
+          onClick={() => setSelected(null)}
+        >
+          <article className="ed-ticket" onClick={(e) => e.stopPropagation()}>
+            <header className="ed-t-head">
+              <div className="ed-t-state">
+                <span className={`ed-pay ${statusKey(selected.status)}`}>
+                  {selected.status || "—"}
+                </span>
+                <time>{stamp(selected.bookedAt)}</time>
+              </div>
+
+              <button
+                type="button"
+                className="ed-t-close"
+                aria-label="Close ticket"
+                onClick={() => setSelected(null)}
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <h3 className="ed-t-title">{event.name}</h3>
+
+            <div className="ed-t-meta">
+              <div className="ed-t-tile">
+                <small>Ticket ID</small>
+                <strong className="ed-t-code">{ticketIdOf(selected)}</strong>
+              </div>
+
+              <div className="ed-t-tile">
+                <small>Event timings</small>
+                <strong>
+                  {stamp(range.start)}
+                  {range.end ? ` to ${stamp(range.end)}` : ""}
+                </strong>
+              </div>
+            </div>
+
+            <div className="ed-t-frame">
+              <i className="c tl" />
+              <i className="c tr" />
+              <i className="c bl" />
+              <i className="c br" />
+
+              {qr.state === "ready" && (
+                <img
+                  src={qr.src}
+                  alt={`QR code for ticket ${ticketIdOf(selected)}`}
+                  onError={() => setQr({ src: "", state: "missing" })}
+                />
+              )}
+
+              {qr.state === "loading" && <span className="ed-t-skeleton" />}
+
+              {(qr.state === "missing" || qr.state === "idle") && (
+                <div className="ed-t-noqr">
+                  <QrCode size={34} aria-hidden="true" />
+                  <span>QR not available</span>
+                </div>
+              )}
+            </div>
+
+            <div className="ed-t-receipt">
+              <div className="ed-t-address">
+                <span>Delivery Address</span>
+                <p>{sel.address || "—"}</p>
+              </div>
+
+              <div className="ed-t-sep" />
+
+              <ReceiptRow label="Ticket Type" value={selected.type || "—"} />
+              <ReceiptRow
+                label="Ticket Price"
+                value={`${formatNumber(sel.qty)} × ${money(sel.unit)}`}
+              />
+              <ReceiptRow label="Booking Fee" value={`+ ${money(sel.bookingFee)}`} />
+
+              <div className="ed-t-sep" />
+
+              <ReceiptRow
+                label="Ticket Home Delivery Charge"
+                value={`+ ${money(sel.delivery)}`}
+              />
+              <ReceiptRow label="Base Price" value={`+ ${money(sel.base)}`} />
+              <ReceiptRow label={`Cgst(${sel.rate}%)`} value={money(sel.cgst)} />
+              <ReceiptRow label={`Sgst(${sel.rate}%)`} value={money(sel.sgst)} />
+
+              <div className="ed-t-total">
+                <span>Total Amount</span>
+                <strong>{money(sel.total)}</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+      )}
 
       {/* LAYOUT LIGHTBOX */}
 
@@ -860,9 +1385,7 @@ export default function EventDetails({
 
             <h3>Venue layout</h3>
 
-            {event.layoutImage && (
-              <img src={event.layoutImage} alt="Venue layout" />
-            )}
+            {event.layoutImage && <img src={event.layoutImage} alt="Venue layout" />}
 
             {event.layoutDescription && <p>{event.layoutDescription}</p>}
           </div>
