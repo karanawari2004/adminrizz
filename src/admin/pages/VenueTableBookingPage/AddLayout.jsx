@@ -3,11 +3,14 @@ import "./AddLayout.css";
 
 const TIMEZONE = "Asia/Kolkata";
 
-// MAP IMAGE: change this link to change the map
+// MAP IMAGE: change this link to change the default map
 const MAP_URL =
   "https://res.cloudinary.com/dpki3q2cc/image/upload/v1794935452/ms2ejlwkb2lftmctssiw.jpg";
 
-// Positions measured from your screenshots, in pixels of a 465 x 330 map
+/* ------------------------------------------------------------------ */
+/* Preset areas. These positions were measured on the DEFAULT map only */
+/* (465 x 330 px), so they are used only while MAP_URL is the map.     */
+/* ------------------------------------------------------------------ */
 const pts = (text) =>
   text.split(" ").map((pair) => {
     const [x, y] = pair.split(",").map(Number);
@@ -35,14 +38,34 @@ const PRESET_AREAS = [
     "18,37 33,36 48,36 63,37 78,37 18,52 64,51 78,53 82,67 83,81"),
 ];
 
+/* ------------------------------------------------------------------ */
+/* Map placement helpers                                               */
+/* An area's "placement" = pin (x, y) + outline (points) + tables.     */
+/* It only makes sense on the map it was drawn on.                     */
+/* ------------------------------------------------------------------ */
+const hasPlacement = (a) => a.x !== undefined || !!a.points?.length || !!a.tables?.length;
+
+// keep everything about the area (name, price, guests, availability...) except where it is on the map
+const clearPlacement = (area) => {
+  const { x, y, points, tables, ...details } = area;
+  return details;
+};
+
 const HINTS = {
   select: "Click an area to select it. Scroll or use + / − to zoom, drag to move the map.",
+  place: "Click on the map to place the pin for the selected area.",
   pin: "Click on the map to place a new area.",
   table: "Click on the map to add a table to the selected area.",
   outline: "Click to add corners. Drag a corner to move it, double-click to remove it.",
 };
 
-// toolbar icons
+const TOOLS = [
+  ["select", "Select"],
+  ["pin", "+ Pin New Area On Map"],
+  ["table", "+ Add Table"],
+  ["outline", "Draw Outline"],
+];
+
 const TOOL_ICONS = {
   select: "M5 3l14 8-6 2-3 6z",
   pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 7v6M9 10h6",
@@ -59,8 +82,12 @@ const ToolIcon = ({ name }) => (
   </svg>
 );
 
+/* ------------------------------------------------------------------ */
+/* Camera (zoom + pan)                                                 */
+/* fx, fy = point on the map (0-1); px, py = where to keep it in the   */
+/* view in pixels (null = centre)                                      */
+/* ------------------------------------------------------------------ */
 const MAX_ZOOM = 6;
-// fx, fy = point on the map (0-1); px, py = where to keep it in the view (null = centre)
 const FULL_VIEW = { zoom: 1, fx: 0.5, fy: 0.5, px: null, py: null };
 const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(1, z));
 
@@ -79,6 +106,9 @@ const areaBounds = (area) => {
   return { w: r - l, h: b - t, fx: (l + r) / 200, fy: (t + b) / 200 };
 };
 
+/* ================================================================== */
+/* Map panel                                                           */
+/* ================================================================== */
 function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, setSelectedAreaId, statusColor, legend }) {
   const [mode, setMode] = useState("select"); // select | pin | table | outline
   const [tableId, setTableId] = useState(null);
@@ -87,51 +117,91 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
   const [ratio, setRatio] = useState(465 / 330);
   const [failed, setFailed] = useState(false);
   const [settings, setSettings] = useState(false);
-  const lastAreaRef = useRef(selectedAreaId);
-  const panelRef = useRef(null);
   const [full, setFull] = useState(false);
+  const [draft, setDraft] = useState(url); // URL being typed; applied on Enter / leaving the field
+  const [notice, setNotice] = useState("");
+
+  const panelRef = useRef(null);
   const stageRef = useRef(null);
   const viewRef = useRef(null);
   const fileRef = useRef(null);
   const zoomRef = useRef(1);
   const panRef = useRef(null);
   const draggedRef = useRef(false);
+  const lastAreaRef = useRef(selectedAreaId);
+
   const zoom = cam.zoom;
   const selected = form.areas.find((a) => a.id === selectedAreaId);
   const tables = selected?.tables || [];
   const table = tables.find((t) => t.id === tableId);
 
+  useEffect(() => setDraft(url), [url]);
+
+  /* ---------- change the map ---------- */
+  // The parent clears pins / outlines / tables (they belong to the old map).
+  const change = (next) => {
+    if (next === url) return;
+    const hadPlacement = form.areas.some(hasPlacement);
+    setFailed(false);
+    setMode("select");
+    setTableId(null);
+    setCam({ ...FULL_VIEW });
+    setNotice(
+      hadPlacement && next !== MAP_URL
+        ? "Map changed. Pins, outlines and tables were cleared because they belong to the old map. Select an area and click the new map to place it again."
+        : ""
+    );
+    onChange(next);
+  };
+
+  const applyUrl = () => change(draft.trim());
+
+  const chooseFile = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => change(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  /* ---------- clicks on the map ---------- */
   const point = (e) => {
     const r = stageRef.current.getBoundingClientRect();
     const pct = (n) => Math.min(100, Math.max(0, n * 100));
     return { x: pct((e.clientX - r.left) / r.width), y: pct((e.clientY - r.top) / r.height) };
   };
 
+  const setTable = (areaId, list, id, patch) =>
+    updateArea(areaId, { tables: list.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
+
   const onMapClick = (e) => {
     if (draggedRef.current) return; // that was a drag to pan, not a click
     const p = point(e);
+    setNotice("");
+
     if (mode === "pin") {
-      const n = form.areas.length + 1;
-      const area = { id: `area_${Date.now()}`, label: `Area ${n}`, code: "", availability: "available",
-        onlineSoldOut: false, offlineSoldOut: false, price: "", minGuests: 1, maxGuests: 10, ...p };
+      const area = {
+        id: `area_${Date.now()}`, label: `Area ${form.areas.length + 1}`, code: "", availability: "available",
+        onlineSoldOut: false, offlineSoldOut: false, price: "", minGuests: 1, maxGuests: 10, ...p,
+      };
       setField("areas", [...form.areas, area]);
       setSelectedAreaId(area.id);
       setMode("select");
-    } else if (!selected) {
       return;
-    } else if (mode === "table") {
+    }
+    if (!selected) return;
+
+    if (mode === "table") {
       const t = { id: `table_${Date.now()}`, label: `T${tables.length + 1}`, ...p };
       updateArea(selected.id, { tables: [...tables, t] });
       setTableId(t.id);
     } else if (mode === "outline") {
       updateArea(selected.id, { points: [...(selected.points || []), p] });
     } else if (selected.x === undefined) {
-      updateArea(selected.id, p);
+      updateArea(selected.id, p); // place the pin of an area that has none yet
     }
   };
-
-  const setTable = (areaId, list, id, patch) =>
-    updateArea(areaId, { tables: list.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
 
   // drag to move, click to select
   const handlers = (move, select) => ({
@@ -145,7 +215,7 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
     },
   });
 
-  // + and - zoom on the selected area (or the middle of the view if none)
+  /* ---------- zoom ---------- */
   const zoomBy = (factor) => {
     const v = viewRef.current;
     const box = areaBounds(selected);
@@ -155,7 +225,6 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
   };
   const showAll = () => setCam({ ...FULL_VIEW });
 
-  // fit the chosen area in the view
   const focusArea = () => {
     const box = areaBounds(selected);
     if (!box) return;
@@ -163,15 +232,16 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
     setCam({ zoom: Math.min(4, Math.max(1, fit)), fx: box.fx, fy: box.fy, px: null, py: null });
   };
 
-  // when another area is chosen while zoomed in, move to it (full map stays full)
+  // another area chosen while zoomed in: move to it (full map stays full)
   useEffect(() => {
     if (lastAreaRef.current === selectedAreaId) return;
     lastAreaRef.current = selectedAreaId;
     setTableId(null);
     const box = areaBounds(selected);
     if (box) setCam((c) => (c.zoom > 1 ? { ...c, fx: box.fx, fy: box.fy, px: null, py: null } : c));
-  }, [selectedAreaId]);
+  }, [selectedAreaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // apply the camera to the scroll position
   useLayoutEffect(() => {
     const v = viewRef.current;
     zoomRef.current = cam.zoom;
@@ -179,28 +249,22 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
     v.scrollTop = cam.fy * v.scrollHeight - (cam.py ?? v.clientHeight / 2);
   }, [cam, ratio]);
 
+  /* ---------- full screen ---------- */
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else panelRef.current.requestFullscreen?.();
   };
 
   useEffect(() => {
-    const onChange = () => {
+    const onFs = () => {
       setFull(document.fullscreenElement === panelRef.current);
-      // wait for the new size, then keep the same spot in the middle
       requestAnimationFrame(() => setCam((c) => ({ ...c, px: null, py: null })));
     };
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
-  const change = (next) => {
-    setFailed(false);
-    showAll();
-    onChange(next);
-  };
-
-  // mouse wheel zooms toward the cursor
+  /* ---------- mouse wheel zooms toward the cursor ---------- */
   useEffect(() => {
     const el = viewRef.current;
     const onWheel = (e) => {
@@ -227,7 +291,7 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
-  // drag the map with the mouse to pan (touch screens scroll by themselves)
+  /* ---------- drag the map with the mouse to pan ---------- */
   const startPan = (e) => {
     draggedRef.current = false;
     if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest(".vt-mark, .vt-vertex")) return;
@@ -254,24 +318,18 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
     panRef.current = null;
   };
 
-  const chooseFile = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => change(reader.result);
-    reader.readAsDataURL(file);
-  };
-
+  /* ---------- render ---------- */
   const button = (text, label, onClick) => (
     <button className="vt-pill sm ol" type="button" aria-label={label} onClick={onClick}>{text}</button>
   );
+
+  const hint = mode === "select" && selected && selected.x === undefined ? HINTS.place : HINTS[mode];
 
   return (
     <section ref={panelRef} className="vt-glass vt-pad vt-flat vt-map-panel" style={{ "--ratio": ratio }}>
       <div className="vt-map-row">
         <div className="vt-toolbar">
-          {[["select", "Select"], ["pin", "+ Pin New Area On Map"], ["table", "+ Add Table"], ["outline", "Draw Outline"]].map(([k, l]) => (
+          {TOOLS.map(([k, l]) => (
             <button key={k} type="button" className={`vt-pill sm ${mode === k ? "on" : "ol"}`}
               disabled={(k === "table" || k === "outline") && !selected} onClick={() => setMode(k)}>
               <ToolIcon name={k} /> {l}
@@ -304,16 +362,18 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
               className="vt-input"
               style={{ flex: 1, minWidth: 160, width: "auto" }}
               aria-label="Layout image URL"
-              placeholder="Paste the map image URL"
-              value={url}
-              onChange={(e) => change(e.target.value.trim())}
+              placeholder="Paste the map image URL, then press Enter"
+              value={draft.startsWith("data:") ? "Uploaded image" : draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={applyUrl}
+              onKeyDown={(e) => e.key === "Enter" && applyUrl()}
             />
             {url && <img src={url} alt="" width="44" height="44" style={{ objectFit: "cover", borderRadius: 8 }} />}
           </div>
         </div>
       )}
 
-      <p className="vt-hint">{HINTS[mode]}</p>
+      <p className="vt-hint">{notice || hint}</p>
 
       <div className="vt-view-wrap">
         <div ref={viewRef} className="vt-view" style={{ aspectRatio: ratio }}
@@ -330,6 +390,7 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
               <svg viewBox="0 0 100 100" preserveAspectRatio="none">
                 {selected?.points?.length > 1 && <polygon points={selected.points.map((p) => `${p.x},${p.y}`).join(" ")} />}
               </svg>
+
               {form.areas.map((a) => {
                 const color = show.Availability ? statusColor(a.availability) : "#fff";
                 const price = show.Prices && a.price ? ` · ₹${a.price}` : "";
@@ -340,7 +401,8 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
                       <button key={t.id} type="button"
                         className={`vt-mark dot${t.id === tableId ? " sel" : ""}`}
                         style={{ left: `${t.x}%`, top: `${t.y}%` }}
-                        data-tip={`${t.label || `Table ${i + 1}`} · ${a.label}${price}`} aria-label={t.label || `Table ${i + 1}`}
+                        data-tip={`${t.label || `Table ${i + 1}`} · ${a.label}${price}`}
+                        aria-label={t.label || `Table ${i + 1}`}
                         {...handlers((p) => setTable(a.id, a.tables, t.id, p), () => {
                           setSelectedAreaId(a.id);
                           setTableId(t.id);
@@ -363,6 +425,7 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
                   </Fragment>
                 );
               })}
+
               {mode === "outline" && selected?.points?.map((p, i) => (
                 <i key={i} className="vt-vertex" title="Drag to move, double-click to remove"
                   style={{ left: `${p.x}%`, top: `${p.y}%` }}
@@ -404,22 +467,41 @@ function MapPanel({ url, onChange, form, setField, updateArea, selectedAreaId, s
   );
 }
 
+/* ================================================================== */
+/* Layout editor page                                                  */
+/* ================================================================== */
 export default function AddLayout({
   AVAILABILITY, Icon, addArea, addSlot, deleteSlot, error, form, isEditing, removeArea,
   saveLayout, selectedArea, selectedAreaId, setField, setSelectedAreaId,
   setView, statusColor, updateArea, updateSlot,
 }) {
+  const mapUrl = form.imageUrl ?? MAP_URL;
+
   useEffect(() => {
     if (form.timezone !== TIMEZONE) setField("timezone", TIMEZONE);
   }, [form.timezone, setField]);
 
-  // Fill the four sections on the default map when a layout has no map data yet
+  // A brand new layout on the default map: fill the four preset sections
   useEffect(() => {
     const blank = form.areas.every((a) => a.x === undefined && /^Area \d+$/.test(a.label));
-    if (!blank || !form.areas.length || (form.imageUrl ?? MAP_URL) !== MAP_URL) return;
+    if (!blank || !form.areas.length || mapUrl !== MAP_URL) return;
     setField("areas", PRESET_AREAS);
     setSelectedAreaId(PRESET_AREAS[0].id);
-  }, [form.areas, form.imageUrl, setField, setSelectedAreaId]);
+  }, [form.areas, mapUrl, setField, setSelectedAreaId]);
+
+  // Changing the map: pins, outlines and tables belong to the old picture, so they are cleared.
+  // Going back to the default map brings the preset sections back (only if nothing is placed).
+  const changeMap = (next) => {
+    setField("imageUrl", next);
+    if (next === MAP_URL) {
+      if (form.areas.every((a) => !hasPlacement(a))) {
+        setField("areas", PRESET_AREAS);
+        setSelectedAreaId(PRESET_AREAS[0].id);
+      }
+    } else {
+      setField("areas", form.areas.map(clearPlacement));
+    }
+  };
 
   const input = (label, value, onChange, props) => (
     <div>
@@ -458,6 +540,7 @@ export default function AddLayout({
         </div>
       </section>
 
+      {/* ---------- time slots ---------- */}
       <section className="vt-glass vt-pad vt-flat">
         <div className="vt-g-title">
           <h3>Time Slots</h3>
@@ -475,18 +558,12 @@ export default function AddLayout({
                 <tr key={slot.uid}>
                   {["key", "label", "start", "end"].map((field) => (
                     <td key={field}>
-                      <input
-                        className="vt-input sm"
-                        aria-label={field}
-                        value={slot[field]}
-                        onChange={(e) => updateSlot(slot.uid, field, e.target.value)}
-                      />
+                      <input className="vt-input sm" aria-label={field} value={slot[field]}
+                        onChange={(e) => updateSlot(slot.uid, field, e.target.value)} />
                     </td>
                   ))}
                   <td>
-                    <button className="vt-btn-o danger" type="button" onClick={() => deleteSlot(slot.uid)}>
-                      Delete
-                    </button>
+                    <button className="vt-btn-o danger" type="button" onClick={() => deleteSlot(slot.uid)}>Delete</button>
                   </td>
                 </tr>
               ))}
@@ -500,7 +577,6 @@ export default function AddLayout({
 
       {/* ---------- areas + map + area details ---------- */}
       <div className="vt-workspace vt-with-map vt-three">
-        {/* ---------- areas ---------- */}
         <section className="vt-glass vt-pad vt-flat vt-side vt-list">
           <div className="vt-g-title">
             <h3>Areas</h3>
@@ -526,15 +602,11 @@ export default function AddLayout({
                   <small>INR {area.price} / pax · {area.minGuests}-{area.maxGuests} guests</small>
                   <span className="vt-status"><i />Auto</span>
                 </div>
-                <button
-                  className="vt-x"
-                  type="button"
-                  aria-label="Remove area"
+                <button className="vt-x" type="button" aria-label="Remove area"
                   onClick={(e) => {
                     e.stopPropagation();
                     removeArea(area.id);
-                  }}
-                >
+                  }}>
                   <Icon name="x" size={14} sw={2.2} />
                 </button>
               </div>
@@ -543,8 +615,8 @@ export default function AddLayout({
         </section>
 
         <MapPanel
-          url={form.imageUrl ?? MAP_URL}
-          onChange={(v) => setField("imageUrl", v)}
+          url={mapUrl}
+          onChange={changeMap}
           form={form}
           setField={setField}
           updateArea={updateArea}
@@ -568,12 +640,9 @@ export default function AddLayout({
                 <span className="vt-dd-label">Manual availability</span>
                 <div className="vt-segment">
                   {AVAILABILITY.map((a) => (
-                    <button
-                      key={a.v}
-                      type="button"
+                    <button key={a.v} type="button"
                       className={`vt-pill sm${selectedArea.availability === a.v ? " on" : " ol"}`}
-                      onClick={() => patch({ availability: a.v })}
-                    >
+                      onClick={() => patch({ availability: a.v })}>
                       {a.l}
                     </button>
                   ))}
@@ -586,12 +655,8 @@ export default function AddLayout({
                 <div className="vt-toggle" key={key}>
                   <div><b>{title}</b><small>{help}</small></div>
                   <label className="vt-switch">
-                    <input
-                      type="checkbox"
-                      aria-label={title}
-                      checked={selectedArea[key]}
-                      onChange={(e) => patch({ [key]: e.target.checked })}
-                    />
+                    <input type="checkbox" aria-label={title} checked={selectedArea[key]}
+                      onChange={(e) => patch({ [key]: e.target.checked })} />
                     <span />
                   </label>
                 </div>

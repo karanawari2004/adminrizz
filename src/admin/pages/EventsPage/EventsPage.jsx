@@ -1548,6 +1548,9 @@ export default function EventsPage({ theme = "auto" }) {
   const [eventList, setEventList] = useState(initialEvents);
   const [viewKey, setViewKey] = useState(null);
 
+  /* key of the event being edited (Update event). null = not editing */
+  const [editKey, setEditKey] = useState(null);
+
   const [artistFilter, setArtistFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dateRange, setDateRange] = useState({ start: null, end: null });
@@ -1555,8 +1558,14 @@ export default function EventsPage({ theme = "auto" }) {
   const selectedEvent =
     viewKey === null ? null : eventList.find((e) => keyOf(e) === viewKey);
 
-  // Re-run when the root element is swapped (list <-> details <-> add form)
-  useHostFlush(rootRef, `${showAdd}-${Boolean(selectedEvent)}`);
+  const editingEvent =
+    editKey === null ? null : eventList.find((e) => keyOf(e) === editKey);
+
+  // Re-run when the root element is swapped (list <-> details <-> add / edit form)
+  useHostFlush(
+    rootRef,
+    `${showAdd}-${Boolean(selectedEvent)}-${Boolean(editingEvent)}`
+  );
 
   // Press "/" anywhere on the list to jump to the search box
   useEffect(() => {
@@ -1667,6 +1676,24 @@ export default function EventsPage({ theme = "auto" }) {
     setQuery("");
   };
 
+  /* UPDATE EVENT
+     The form returns the full saved event (the old event with the edits
+     merged in, so id / number / sold are kept). Replace it in the list,
+     then go back to the details page, which now shows the new data.
+     If your backend is used here, await the API call first and then
+     replace the event with the response. */
+  const handleUpdateEvent = async (updated) => {
+    const key = editKey;
+
+    setEventList((prev) =>
+      prev.map((e) => (keyOf(e) === key ? { ...e, ...updated } : e))
+    );
+
+    // the key can change only if the id changed; keep the details page open
+    setViewKey(keyOf({ ...(editingEvent || {}), ...updated }));
+    setEditKey(null);
+  };
+
   const handleStatusChange = (status) => {
     setEventList((prev) =>
       prev.map((e) => (keyOf(e) === viewKey ? { ...e, status } : e))
@@ -1706,6 +1733,24 @@ export default function EventsPage({ theme = "auto" }) {
     setDateRange({ start: null, end: null });
   };
 
+  /* ---------- UPDATE EVENT PAGE (Add Event form in edit mode) ---------- */
+
+  if (editingEvent) {
+    return (
+      <AddEventForm
+        key={`edit-${editKey}`}
+        data={EVENT_FORM_DATA}
+        ui={EVENT_FORM_UI}
+        theme={theme}
+        event={editingEvent}
+        onBack={() => setEditKey(null)}
+        onUpdate={handleUpdateEvent}
+      />
+    );
+  }
+
+  /* ---------- ADD EVENT PAGE ---------- */
+
   if (showAdd) {
     return (
       <AddEventForm
@@ -1717,6 +1762,8 @@ export default function EventsPage({ theme = "auto" }) {
       />
     );
   }
+
+  /* ---------- EVENT DETAILS PAGE ---------- */
 
   if (selectedEvent) {
     return (
@@ -1730,11 +1777,14 @@ export default function EventsPage({ theme = "auto" }) {
             onBack={() => setViewKey(null)}
             onDelete={handleDelete}
             onStatusChange={handleStatusChange}
+            onEdit={(ev) => setEditKey(keyOf(ev))}
           />
         </div>
       </div>
     );
   }
+
+  /* ---------- EVENTS LIST ---------- */
 
   return (
     <div

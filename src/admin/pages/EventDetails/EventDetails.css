@@ -1,8 +1,11 @@
 /* =========================================================
-   RIZZTIXX - EVENT DETAILS  (v7.3)
+   RIZZTIXX - EVENT DETAILS  (v7.4)
 
    Uses the colour tokens from EventsPage.css (--primary, --grad,
    --panel, --hover, --border, --ok, --warn ...). No colours changed.
+
+   v7.4
+   - "Update event" button next to Delete in the action bar
 
    v7.3
    - Ticket types is now a table (any number of types) with a totals row
@@ -300,6 +303,23 @@
   background: var(--danger-bg);
   color: var(--danger);
 }
+
+/* Update event: accent outline, fills with the gradient on hover */
+.ed-page .ed-btn.ed-btn-update {
+  border: 1.5px solid var(--ed-hover-edge);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.ed-page .ed-btn.ed-btn-update:hover {
+  border-color: transparent;
+  background: var(--grad);
+  box-shadow: var(--glow);
+  color: var(--on-accent);
+}
+
+.ed-page .ed-btn.ed-btn-update:hover svg { transform: rotate(-12deg) scale(1.15); }
 
 .ed-page .ed-icon-btn {
   display: grid;

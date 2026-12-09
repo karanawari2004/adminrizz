@@ -506,7 +506,10 @@ function StatCard({ icon: Icon, label, value, hint, tone }) {
 
    Props (all optional, static sample data is the fallback)
      event, bookings, queue
-     onBack, onDelete, onStatusChange(status), onEdit(event)
+     onBack, onDelete, onStatusChange(status)
+     onEdit(event)           - called by the "Update event" button. Open the
+                               Add Event page in edit mode with this event:
+                               <AddEventForm event={event} onUpdate={...} />
      onExport(bookings)      - default: downloads a CSV
      onOpenBooking(booking)  - called when a ticket card opens
      fetchQr(booking)        - async, returns the QR image URL /
@@ -825,18 +828,6 @@ export default function EventDetails({
             Export booked ticket data
           </button>
 
-          {onEdit && (
-            <button
-              type="button"
-              className="ed-icon-btn"
-              aria-label="Edit event"
-              title="Edit event"
-              onClick={() => onEdit(event)}
-            >
-              <Pencil size={16} />
-            </button>
-          )}
-
           <button
             type="button"
             className="ed-icon-btn is-danger"
@@ -845,6 +836,17 @@ export default function EventDetails({
             onClick={remove}
           >
             <Trash2 size={16} />
+          </button>
+
+          {/* UPDATE EVENT: right after Delete. Opens the Add Event page
+              in edit mode, filled with this event. */}
+          <button
+            type="button"
+            className="ed-btn ed-btn-update"
+            onClick={() => onEdit?.(event)}
+          >
+            <Pencil size={15} />
+            Update event
           </button>
 
           {canAct ? (

@@ -834,3 +834,21 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .ae-actionbar { position: static; }
 }
+
+/* edit mode: live status pill + disabled save button */
+.ae-draft-pill.is-live {
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--ok);
+}
+
+.add-event-page .event-save-button:disabled,
+.add-event-page .event-save-button:disabled:hover,
+.add-event-page .event-cancel-button:disabled,
+.add-event-page .event-cancel-button:disabled:hover {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
