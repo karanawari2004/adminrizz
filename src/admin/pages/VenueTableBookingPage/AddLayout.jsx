@@ -68,7 +68,7 @@ const HINTS = {
 const TOOLS = [
   ["select", "Select"],
   ["pin", "+ Pin New Area On Map"],
-  ["table", "+ Add Table"],
+  ["table", " Add Table"],
   ["outline", "Draw Outline"],
 ];
 

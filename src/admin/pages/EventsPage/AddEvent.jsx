@@ -1980,9 +1980,7 @@ export default function AddEventForm({
                       <strong>{fromPrice}</strong>
                     </div>
 
-                    <span className="ae-btn ae-btn-primary ae-btn-static">
-                      Book now
-                    </span>
+                   
                   </div>
                 </div>
               </div>
