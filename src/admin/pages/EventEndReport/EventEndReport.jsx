@@ -17,6 +17,8 @@ import "./EventEndReport.css";
 ===================================================== */
 
 // DUMMY DATA: replace with your API responses
+// "summary" holds the Event Summary amounts. Send them from your backend.
+// Optional: "location" and "invoiceNumber".
 const completedEvents = [
   {
     id: "ev-255", number: 255, club: "Thalaasa", name: "Goa Sunsplash", date: "2026-12-01",
@@ -25,6 +27,7 @@ const completedEvents = [
     links: { amount: 23000, fee: 606 }, // part of the online table figures
     sales: { onlineTicket: 0, onlineTable: 57000, groundTicket: 0, groundTable: 33000 },
     fees: { ticket: 0, table: 1608 },
+    summary: { onlineTicket: 0, onlineTable: 34000, paymentLinks: 23000, offlineTicket: 0, cashOnGround: 0, linkOnGround: 0, tablesAtGate: 33000, totalByRizztix: 57000 },
     scanners: [
       { name: "Gate 1", scans: 142, synced: true, closed: true },
       { name: "Gate 2", scans: 97, synced: true, closed: true },
@@ -36,6 +39,7 @@ const completedEvents = [
     startTime: "20:00:00",
     sales: { onlineTicket: 24500, onlineTable: 18000, groundTicket: 12000, groundTable: 9000 },
     fees: { ticket: 735, table: 540 },
+    summary: { onlineTicket: 24500, onlineTable: 18000, paymentLinks: 0, offlineTicket: 0, cashOnGround: 12000, linkOnGround: 0, tablesAtGate: 9000, totalByRizztix: 42500 },
     scanners: [
       { name: "Main Entry", scans: 210, synced: true, closed: true },
       { name: "VIP Entry", scans: 38, synced: false, closed: false },
@@ -47,6 +51,7 @@ const completedEvents = [
     startTime: "17:00:00",
     sales: { onlineTicket: 41000, onlineTable: 22000, groundTicket: 15500, groundTable: 0 },
     fees: { ticket: 1230, table: 660 },
+    summary: { onlineTicket: 41000, onlineTable: 22000, paymentLinks: 0, offlineTicket: 0, cashOnGround: 15500, linkOnGround: 0, tablesAtGate: 0, totalByRizztix: 63000 },
     scanners: [{ name: "Front Gate", scans: 305, synced: true, closed: true }],
   },
   {
@@ -55,6 +60,7 @@ const completedEvents = [
     startTime: "21:00:00",
     sales: { onlineTicket: 32000, onlineTable: 15000, groundTicket: 8000, groundTable: 11000 },
     fees: { ticket: 960, table: 450 },
+    summary: { onlineTicket: 32000, onlineTable: 15000, paymentLinks: 0, offlineTicket: 0, cashOnGround: 8000, linkOnGround: 0, tablesAtGate: 11000, totalByRizztix: 47000 },
     scanners: [{ name: "Door A", scans: 188, synced: true, closed: true }],
   },
 ];
@@ -98,9 +104,6 @@ const FORMATS = [
   { value: "xlsx", label: "XLSX", initials: "XL" },
   { value: "csv", label: "CSV", initials: "CS" },
 ];
-
-const DEFAULT_FROM = "2026-12-01";
-const DEFAULT_TO = "2026-12-04";
 
 /* =====================================================
    MONEY + CALCULATION HELPERS
@@ -162,18 +165,50 @@ const calculate = (text) => {
   return i === tokens.length && Number.isFinite(result) ? round2(result) : null;
 };
 
-const summaryRows = (ev) => [
-  ["Field", "Value"],
-  ["Event", ev.name],
-  ["Event number", ev.number],
-  ["Club", ev.club],
-  ["Time", ev.time],
-  ["Online ticket sales", ev.sales.onlineTicket],
-  ["Online table booking", ev.sales.onlineTable],
-  ["On-ground ticket sales", ev.sales.groundTicket],
-  ["On-ground table booking", ev.sales.groundTable],
-  ["Total scans", ev.scanners.reduce((n, d) => n + d.scans, 0)],
+const SALES_FIELDS = [
+  ["onlineTicket", "Total Amount From Online Ticket Sales"],
+  ["onlineTable", "Total Amount From Online Table Sales"],
+  ["paymentLinks", "Total Amount Collected Via Payment Links"],
+  ["offlineTicket", "Total Amount From Offline Ticket Sales"],
+  ["cashOnGround", "Total Amount From On Ground Sales By Cash"],
+  ["linkOnGround", "Total Amount From On Ground Sales By Link"],
+  ["tablesAtGate", "Total Amount Collected From Tables At The Gate"],
 ];
+
+// one source for both the screen and the downloaded file
+const summaryData = (ev) => {
+  const now = new Date();
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+  const dmy = (iso) => iso.split("-").reverse().join("-");
+
+  return {
+    info: [
+      ["Event Name", ev.name],
+      ["Club", ev.club],
+      ["Location", ev.location || "-"],
+      ["Event Start Date", `${dmy(ev.date)}, ${ev.startTime}`],
+      ["Report Download Date", `${dmy(formatISO(now))}, ${time}`],
+    ],
+    devices: [
+      ["Total Scanner Devices Added", ev.scanners.length],
+      ["Devices Used During Event", ev.scanners.filter((d) => d.scans > 0).length],
+    ],
+    sales: SALES_FIELDS.map(([key, label]) => [label, ev.summary?.[key] ?? "-"]),
+    total: ["Total Sale Amount Collected By Rizztix", ev.summary?.totalByRizztix ?? "-"],
+  };
+};
+
+const summaryRows = (ev) => {
+  const d = summaryData(ev);
+  return [
+    ["Summary Of Event"], [],
+    ["Metric", "Value"], ...d.info, [],
+    ...d.devices, [],
+    ...d.sales, d.total,
+  ];
+};
 
 /* =====================================================
    DOWNLOADS: CSV, XLSX and PDF (no extra packages)
@@ -195,7 +230,9 @@ const fileName = (text) =>
 
 /* ---------- CSV ---------- */
 function downloadCsv(name, rows) {
-  const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  // text starting with = + - @ would run as a formula in Excel ("-" alone is fine)
+  const safe = (v) => (typeof v === "string" && /^[=+\-@]./.test(v) ? `'${v}` : String(v));
+  const cell = (v) => `"${safe(v).replace(/"/g, '""')}"`;
   save("﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n"), name, "text/csv;charset=utf-8");
 }
 
@@ -266,7 +303,7 @@ function downloadXlsx(name, rows) {
     "_rels/.rels": `${head}<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     "xl/workbook.xml": `${head}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Summary" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     "xl/_rels/workbook.xml.rels": `${head}<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
-    "xl/worksheets/sheet1.xml": `${head}<worksheet xmlns="${main}"><sheetData>${sheet}</sheetData></worksheet>`,
+    "xl/worksheets/sheet1.xml": `${head}<worksheet xmlns="${main}"><cols><col min="1" max="1" width="50" customWidth="1"/><col min="2" max="2" width="40" customWidth="1"/></cols><sheetData>${sheet}</sheetData></worksheet>`,
   });
 
   const blob = new Blob(parts);
@@ -389,14 +426,21 @@ function createPdf() {
 
 /* ---------- shared PDF text helpers ---------- */
 
+// The built-in PDF font cannot draw Hindi, Japanese etc., so PDFs always use English formats
+const PDF_LOCALE = "en-IN";
+const pdfMoney = (n) =>
+  Number(n).toLocaleString(PDF_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pdfDate = (iso) =>
+  parseDate(iso).toLocaleDateString(PDF_LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
+
 const pad = (n) => String(n).padStart(2, "0");
 
 const stamp = (d, seconds) => {
-  const day = d.toLocaleDateString(getLocale(), { weekday: "short" });
-  const date = d.toLocaleDateString(getLocale(), { day: "2-digit", month: "short", year: "numeric" });
+  const day = d.toLocaleDateString(PDF_LOCALE, { weekday: "short" });
+  const date = d.toLocaleDateString(PDF_LOCALE, { day: "2-digit", month: "short", year: "numeric" });
   const time = seconds
     ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-    : d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
+    : d.toLocaleTimeString(PDF_LOCALE, { hour: "2-digit", minute: "2-digit" });
   return `${day}, ${date}, ${time}`;
 };
 
@@ -425,10 +469,21 @@ const inWords = (amount) => {
 
 /* ---------- TAX INVOICE ---------- */
 
-function invoicePdf(ev) {
-  const pdf = createPdf();
+const rs = (n) => `Rs.${n.toFixed(2)}`;
+
+const invoiceMeta = (ev) => {
   const now = new Date();
+  return {
+    number:
+      ev.invoiceNumber ||
+      `TINV-${randomHex(8).toUpperCase()}-${formatISO(now).replace(/-/g, "")}`,
+    issued: stamp(now, true),
+  };
+};
+
+const invoiceData = (ev) => {
   const club = CLUB_BILLING[ev.club];
+  if (!club) throw new Error(`Billing details are missing for ${ev.club}`);
 
   const links = ev.links || { amount: 0, fee: 0 };
   const items = [
@@ -440,20 +495,31 @@ function invoicePdf(ev) {
   const sales = round2(items.reduce((sum, i) => sum + i[1], 0));
   const fee = round2(items.reduce((sum, i) => sum + i[2], 0));
 
-  const sameState = club.state === ISSUER.state;
-  const taxes = sameState
-    ? [["CGST @ 9%", round2(fee * 0.09)], ["SGST @ 9%", round2(fee * 0.09)]]
-    : [["IGST @ 18%", round2(fee * 0.18)]];
+  const taxes =
+    club.state === ISSUER.state
+      ? [["CGST @ 9%", round2(fee * 0.09)], ["SGST @ 9%", round2(fee * 0.09)]]
+      : [["IGST @ 18%", round2(fee * 0.18)]];
   const netPayable = round2(taxes.reduce((sum, t) => sum + t[1], sales + fee));
-  const rs = (n) => `Rs.${n.toFixed(2)}`;
+
+  return {
+    club, items, fee, taxes, netPayable,
+    eventDate: `${pdfDate(ev.date)}, ${ev.startTime}`,
+  };
+};
+
+const GST_NOTE =
+  "GST applies to the booking fees only. Offline and on-ground cash, UPI, and card collections are not included.";
+
+function invoicePdf(ev, meta) {
+  const pdf = createPdf();
+  const { club, items, fee, taxes, netPayable, eventDate } = invoiceData(ev);
 
   pdf.text("Tax Invoice", 40, 46, { size: 20, bold: true });
   pdf.text("RizzTix", 555, 42, { size: 12, bold: true, color: "#1d5fbf", align: "right" });
 
-  const eventDate = `${fmtDate(ev.date)}, ${ev.startTime}`;
   [
-    ["Invoice Number:", `TINV-${randomHex(8).toUpperCase()}-${formatISO(now).replace(/-/g, "")}`],
-    ["Date and time of issue:", stamp(now, true)],
+    ["Invoice Number:", meta.number],
+    ["Date and time of issue:", meta.issued],
     ["Event:", ev.name],
     ["Event date:", eventDate],
   ].forEach(([label, value], i) => {
@@ -506,10 +572,7 @@ function invoicePdf(ev) {
   row("Net Payable", rs(netPayable), { bold: true });
 
   pdf.text(inWords(netPayable), 555, y + 17, { size: 7.5, color: "#333333", align: "right" });
-  pdf.text(
-    "GST applies to the booking fees only. Offline and on-ground cash, UPI, and card collections are not included.",
-    40, y + 40, { size: 6.5, color: "#777777" }
-  );
+  pdf.text(GST_NOTE, 40, y + 40, { size: 6.5, color: "#777777" });
   pdf.text("SAMPLE - dummy data, not a valid tax invoice", 40, y + 54, { size: 7, bold: true, color: "#c0392b" });
 
   pdf.download(`tax_invoice_${fileName(ev.name)}.pdf`);
@@ -553,7 +616,7 @@ async function payslipPdf(ev, slip, logoSrc) {
     pdf.rect(405, y, 131, h, fill, "#9e9e9e");
     pdf.text(label, 71, y + (note ? 13 : h / 2 + 3), { size: 8, bold: level > 0 });
     if (note) pdf.text(`(${note})`, 71, y + 24, { size: 6.5, color: "#555555" });
-    pdf.text(money(amount), 528, y + h / 2 + 3, { size: 8, bold: level > 0, align: "right" });
+    pdf.text(pdfMoney(amount), 528, y + h / 2 + 3, { size: 8, bold: level > 0, align: "right" });
     y += h;
   };
 
@@ -1113,53 +1176,10 @@ function DatePicker({ label, value, onChange, rangeStart, rangeEnd }) {
 }
 
 /* =====================================================
-   MODAL
-===================================================== */
-
-function Modal({ title, onClose, footer, children }) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  const boxRef = useRef(null);
-
-  useEffect(() => {
-    const before = document.activeElement;
-    const overflow = document.body.style.overflow;
-    const onKey = (e) => e.key === "Escape" && closeRef.current();
-
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKey);
-    boxRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", onKey);
-      before?.focus?.();
-    };
-  }, []);
-
-  return (
-    <Portal>
-      <div className="er-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div className="er-modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={boxRef}>
-          <div className="er-modal-head">
-            <h3>{title}</h3>
-            <button type="button" className="er-modal-close" onClick={onClose} aria-label="Close">
-              <IconClose />
-            </button>
-          </div>
-          <div className="er-modal-body">{children}</div>
-          <div className="er-modal-foot">{footer}</div>
-        </div>
-      </div>
-    </Portal>
-  );
-}
-
-/* =====================================================
    PAYSLIP
 ===================================================== */
 
-function MoneyInput({ label, value, onChange }) {
+function MoneyInput({ label, value, onChange, onDone }) {
   const [editing, setEditing] = useState(false);
 
   return (
@@ -1174,8 +1194,14 @@ function MoneyInput({ label, value, onChange }) {
           const el = e.target;
           requestAnimationFrame(() => el.select());
         }}
-        onBlur={() => setEditing(false)}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
+        onBlur={() => {
+          setEditing(false);
+          onDone?.();
+        }}
+        onChange={(e) => {
+          const [whole, ...rest] = e.target.value.replace(/[^\d.]/g, "").split(".");
+          onChange(rest.length ? `${whole}.${rest.join("")}` : whole);
+        }}
       />
     </div>
   );
@@ -1195,7 +1221,7 @@ function Row({ title, note, total, children, highlight }) {
   );
 }
 
-function PayslipModal({ event, onClose, onDownload }) {
+function PayslipPanel({ event, onDownload }) {
   const [values, setValues] = useState(() => ({
     onlineTicket: String(event.sales.onlineTicket),
     onlineTable: String(event.sales.onlineTable),
@@ -1207,11 +1233,8 @@ function PayslipModal({ event, onClose, onDownload }) {
     tableFee: String(event.fees.table),
   }));
   const [formula, setFormula] = useState({ manpower: "", mdr: "" });
-  const [gstTyped, setGstTyped] = useState(""); // empty = automatic 18%
+  const [gstTyped, setGstTyped] = useState(null); // null = automatic 18%
   const [busy, setBusy] = useState(false);
-  const timer = useRef(null);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const set = (key) => (value) => setValues((v) => ({ ...v, [key]: value }));
 
@@ -1226,7 +1249,7 @@ function PayslipModal({ event, onClose, onDownload }) {
   const gross = round2(n.onlineTicket + n.onlineTable + n.groundTicket + n.groundTable);
   const net = round2(gross - n.groundTicket - n.groundTable);
   const subTotal = round2(n.manpower + n.mdr + n.ticketFee + n.tableFee);
-  const gst = gstTyped === "" ? round2(subTotal * 0.18) : toNumber(gstTyped);
+  const gst = gstTyped === null ? round2(subTotal * 0.18) : toNumber(gstTyped);
   const charges = round2(subTotal + gst);
   const payable = round2(net - charges);
 
@@ -1247,36 +1270,29 @@ function PayslipModal({ event, onClose, onDownload }) {
     ["tableFee", "Online Table Sales (Booking Fee)", "Online portal + link through. Booking fee on online table sales and table payment links, excluding GST."],
   ];
 
-  const download = () => {
+  const download = async () => {
     setBusy(true);
-    const slip = { ...n, gross, net, subTotal, gst, charges, payable };
-
-    // short delay so the loading state is visible with dummy data
-    timer.current = setTimeout(async () => {
-      try {
-        await onDownload(event, slip);
-      } finally {
-        setBusy(false);
-      }
-    }, 900);
+    try {
+      await onDownload(event, { ...n, gross, net, subTotal, gst, charges, payable });
+    } finally {
+      setBusy(false);
+    }
   };
 
+  const downloadButton = (
+    <button type="button" className="er-download-button" onClick={download} disabled={busy}>
+      {busy ? <i className="er-spinner" /> : <IconDownload />}
+      {busy ? "Downloading..." : "Download Payslip"}
+    </button>
+  );
+
   return (
-    <Modal
-      title="Payslip"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="er-action" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" className="er-download-button" onClick={download} disabled={busy}>
-            {busy && <i className="er-spinner" />}
-            {busy ? "Downloading..." : "Download"}
-          </button>
-        </>
-      }
-    >
+    <div className="er-view">
+      <div className="er-view-head">
+        <h3>Payslip</h3>
+        {downloadButton}
+      </div>
+
       <div className="er-panel er-event-info">
         <b>{event.name}</b>
         <small>Event Number: {event.number}</small>
@@ -1328,7 +1344,12 @@ function PayslipModal({ event, onClose, onDownload }) {
         ))}
         <Row title="Sub Total" note="Manpower + MDR + both booking fees" total={subTotal} />
         <Row title="GST (18%)" note="18% of sub total until a GST amount is typed">
-          <MoneyInput label="GST" value={gstTyped === "" ? String(gst) : gstTyped} onChange={setGstTyped} />
+          <MoneyInput
+            label="GST"
+            value={gstTyped === null ? String(gst) : gstTyped}
+            onChange={setGstTyped}
+            onDone={() => setGstTyped((v) => (v === "" ? null : v))}
+          />
         </Row>
         <Row title="Rizztix Charges (C)" note="Sub total + GST" total={charges} />
       </section>
@@ -1343,12 +1364,152 @@ function PayslipModal({ event, onClose, onDownload }) {
           highlight
         />
       </section>
-    </Modal>
+
+      <div className="er-paybar">
+        <div>
+          <span>Amount Payable To Client</span>
+          <strong>{rupees(payable)}</strong>
+        </div>
+        {downloadButton}
+      </div>
+    </div>
   );
 }
 
 /* =====================================================
-   SCANNER STATUS TOAST (top centre)
+   EVENT SUMMARY + INVOICE VIEWS
+===================================================== */
+
+const Lines = ({ rows }) =>
+  rows.map(([label, value]) => (
+    <div className="er-line" key={label}>
+      <span>{label}</span>
+      <b>{value}</b>
+    </div>
+  ));
+
+function SummaryView({ event, format, onFormat, scan, checking, onCheck, onDownload, busy }) {
+  const data = summaryData(event);
+
+  return (
+    <div className="er-view">
+      <div className="er-view-head">
+        <h3>Summary Of Event</h3>
+        <div className="er-view-actions">
+          <div className="er-format">
+            <Select label="File format" hideLabel value={format} options={FORMATS} onChange={onFormat} />
+          </div>
+          <button type="button" className="er-action" onClick={onCheck} disabled={checking}>
+            {checking && <i className="er-spinner" />}
+            {checking ? "Checking..." : "Check Scanner Status"}
+          </button>
+          <button type="button" className="er-download-button" onClick={onDownload} disabled={!scan?.ok || busy}>
+            <IconDownload />
+            Download Event Summary
+          </button>
+        </div>
+      </div>
+
+      <p className={`er-scan${scan ? (scan.ok ? " is-ok" : " is-bad") : ""}`} role="status">
+        {scan
+          ? scan.message
+          : 'Press "Check Scanner Status" first. Download opens when all scanner devices are ready.'}
+      </p>
+
+      <div className="er-panel">
+        <Lines rows={[...data.info, ...data.devices]} />
+      </div>
+
+      <div className="er-panel">
+        <Lines rows={data.sales} />
+        <div className="er-line is-total">
+          <span>{data.total[0]}</span>
+          <b>{data.total[1]}</b>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InvoiceView({ event, meta, onDownload, busy }) {
+  if (!CLUB_BILLING[event.club]) {
+    return <p className="er-scan is-bad">Billing details are missing for {event.club}.</p>;
+  }
+
+  const { club, items, fee, taxes, netPayable, eventDate } = invoiceData(event);
+
+  const party = (heading, p) => (
+    <div className="er-panel er-party">
+      <small>{heading}</small>
+      <b>{p.name}</b>
+      {p.address.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+      <span>State: {p.state}</span>
+      <span>GSTIN: {p.gstin}</span>
+      <span>PAN: {p.pan}</span>
+    </div>
+  );
+
+  return (
+    <div className="er-view">
+      <div className="er-view-head">
+        <h3>Tax Invoice</h3>
+        <button type="button" className="er-download-button" onClick={onDownload} disabled={busy}>
+          <IconDownload />
+          Download Invoice
+        </button>
+      </div>
+
+      <div className="er-parties">
+        {party("Invoice issued by", ISSUER)}
+        {party("Billed to", club)}
+      </div>
+
+      <div className="er-panel">
+        <Lines
+          rows={[
+            ["Invoice Number", meta.number],
+            ["Date and time of issue", meta.issued],
+            ["Event", event.name],
+            ["Event date", eventDate],
+          ]}
+        />
+      </div>
+
+      <div className="er-panel">
+        <h4>Description / Amount</h4>
+        <Lines rows={items.map(([label, amount]) => [label, rs(amount)])} />
+      </div>
+
+      <div className="er-panel">
+        <h4>Taxable amount (booking fee only)</h4>
+        <Lines rows={items.map(([label, , f]) => [`${label} (Booking fee)`, rs(f)])} />
+        <div className="er-line is-total">
+          <span>Total</span>
+          <b>{rs(fee)}</b>
+        </div>
+        <Lines rows={taxes.map(([label, value]) => [label, rs(value)])} />
+      </div>
+
+      <div className="er-netpay">
+        <span>Net Payable</span>
+        <b>{rs(netPayable)}</b>
+      </div>
+      <p className="er-words">{inWords(netPayable)}</p>
+      <p className="er-note">{GST_NOTE}</p>
+    </div>
+  );
+}
+
+const TABS = [
+  ["summary", "Event Summary"],
+  ["invoice", "Invoice"],
+  ["payslip", "Payslip"],
+];
+
+/* =====================================================
+   SCANNER STATUS + ERROR TOAST (top centre)
 ===================================================== */
 
 const scannerResult = (event) => {
@@ -1388,6 +1549,7 @@ export default function EventEndReport({
   onDownload, // (event, format) => your API call for the event summary
   onDownloadInvoice, // (event) => your invoice PDF
   onDownloadPayslip, // (event, amounts) => your payslip PDF
+  onCheckScanners, // async (event) => latest scanners array from your API
   theme,
   logoSrc, // your logo file for the payslip PDF, e.g. import logo from "../../assets/logo.png"
 }) {
@@ -1423,67 +1585,49 @@ export default function EventEndReport({
   }, []);
 
   const [club, setClub] = useState("All Partners");
-  const [fromDate, setFromDate] = useState(DEFAULT_FROM);
-  const [toDate, setToDate] = useState(DEFAULT_TO);
+  const [fromDate, setFromDate] = useState(() => formatISO(quickRanges[2].get()[0]));
+  const [toDate, setToDate] = useState(() => formatISO(quickRanges[2].get()[1]));
   const [selectedEvent, setSelectedEvent] = useState("");
+  const [tab, setTab] = useState("summary");
   const [format, setFormat] = useState("csv");
-  const [modal, setModal] = useState(null); // "payslip" | null
-  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [checkingId, setCheckingId] = useState("");
+  const [scans, setScans] = useState({}); // scanner result by event id
   const [toast, setToast] = useState(null); // { ok, message }
-  const checkTimer = useRef(null);
-  const [activeAction, setActiveAction] = useState(""); // last clicked button
+  const invoiceMetas = useRef({}); // keeps one invoice number per event
 
   const clubSelected = club !== "All Partners";
 
-  const available = completedEvents.filter(
-    (e) => e.club === club && e.date >= fromDate && e.date <= toDate
-  );
+  const available = completedEvents
+    .filter((e) => e.club === club && e.date >= fromDate && e.date <= toDate)
+    .sort((a, b) => b.date.localeCompare(a.date));
 
-  const eventOptions = available.map((e) => ({
-    value: e.id,
-    label: e.name,
-    description: fmtDate(e.date),
-  }));
+  // the newest event opens automatically
+  const current = available.find((e) => e.id === selectedEvent) || available[0];
 
-  const changeClub = (value) => {
-    setClub(value);
-    setSelectedEvent("");
-  };
+  const metaFor = (ev) => (invoiceMetas.current[ev.id] ||= invoiceMeta(ev));
 
   const changeFrom = (date) => {
     setFromDate(date);
     if (date > toDate) setToDate(date);
-    setSelectedEvent("");
   };
 
   const changeTo = (date) => {
     setToDate(date);
     if (date < fromDate) setFromDate(date);
-    setSelectedEvent("");
   };
 
   const applyQuickRange = (range) => {
     const [s, e] = range.get();
     setFromDate(formatISO(s));
     setToDate(formatISO(e));
-    setSelectedEvent("");
   };
 
   const resetFilters = () => {
     setClub("All Partners");
-    setFromDate(DEFAULT_FROM);
-    setToDate(DEFAULT_TO);
     setSelectedEvent("");
+    applyQuickRange(quickRanges[2]);
   };
-
-  const current = available.find((e) => e.id === selectedEvent);
-
-  // forget an old result when the selected event changes
-  useEffect(() => {
-    setChecking(false);
-    setToast(null);
-    return () => clearTimeout(checkTimer.current);
-  }, [selectedEvent]);
 
   // hide the message after a few seconds
   useEffect(() => {
@@ -1492,36 +1636,53 @@ export default function EventEndReport({
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const checkScanners = () => {
-    if (!current || checking) return;
+  // one place for loading state and error messages
+  const runAction = async (task) => {
+    setBusy(true);
     setToast(null);
-    setChecking(true);
-
-    // dummy delay: replace with your scanner status API call
-    checkTimer.current = setTimeout(() => {
-      setChecking(false);
-      setToast(scannerResult(current));
-    }, 900);
+    try {
+      await task();
+    } catch (error) {
+      setToast({ ok: false, message: error?.message || "Download failed. Please try again." });
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDownload = () => {
-    if (!current) return;
-    if (onDownload) return onDownload(current, format);
-
-    const save = format === "xlsx" ? downloadXlsx : downloadCsv;
-    save(`${fileName(current.name)}-summary.${format}`, summaryRows(current));
+  const checkScanners = async () => {
+    const ev = current;
+    setCheckingId(ev.id);
+    try {
+      const scanners = onCheckScanners ? await onCheckScanners(ev) : ev.scanners;
+      setScans((all) => ({ ...all, [ev.id]: { ...scannerResult({ ...ev, scanners }), scanners } }));
+    } catch (error) {
+      setToast({ ok: false, message: error?.message || "Could not check the scanners." });
+    } finally {
+      setCheckingId("");
+    }
   };
 
-  const handleInvoice = () => {
-    if (!current) return;
-    if (onDownloadInvoice) return onDownloadInvoice(current);
-    invoicePdf(current);
-  };
+  // after a check, the summary uses the latest scanner list
+  const shown = current && { ...current, scanners: scans[current.id]?.scanners || current.scanners };
 
-  const handlePayslip = (ev, slip) => {
-    if (onDownloadPayslip) return onDownloadPayslip(ev, slip);
-    return payslipPdf(ev, slip, logoSrc);
-  };
+  const handleDownload = () =>
+    runAction(async () => {
+      if (onDownload) return onDownload(shown, format);
+      const write = format === "xlsx" ? downloadXlsx : downloadCsv;
+      write(`${fileName(shown.name)}-summary.${format}`, summaryRows(shown));
+    });
+
+  const handleInvoice = () =>
+    runAction(async () => {
+      if (onDownloadInvoice) return onDownloadInvoice(shown);
+      invoicePdf(shown, metaFor(shown));
+    });
+
+  const handlePayslip = (ev, slip) =>
+    runAction(async () => {
+      if (onDownloadPayslip) return onDownloadPayslip(ev, slip);
+      await payslipPdf(ev, slip, logoSrc);
+    });
 
   const activeRangeKey = quickRanges.find((r) => {
     const [s, e] = r.get();
@@ -1543,173 +1704,120 @@ export default function EventEndReport({
         </p>
       </header>
 
-      {/* CLUB FILTER */}
-      <section className="er-card er-club-card">
-        <div className="er-card-head">
-          <h3>Filters</h3>
-          <span className="er-status">
-            {clubSelected ? "1 filter applied" : "No filters applied"}
-          </span>
-        </div>
-
+      {/* FILTERS */}
+      <section className="er-card er-filters" aria-label="Filters">
         <div className="er-club-field">
           <Select
             label="Club (Admin)"
             value={club}
             options={clubs}
-            onChange={changeClub}
+            onChange={(value) => {
+              setClub(value);
+              setSelectedEvent("");
+            }}
             icon={<IconClub />}
-            onClear={clubSelected ? () => changeClub("All Partners") : undefined}
+            onClear={clubSelected ? () => setClub("All Partners") : undefined}
           />
         </div>
 
-        {!clubSelected && (
+        {clubSelected ? (
+          <>
+            <div className="er-date-fields">
+              <DatePicker label="From" value={fromDate} onChange={changeFrom} rangeStart={fromDate} rangeEnd={toDate} />
+              <DatePicker label="To" value={toDate} onChange={changeTo} rangeStart={fromDate} rangeEnd={toDate} />
+            </div>
+
+            <div className="er-actions">
+              <div className="er-pills">
+                {quickRanges.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    className={`er-pill${activeRangeKey === r.key ? " is-active" : ""}`}
+                    aria-pressed={activeRangeKey === r.key}
+                    onClick={() => applyQuickRange(r)}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="er-reset" onClick={resetFilters}>
+                Reset filters
+              </button>
+            </div>
+          </>
+        ) : (
           <p className="er-hint">
             <i />
-            Select a club to set the event date range and load completed events.
+            Select a club to load its completed events.
           </p>
         )}
       </section>
 
-      {/* DATE RANGE + COMPLETED EVENTS (after a club is chosen) */}
       {clubSelected && (
-        <section className="er-card er-main-card">
-          {/* DATE RANGE */}
-          <div className="er-card-head er-card-head--top">
-            <div>
-              <h3>Event Date Range</h3>
-              <p className="er-desc">
-                Filters events by start date and matches the sales report. Pick
-                ongoing, upcoming, or past dates.
-              </p>
-            </div>
+        <div className="er-layout">
+          {/* EVENT LIST */}
+          <section className="er-card er-list" aria-label="Completed events">
+            <h3>Completed Events</h3>
 
-            <span className="er-badge">{club}</span>
-          </div>
+            {available.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                className="er-event"
+                aria-pressed={current?.id === e.id}
+                onClick={() => setSelectedEvent(e.id)}
+              >
+                <span className="er-icon-badge">
+                  <IconTicket />
+                </span>
+                <span>
+                  <b>{e.name}</b>
+                  <small>{fmtDate(e.date)}</small>
+                </span>
+              </button>
+            ))}
 
-          <div className="er-date-fields">
-            <DatePicker
-              label="From"
-              value={fromDate}
-              onChange={changeFrom}
-              rangeStart={fromDate}
-              rangeEnd={toDate}
-            />
+            {available.length === 0 && (
+              <p className="er-note">No completed events in this date range.</p>
+            )}
+          </section>
 
-            <DatePicker
-              label="To"
-              value={toDate}
-              onChange={changeTo}
-              rangeStart={fromDate}
-              rangeEnd={toDate}
-            />
-          </div>
-
-          <div className="er-actions">
-            <div className="er-pills">
-              {quickRanges.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  className={`er-pill${activeRangeKey === r.key ? " is-active" : ""}`}
-                  onClick={() => applyQuickRange(r)}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-
-            <button type="button" className="er-reset" onClick={resetFilters}>
-              Reset filters
-            </button>
-          </div>
-
-          <div className="er-divider" />
-
-          {/* COMPLETED EVENTS */}
-          <div className="er-card-head er-card-head--top">
-            <div>
-              <h3>Completed Events</h3>
-              <p className="er-desc">
-                Download the full event summary after all scanner devices have
-                synced and closed. Separate from the sales report event filter
-                above.
-              </p>
-            </div>
-          </div>
-
-          <div className="er-download-row">
-            <div className="er-completed-field">
-              <Select
-                label="Completed Event"
-                value={selectedEvent}
-                options={eventOptions}
-                onChange={setSelectedEvent}
-                onClear={selectedEvent ? () => setSelectedEvent("") : undefined}
-                icon={<IconTicket />}
-                disabled={available.length === 0}
-                placeholder={
-                  available.length === 0
-                    ? "No completed events in this date range"
-                    : "Select a completed event"
-                }
-              />
-            </div>
-
-            <div className="er-download-actions">
-              <div className="er-format">
-                <Select
-                  label="File format"
-                  hideLabel
-                  value={format}
-                  options={FORMATS}
-                  onChange={setFormat}
-                />
+          {/* REPORT */}
+          {current && (
+            <section className="er-card er-report" aria-label="Reports">
+              <div className="er-tabs" role="group" aria-label="Choose report">
+                {TABS.map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>
+                    {label}
+                  </button>
+                ))}
               </div>
 
-              {[
-                {
-                  key: "scanner",
-                  label: checking ? "Checking..." : "Check Scanner Status",
-                  run: checkScanners,
-                  icon: checking && <i className="er-spinner" />,
-                  busy: checking,
-                },
-                { key: "summary", label: "Download Event Summary", run: handleDownload, icon: <IconDownload /> },
-                { key: "invoice", label: "Download Invoice", run: handleInvoice },
-                { key: "payslip", label: "Payslip", run: () => setModal("payslip") },
-              ].map((action) => {
-                const isActive = Boolean(current) && activeAction === action.key;
+              {tab === "summary" && (
+                <SummaryView
+                  event={shown}
+                  format={format}
+                  onFormat={setFormat}
+                  scan={scans[current.id]}
+                  checking={checkingId === current.id}
+                  onCheck={checkScanners}
+                  onDownload={handleDownload}
+                  busy={busy}
+                />
+              )}
 
-                return (
-                  <button
-                    key={action.key}
-                    type="button"
-                    className={`er-action${isActive ? " is-active" : ""}`}
-                    aria-pressed={isActive}
-                    disabled={!current || action.busy}
-                    onClick={() => {
-                      setActiveAction(action.key);
-                      action.run();
-                    }}
-                  >
-                    {action.icon}
-                    {action.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+              {tab === "invoice" && (
+                <InvoiceView event={shown} meta={metaFor(shown)} onDownload={handleInvoice} busy={busy} />
+              )}
 
-          <p className="er-count">
-            {available.length} completed event{available.length === 1 ? "" : "s"} between{" "}
-            {fmtDate(fromDate)} and {fmtDate(toDate)}
-          </p>
-        </section>
-      )}
-
-      {modal === "payslip" && current && (
-        <PayslipModal event={current} onClose={() => setModal(null)} onDownload={handlePayslip} />
+              {/* stays mounted, so typed amounts are kept when you switch tabs */}
+              <div hidden={tab !== "payslip"}>
+                <PayslipPanel key={current.id} event={current} onDownload={handlePayslip} />
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

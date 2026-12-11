@@ -1,17 +1,7 @@
 /* =========================================================
-   ADD / EDIT CLUB  (v2 - cleaner layout, same colours)
-
-   Only the existing --club-* tokens are used, no colour was
-   changed. Every class name from AddClub.jsx is kept.
-
-   What improved
-   - Header: title, logo and actions on one tidy row
-   - Section cards: even spacing, accent bar on the heading
-   - Fields: one radius, one height, sentence-case labels
-   - Colour fields: swatches and picker side by side
-   - Fees box, accordion, gallery, mini-site cards polished
-   - Active switch sits in its own card
-   - Better tablet / phone layout, reduced-motion support
+   ADD / EDIT CLUB  (v3 - one-page layout, same colours)
+   Section jump bar, live preview, mini-site tabs and a
+   sticky action bar. Uses the existing --club-* tokens.
 ========================================================= */
 
 .admin-clubs-page .admin-club-editor {
@@ -33,11 +23,7 @@
 ========================================================= */
 
 .admin-clubs-page .admin-club-editor-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 20px 28px;
-  padding: 22px 26px;
+  padding: 20px 26px;
 }
 
 .admin-clubs-page .admin-club-editor-footer {
@@ -72,12 +58,6 @@
   color: var(--club-muted);
   font-size: 0.84rem;
   line-height: 1.6;
-}
-
-.admin-clubs-page .admin-club-editor-top-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 /* ---- buttons ---- */
@@ -133,7 +113,6 @@
   transform: scale(0.96);
 }
 
-.admin-clubs-page .admin-club-editor-top-actions .admin-primary-button,
 .admin-clubs-page .admin-club-editor-footer .admin-primary-button {
   height: 42px;
   white-space: nowrap;
@@ -601,7 +580,7 @@
 ========================================================= */
 
 .admin-clubs-page .admin-club-fees-box {
-  margin-top: 26px;
+  margin-bottom: 22px;
   padding: 20px;
   border: 1px solid var(--club-line);
   border-radius: 18px;
@@ -628,12 +607,6 @@
   align-content: flex-end;
   column-gap: 4px;
   min-height: 3.2em;
-}
-
-/* GSTIN + PAN side by side */
-.admin-clubs-page .admin-club-form-grid.admin-club-pair-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
 }
 
 /* =========================================================
@@ -957,12 +930,6 @@
    MINI-SITE PAGES
 ========================================================= */
 
-.admin-clubs-page .admin-club-minisite-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
 .admin-clubs-page .admin-club-minisite-card {
   display: flex;
   flex-direction: column;
@@ -974,30 +941,8 @@
   transition: border-color 0.3s, transform 0.4s var(--club-ease);
 }
 
-.admin-clubs-page .admin-club-minisite-card:hover {
-  transform: translateY(-2px);
-}
-
-.admin-clubs-page .admin-club-minisite-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--club-line);
-  color: var(--club-accent);
-  font-size: 0.92rem;
-}
-
-.admin-clubs-page .admin-club-minisite-head svg {
-  transition: transform 0.5s var(--club-ease);
-}
-
-.admin-clubs-page .admin-club-minisite-card:hover .admin-club-minisite-head svg {
-  transform: scale(1.25) rotate(-8deg);
-}
-
 .admin-clubs-page .admin-club-minisite-card textarea {
-  min-height: 110px;
+  min-height: 160px;
 }
 
 /* =========================================================
@@ -1005,7 +950,6 @@
 ========================================================= */
 
 .admin-clubs-page .admin-club-editor-header,
-.admin-clubs-page .admin-club-editor-footer,
 .admin-clubs-page .admin-club-section-card {
   --mx: 50%;
   --my: 0%;
@@ -1031,7 +975,6 @@
 .admin-clubs-page .admin-club-section-card:nth-child(4) { animation-delay: 0.22s; }
 
 .admin-clubs-page .admin-club-editor-header::after,
-.admin-clubs-page .admin-club-editor-footer::after,
 .admin-clubs-page .admin-club-section-card::after {
   position: absolute;
   inset: 0;
@@ -1046,8 +989,7 @@
 
 @media (hover: hover) {
   .admin-clubs-page .admin-club-editor-header:hover,
-  .admin-clubs-page .admin-club-editor-footer:hover,
-  .admin-clubs-page .admin-club-section-card:hover {
+    .admin-clubs-page .admin-club-section-card:hover {
     border-color: color-mix(in srgb, var(--club-accent) 55%, var(--club-line));
     box-shadow:
       inset 0 1px 0 var(--club-edge),
@@ -1057,8 +999,7 @@
   }
 
   .admin-clubs-page .admin-club-editor-header:hover::after,
-  .admin-clubs-page .admin-club-editor-footer:hover::after,
-  .admin-clubs-page .admin-club-section-card:hover::after {
+    .admin-clubs-page .admin-club-section-card:hover::after {
     opacity: 1;
   }
 
@@ -1070,9 +1011,221 @@
 
 .admin-clubs-page .admin-club-section-card > *,
 .admin-clubs-page .admin-club-editor-header > *,
-.admin-clubs-page .admin-club-editor-footer > * {
+.admin-clubs-page .admin-club-editor-header > * {
   position: relative;
   z-index: 1;
+}
+
+/* =========================================================
+   SECTION JUMP BAR
+========================================================= */
+
+.admin-clubs-page .admin-club-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-clubs-page .admin-club-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--club-line);
+  border-radius: 16px;
+  background: var(--club-card);
+  color: var(--club-fg);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-clubs-page .admin-club-step:hover,
+.admin-clubs-page .admin-club-step:focus-visible {
+  border-color: var(--club-accent);
+}
+
+.admin-clubs-page .admin-club-step strong,
+.admin-clubs-page .admin-club-step small {
+  display: block;
+}
+
+.admin-clubs-page .admin-club-step strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.admin-clubs-page .admin-club-step small {
+  color: var(--club-muted);
+  font-size: 0.74rem;
+}
+
+.admin-clubs-page .admin-club-step-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--club-pill-line);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-clubs-page .admin-club-step.is-done .admin-club-step-mark {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--club-pa1), var(--club-pa2));
+  color: var(--club-pa-fg);
+}
+
+/* =========================================================
+   TWO COLUMN LAYOUT + LIVE PREVIEW
+========================================================= */
+
+.admin-clubs-page .admin-club-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: 18px;
+}
+
+.admin-clubs-page .admin-club-section-card {
+  scroll-margin-top: 96px;
+}
+
+.admin-clubs-page .admin-club-preview {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--club-fg);
+  font-size: 0.86rem;
+}
+
+.admin-clubs-page .admin-club-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid var(--club-pill-line);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+.admin-clubs-page .admin-club-preview-card h4 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.admin-clubs-page .admin-club-preview-logo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 16px;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.admin-clubs-page .admin-club-preview-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* =========================================================
+   REQUIRED STATE, FEE EXAMPLE, BACKGROUNDS, TABS
+========================================================= */
+
+.admin-clubs-page .admin-club-field [aria-invalid="true"] {
+  border-color: var(--club-neg);
+}
+
+.admin-clubs-page .admin-club-field small.admin-club-required {
+  color: var(--club-neg);
+  font-weight: 600;
+}
+
+.admin-clubs-page .admin-club-example {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--club-field);
+  color: var(--club-fg);
+  font-size: 0.82rem;
+}
+
+.admin-clubs-page .admin-club-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.admin-clubs-page .admin-club-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.admin-clubs-page .admin-club-tab {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--club-pill-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-fg);
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.admin-clubs-page .admin-club-tab[aria-pressed="true"] {
+  border-color: var(--club-accent);
+  background: var(--club-hl);
+  color: var(--club-accent);
+  font-weight: 600;
+}
+
+.admin-clubs-page .admin-club-tab:focus-visible {
+  outline: 2px solid var(--club-accent);
+  outline-offset: 2px;
+}
+
+.admin-clubs-page .admin-club-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* =========================================================
+   STICKY ACTION BAR
+========================================================= */
+
+.admin-clubs-page .admin-club-editor-footer {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  flex-wrap: wrap;
+  border: 1px solid var(--club-pill-line);
+  border-radius: 20px;
+  background: var(--club-card);
+  box-shadow: var(--club-shadow);
+}
+
+.admin-clubs-page .admin-club-editor-footer .admin-club-toggle {
+  align-self: center;
+}
+
+.admin-clubs-page .admin-club-remaining {
+  flex: 1 1 180px;
+  color: var(--club-muted);
+  font-size: 0.84rem;
 }
 
 /* =========================================================
@@ -1080,52 +1233,29 @@
 ========================================================= */
 
 @media (max-width: 1100px) {
-  .admin-clubs-page .admin-club-editor-header {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .admin-clubs-page .admin-club-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .admin-clubs-page .admin-club-header-logo {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .admin-clubs-page .admin-club-editor-top-actions {
-    grid-column: 2;
-    grid-row: 2;
+  .admin-clubs-page .admin-club-preview {
+    position: static;
+    order: -1;
   }
 }
 
 @media (max-width: 900px) {
+  .admin-clubs-page .admin-club-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .admin-clubs-page .admin-club-form-grid,
   .admin-clubs-page .admin-club-form-grid.admin-club-adv-grid,
-  .admin-clubs-page .admin-club-form-grid.admin-club-fees-grid,
-  .admin-clubs-page .admin-club-form-grid.admin-club-pair-grid,
-  .admin-clubs-page .admin-club-minisite-grid {
+  .admin-clubs-page .admin-club-form-grid.admin-club-fees-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .admin-clubs-page .admin-club-fees-grid .admin-club-field label {
     min-height: 0;
-  }
-}
-
-@media (max-width: 700px) {
-  .admin-clubs-page .admin-club-editor-header {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-clubs-page .admin-club-header-logo,
-  .admin-clubs-page .admin-club-editor-top-actions {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .admin-clubs-page .admin-club-editor-top-actions {
-    width: 100%;
-  }
-
-  .admin-clubs-page .admin-club-editor-top-actions > * {
-    flex: 1 1 auto;
   }
 }
 
@@ -1142,7 +1272,8 @@
     padding-bottom: 16px;
   }
 
-  .admin-clubs-page .admin-club-editor-footer > * {
+  .admin-clubs-page .admin-club-editor-footer > .admin-club-cancel-btn,
+  .admin-clubs-page .admin-club-editor-footer > .admin-primary-button {
     flex: 1 1 auto;
   }
 
