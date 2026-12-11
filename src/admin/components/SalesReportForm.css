@@ -2825,3 +2825,187 @@ body:has(.rz-page.rz-dark),
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   }
 }
+
+/* =====================================================
+   CATEGORY BREAKDOWN : cards with manual sideways scroll
+   ===================================================== */
+
+/* the section stays still while you scroll the cards */
+.rz-page .rz-glass.rz-cat-section:hover { transform: none; }
+
+.rz-cat-view {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+  contain: inline-size;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rz-accent) var(--rz-track);
+  border-radius: 18px;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.rz-cat-view.is-held { cursor: grabbing; }
+
+.rz-cat-view:focus-visible {
+  outline: 2px solid var(--rz-accent);
+  outline-offset: 2px;
+}
+
+.rz-cat-set {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  padding: 4px 2px 14px;
+}
+
+.rz-cat {
+  position: relative;
+  flex: none;
+  width: min(290px, 78vw);
+  padding: 18px 18px 14px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--rz-line);
+  background: var(--rz-card);
+  box-shadow: inset 0 1px 0 var(--rz-edge);
+  transition: border-color 0.3s, transform 0.4s var(--rz-ease);
+}
+
+/* theme colour line on top */
+.rz-cat::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 0 0 99px 99px;
+  background: var(--rz-accent);
+}
+
+@media (hover: hover) {
+  .rz-cat:hover { border-color: var(--rz-accent); }
+}
+
+.rz-cat-view.is-held .rz-cat { transform: scale(0.99); }
+
+.rz-cat small,
+.rz-cat dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--rz-muted);
+}
+
+.rz-cat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rz-page .rz-cat h4 {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.rz-cat-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--rz-accent) 18%, transparent);
+}
+
+.rz-cat-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.rz-cat-main p {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.rz-cat-main strong {
+  font-family: var(--rz-f-d);
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.rz-cat-main p span {
+  margin-left: 5px;
+  color: var(--rz-muted);
+}
+
+.rz-cat-rev { text-align: right; }
+
+.rz-cat-rev b {
+  display: block;
+  font-family: var(--rz-f-d);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.rz-cat-bar {
+  height: 7px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--rz-track);
+}
+
+.rz-cat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rz-accent);
+}
+
+.rz-cat-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rz-line);
+  text-align: center;
+}
+
+.rz-cat-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.rz-cat-stats > div + div { border-left: 1px solid var(--rz-line); }
+
+.rz-cat-stats dt {
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+}
+
+.rz-cat-stats dd {
+  margin: 0;
+  font-family: var(--rz-f-d);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.rz-cat-none {
+  margin: 0;
+  padding: 28px;
+  text-align: center;
+  color: var(--rz-muted);
+}

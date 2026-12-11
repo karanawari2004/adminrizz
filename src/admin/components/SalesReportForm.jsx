@@ -258,11 +258,18 @@ const ADDONS = [
   { n: "Preorder Extra (Online)", v: 40, c: "var(--rz-h4)" },
 ];
 
+/* Category cards. Regular, Female and Stag use SAMPLE numbers:
+   replace them with your API data. */
 const CATS = [
   { n: "GA", s: 6, rev: 0, p: 0, on: 6, off: 10, g: 0 },
   { n: "VVIP", s: 17, rev: 6000, p: 1000, on: 6, off: 20, g: 5 },
   { n: "Couple Entry", s: 6, rev: 8000, p: 2000, on: 4, off: 15, g: 0 },
+  { n: "Regular", s: 24, rev: 12000, p: 500, on: 16, off: 8, g: 0 },
+  { n: "Female", s: 12, rev: 3600, p: 300, on: 8, off: 4, g: 2 },
+  { n: "Stag", s: 9, rev: 13500, p: 1500, on: 5, off: 4, g: 0 },
 ];
+
+const CAT_CAPACITY = 100;
 
 const TREND = [
   { m: "Jan", s: 18000, o: 12000, f: 3000, g: 2000, l: 1000 },
@@ -1163,6 +1170,112 @@ function TrendChart({ span, act, setAct }) {
 /* =====================================================
    MAIN PAGE
    ===================================================== */
+/* =====================================================
+   CATEGORY CARDS (manual sideways scroll)
+   Swipe, drag with the mouse, use the scrollbar or the
+   arrow keys. It stops at the last card.
+   ===================================================== */
+function CategoryCard({ item }) {
+  const stats = [
+    ["Online tickets", formatNumber(item.on)],
+    ["Offline tickets", formatNumber(item.off)],
+    ["Guestlist", item.g ? formatNumber(item.g) : "—"],
+  ];
+
+  return (
+    <article className="rz-cat">
+      <header className="rz-cat-top">
+        <h4>{item.n}</h4>
+        <span className="rz-cat-price">
+          <small>Price</small>
+          {inr(item.p)}
+        </span>
+      </header>
+
+      <div className="rz-cat-main">
+        <div>
+          <small>Tickets sold</small>
+          <p>
+            <strong>{formatNumber(item.s)}</strong>
+            <span>/ {formatNumber(CAT_CAPACITY)}</span>
+          </p>
+        </div>
+        <div className="rz-cat-rev">
+          <small>Online revenue</small>
+          <b>{inr(item.rev, 2)}</b>
+        </div>
+      </div>
+
+      <div className="rz-cat-bar">
+        <i style={{ width: `${Math.min(100, (item.s / CAT_CAPACITY) * 100)}%` }} />
+      </div>
+
+      <dl className="rz-cat-stats">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}
+
+function CategorySlider({ items }) {
+  const viewRef = useRef(null);
+  const dragRef = useRef(null);
+  const [held, setHeld] = useState(false);
+
+  /* back to the first card when the search changes the list */
+  useEffect(() => {
+    if (viewRef.current) viewRef.current.scrollLeft = 0;
+  }, [items.length]);
+
+  /* mouse drag. Touch and trackpad already scroll natively. */
+  const onPointerDown = (e) => {
+    const view = viewRef.current;
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    /* leave clicks on the scrollbar alone */
+    if (e.clientY - view.getBoundingClientRect().top > view.clientHeight) return;
+    view.setPointerCapture(e.pointerId);
+    dragRef.current = { x: e.clientX, left: view.scrollLeft };
+    setHeld(true);
+  };
+
+  const onPointerMove = (e) => {
+    const drag = dragRef.current;
+    if (drag) viewRef.current.scrollLeft = drag.left - (e.clientX - drag.x);
+  };
+
+  const onPointerEnd = () => {
+    dragRef.current = null;
+    setHeld(false);
+  };
+
+  return (
+    <div
+      ref={viewRef}
+      className={`rz-cat-view${held ? " is-held" : ""}`}
+      tabIndex={0}
+      role="region"
+      aria-label="Category cards"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onLostPointerCapture={onPointerEnd}
+    >
+      <div className="rz-cat-set">
+        {items.map((item) => (
+          <CategoryCard key={item.n} item={item} />
+        ))}
+      </div>
+      {items.length === 0 && <p className="rz-cat-none">No category found.</p>}
+    </div>
+  );
+}
+
 export default function SalesReportForm({
   theme = "auto",
   onLoadReport,
@@ -1849,7 +1962,7 @@ export default function SalesReportForm({
 
           {/* CATEGORY BREAKDOWN */}
           <section
-            className={`rz-glass rz-pad${show(["overview", "tickets"])}`}
+            className={`rz-glass rz-pad rz-cat-section${show(["overview", "tickets"])}`}
             style={{ "--d": ".26s" }}
           >
             <div className="rz-g-title">
@@ -1858,47 +1971,13 @@ export default function SalesReportForm({
                 All tiers, even with zero sales
               </span>
             </div>
-            <div className="rz-tbl">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th>Tickets sold</th>
-                    <th>Online revenue</th>
-                    <th>Price</th>
-                    <th>Online tickets</th>
-                    <th>Offline tickets</th>
-                    <th>Guestlist</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CATS.map((c) => {
-                    const text = `${c.n} ${c.s} / 100 ${inr(c.rev, 2)} ${inr(c.p)} ${c.on} ${c.off} ${
-                      c.g || "—"
-                    }`;
-                    return (
-                      <tr key={c.n} className={match(text) ? "" : "rz-hide"}>
-                        <td data-label="Category">{c.n}</td>
-                        <td data-label="Tickets sold">
-                          <div className="rz-cellv">
-                            <strong>{formatNumber(c.s)}</strong>
-                            <span className="rz-cap">/ {formatNumber(100)}</span>
-                            <div className="rz-prog">
-                              <i style={{ "--w": `${c.s}%` }} />
-                            </div>
-                          </div>
-                        </td>
-                        <td data-label="Online revenue">{inr(c.rev, 2)}</td>
-                        <td data-label="Price">{inr(c.p)}</td>
-                        <td data-label="Online tickets">{formatNumber(c.on)}</td>
-                        <td data-label="Offline tickets">{formatNumber(c.off)}</td>
-                        <td data-label="Guestlist">{c.g ? formatNumber(c.g) : "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <CategorySlider
+              items={CATS.filter((c) =>
+                match(
+                  `${c.n} ${c.s} / ${CAT_CAPACITY} ${inr(c.rev, 2)} ${inr(c.p)} ${c.on} ${c.off} ${c.g || "—"}`
+                )
+              )}
+            />
           </section>
 
           {/* TABLE BOOKING DETAILS */}
