@@ -12,13 +12,26 @@ import "./ClubManagersPage.css";
 
 /* =========================================================
    DEMO DATA  (replace with your API data)
+   status: "Active" | "Pending"
 ========================================================= */
 
 const CLUBS = [
-  { value: "Maushi", title: "Maushi", sub: "3 managers", tone: "mint" },
-  { value: "Nesco", title: "Nesco", sub: "2 managers", tone: "amber" },
-  { value: "Sunburn", title: "Sunburn", sub: "5 managers", tone: "lavender" },
+  { value: "Maushi", title: "Maushi", tone: "mint" },
+  { value: "Nesco", title: "Nesco", tone: "amber" },
+  { value: "Sunburn", title: "Sunburn", tone: "lavender" },
 ];
+
+const INITIAL_MANAGERS = {
+  Maushi: [
+    { name: "Maushi Manager", email: "maushi.manager@rizztix.com", status: "Active" },
+    { name: "Mausam Shah", email: "mausam@rizztix.com", status: "Active" },
+    { name: "Riya Patil", email: "riya@rizztix.com", status: "Pending" },
+  ],
+  Nesco: [
+    { name: "Nesco Manager", email: "nesco.manager@rizztix.com", status: "Active" },
+  ],
+  Sunburn: [],
+};
 
 /* =========================================================
    HELPERS
@@ -36,6 +49,8 @@ const initialsOf = (title) => {
     words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
   ).toUpperCase();
 };
+
+const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
 /* =========================================================
    ICONS
@@ -206,23 +221,75 @@ export default function ClubManagersPage() {
   const [club, setClub] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [message, setMessage] = useState(null); // { text, error }
+  const [managers, setManagers] = useState(INITIAL_MANAGERS);
+  const [removing, setRemoving] = useState(""); // email waiting for confirm
+  const [refreshing, setRefreshing] = useState(false);
+
+  const list = managers[club] ?? [];
+
+  const clubOptions = CLUBS.map((c) => {
+    const count = (managers[c.value] ?? []).length;
+    return { ...c, sub: `${count} ${count === 1 ? "manager" : "managers"}` };
+  });
+
+  const emailError =
+    touched && email && !isEmail(email)
+      ? "Enter a valid email address."
+      : touched && email && list.some((m) => m.email.toLowerCase() === email.trim().toLowerCase())
+      ? "This person is already invited."
+      : "";
+
+  const canInvite = Boolean(club) && isEmail(email) && name.trim() && !emailError;
+
+  const flash = (text, error = false) => setMessage({ text, error });
+
+  const handleClubChange = (value) => {
+    setClub(value);
+    setRemoving("");
+    setMessage(null);
+  };
 
   const handleInvite = (event) => {
     event.preventDefault();
+    setTouched(true);
 
-    if (!club || !email.trim() || !name.trim()) {
-      setMessage("Please fill in all fields.");
-      return;
-    }
+    if (!canInvite) return;
 
-    setMessage(`Invitation prepared for ${name}.`);
+    // TODO: call your invite API here
+    setManagers((all) => ({
+      ...all,
+      [club]: [...(all[club] ?? []), { name: name.trim(), email: email.trim(), status: "Pending" }],
+    }));
+    flash(`Invitation sent to ${email.trim()}.`);
     setEmail("");
     setName("");
+    setTouched(false);
   };
 
   const handleRefresh = () => {
-    setMessage("Manager list refreshed.");
+    // TODO: re-fetch managers from your API here
+    setRefreshing(true);
+    setTimeout(() => {
+      setRefreshing(false);
+      flash("Manager list refreshed.");
+    }, 700);
+  };
+
+  const handleResend = (manager) => {
+    // TODO: call your resend API here
+    flash(`Invitation resent to ${manager.email}.`);
+  };
+
+  const handleRemove = (manager) => {
+    // TODO: call your remove API here
+    setManagers((all) => ({
+      ...all,
+      [club]: (all[club] ?? []).filter((m) => m.email !== manager.email),
+    }));
+    setRemoving("");
+    flash(`${manager.name} was removed.`);
   };
 
   return (
@@ -241,8 +308,8 @@ export default function ClubManagersPage() {
           <Select
             icon={<ClubIcon />}
             id="club"
-            onChange={setClub}
-            options={CLUBS}
+            onChange={handleClubChange}
+            options={clubOptions}
             placeholder="Select a club"
             value={club}
           />
@@ -251,17 +318,25 @@ export default function ClubManagersPage() {
         {/* INVITE MANAGER */}
         <h2 className="admin-manager-heading">Invite Club Manager</h2>
 
-        <form className="admin-manager-invite-form" onSubmit={handleInvite}>
+        <form className="admin-manager-invite-form" onSubmit={handleInvite} noValidate>
           <div className="admin-manager-field">
             <label htmlFor="manager-email">Email Address</label>
 
             <input
               id="manager-email"
               type="email"
+              placeholder="name@club.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              aria-invalid={Boolean(emailError)}
+              className={emailError ? "is-invalid" : ""}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setTouched(true);
+                setMessage(null);
+              }}
             />
+
+            <span className="admin-manager-error">{emailError}</span>
           </div>
 
           <div className="admin-manager-field">
@@ -272,15 +347,19 @@ export default function ClubManagersPage() {
               type="text"
               placeholder="Display Name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
+              onChange={(e) => {
+                setName(e.target.value);
+                setMessage(null);
+              }}
             />
+
+            <span className="admin-manager-error" />
           </div>
 
           <button
             type="submit"
             className="admin-manager-invite-button"
-            disabled={!club}
+            disabled={!canInvite}
           >
             Send Invite
           </button>
@@ -288,24 +367,125 @@ export default function ClubManagersPage() {
 
         {/* MESSAGE */}
         {message && (
-          <p className="admin-manager-message" role="status">
-            {message}
+          <p
+            className={`admin-manager-message${message.error ? " is-error" : ""}`}
+            role="status"
+          >
+            {message.text}
           </p>
         )}
 
         {/* MANAGERS */}
-        <h2 className="admin-manager-list-heading">Managers For This Club</h2>
+        <div className="admin-manager-list-head">
+          <h2 className="admin-manager-list-heading">
+            Managers For This Club
+            {club && <span className="admin-manager-count">{list.length}</span>}
+          </h2>
 
-        <p className="admin-manager-empty">No Result Found!</p>
+          <button
+            type="button"
+            className="admin-manager-refresh-button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            {refreshing && <span className="admin-manager-spinner" aria-hidden="true" />}
+            {refreshing ? "Refreshing" : "Refresh"}
+          </button>
+        </div>
 
-        {/* REFRESH */}
-        <button
-          type="button"
-          className="admin-manager-refresh-button"
-          onClick={handleRefresh}
-        >
-          Refresh
-        </button>
+        {!club && <p className="admin-manager-empty">Select a club to see its managers.</p>}
+
+        {club && list.length === 0 && (
+          <p className="admin-manager-empty">No managers yet. Invite the first one above.</p>
+        )}
+
+        {club && list.length > 0 && (
+          <div className="admin-manager-table-wrap">
+            <table className="admin-manager-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Email Address</th>
+                  <th>Invite Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {list.map((manager, index) => (
+                  <tr key={manager.email}>
+                    <td className="admin-manager-num">{index + 1}</td>
+
+                    <td data-label="Name">
+                      <span className="admin-manager-person">
+                        <span className="admin-manager-avatar">{initialsOf(manager.name)}</span>
+                        {manager.name}
+                      </span>
+                    </td>
+
+                    <td data-label="Email" className="admin-manager-mail">
+                      {manager.email}
+                    </td>
+
+                    <td data-label="Status">
+                      <span
+                        className={`admin-manager-badge${
+                          manager.status === "Pending" ? " is-pending" : ""
+                        }`}
+                      >
+                        {manager.status}
+                      </span>
+                    </td>
+
+                    <td data-label="Actions">
+                      <div className="admin-manager-actions">
+                        {removing === manager.email ? (
+                          <>
+                            <span className="admin-manager-confirm">Remove?</span>
+                            <button
+                              type="button"
+                              className="admin-manager-action is-danger"
+                              onClick={() => handleRemove(manager)}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-manager-action"
+                              onClick={() => setRemoving("")}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {manager.status === "Pending" && (
+                              <button
+                                type="button"
+                                className="admin-manager-action"
+                                onClick={() => handleResend(manager)}
+                              >
+                                Resend
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="admin-manager-action is-danger"
+                              onClick={() => setRemoving(manager.email)}
+                            >
+                              Remove
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
