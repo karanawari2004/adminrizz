@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  ArrowRight,
   Bold,
   CalendarDays,
   Check,
@@ -22,6 +23,7 @@ import {
   Italic,
   LayoutGrid,
   List,
+  MapPin,
   MoreVertical,
   Plus,
   Search,
@@ -1833,44 +1835,92 @@ function Highlights({ events, onOpen }) {
 
   const tix = ticketStats(main);
   const when = whenOf(main);
+  const artists = artistsOf(main);
+  const start = startOf(main);
+
+  const away = !live && start ? daysUntil(start) : null;
+  const awayText =
+    away === null
+      ? ""
+      : away <= 0
+      ? "Starts today"
+      : `In ${formatNumber(away)} ${away === 1 ? "day" : "days"}`;
+
+  const meta = [
+    main.venue && { Icon: MapPin, text: main.venue },
+    artists.length > 0 && { Icon: User, text: artists.join(", ") },
+    { Icon: CalendarDays, text: when.fallback || when.range },
+    when.time && { Icon: Clock, text: when.time },
+  ].filter(Boolean);
 
   return (
     <div className="ev-highlights">
       <section className="ev-panel ev-spot" aria-label={live ? "Live now" : "Next event"}>
         <div className="ev-spot-info">
-          <span className={`admin-status-pill ${live ? "ongoing" : "upcoming"}`}>
-            <span className="admin-status-dot" />
-            {live ? "Live now" : "Next up"}
-          </span>
+          <div className="ev-spot-top">
+            <span className={`admin-status-pill ${live ? "ongoing" : "upcoming"}`}>
+              <span className="admin-status-dot" />
+              {live ? "Live now" : "Next up"}
+            </span>
+
+            {awayText && <span className="ev-spot-chip">{awayText}</span>}
+          </div>
 
           <h2>{main.name}</h2>
 
-          <p>
-            {[main.venue, artistsOf(main).join(", "), when.fallback || when.range, when.time]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <ul className="ev-spot-meta">
+            {meta.map(({ Icon, text }, i) => (
+              <li key={i}>
+                <span className="ev-spot-ico">
+                  <Icon size={15} />
+                </span>
+                <span className="ev-spot-txt" title={text}>
+                  {text}
+                </span>
+              </li>
+            ))}
+          </ul>
 
           <button type="button" className="admin-primary-button" onClick={() => onOpen(main)}>
             Open event
+            <ArrowRight size={16} />
           </button>
         </div>
 
         <div className="ev-spot-sales">
+          <span className="ev-spot-kicker">Ticket sales</span>
+
           <strong>
             {formatNumber(tix.sold)}
             <small>
-              {tix.capacity > 0 ? ` of ${formatNumber(tix.capacity)} sold` : " sold"}
+              {tix.capacity > 0 ? `of ${formatNumber(tix.capacity)} sold` : "sold"}
             </small>
           </strong>
 
-          {tix.capacity > 0 && (
+          {tix.capacity > 0 ? (
             <>
-              <div className="ev-progress">
+              <div
+                className="ev-progress"
+                role="progressbar"
+                aria-label="Tickets sold"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(tix.pct)}
+              >
                 <i style={{ width: `${tix.pct}%` }} />
               </div>
-              <span>{formatNumber(Math.max(tix.capacity - tix.sold, 0))} tickets left</span>
+
+              <div className="ev-spot-foot">
+                <span>
+                  <b>{formatNumber(Math.max(tix.capacity - tix.sold, 0))}</b> tickets left
+                </span>
+                <span>
+                  <b>{formatNumber(Math.round(tix.pct))}%</b> sold
+                </span>
+              </div>
             </>
+          ) : (
+            <p className="ev-spot-note">Ticket capacity is not set for this event.</p>
           )}
         </div>
       </section>
@@ -1899,73 +1949,189 @@ function Highlights({ events, onOpen }) {
             );
           })
         ) : (
-          <p className="ev-calm">All good. No slow-selling events this week.</p>
+          <div className="ev-calm">
+            <span className="ev-calm-icon">
+              <Check size={20} />
+            </span>
+            <p>All good. No slow-selling events this week.</p>
+          </div>
         )}
       </section>
     </div>
   );
 }
 
-/* Month view. Weeks start on Monday. */
+/* colour group of an event in the calendar */
+const kindOf = (item) => {
+  const s = statusKey(item.status);
+  if (s === "cancelled") return "cancelled";
+  if (isPastStatus(item.status)) return "past";
+  return s === "ongoing" || s === "draft" ? s : "upcoming";
+};
+
+const CAL_LEGEND = [
+  ["ongoing", "Live now"],
+  ["upcoming", "Upcoming"],
+  ["draft", "Draft"],
+  ["past", "Completed"],
+  ["cancelled", "Cancelled"],
+];
+
+/* Month view + a clear agenda list. Weeks start on Monday. */
 function EventCalendar({ events, month, onMonth, onOpen }) {
+  const [expanded, setExpanded] = useState(null);
+
   const cells = buildGrid(month);
   const weeks = cells.slice(35).every((c) => c.outside) ? cells.slice(0, 35) : cells;
   const today = startOfDay(new Date());
 
-  const move = (n) => onMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const move = (n) => {
+    setExpanded(null);
+    onMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  };
 
   const dated = events.map((event) => ({ event, days: daysOf(event) }));
   const undated = dated.filter((d) => !d.days);
 
+  const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+
+  const inMonth = dated
+    .filter(({ days }) => days && days.from <= monthEnd && days.to >= month)
+    .sort((a, b) => a.days.from - b.days.from);
+
+  const kinds = CAL_LEGEND.filter(([k]) =>
+    inMonth.some(({ event }) => kindOf(event) === k)
+  );
+
+  const count = `${formatNumber(inMonth.length)} ${
+    inMonth.length === 1 ? "event" : "events"
+  } this month`;
+
   return (
     <div className="ev-table-card ev-month">
       <div className="ev-month-head">
-        <button type="button" className="ux-cal-arrow" aria-label="Previous month" onClick={() => move(-1)}>
-          <ChevronLeft size={16} />
-        </button>
         <div className="ev-month-title">
           <h3 aria-live="polite">{fmtMonth(month)}</h3>
-          <button type="button" className="ux-cal-clear" onClick={() => onMonth(monthOf(new Date()))}>
+          <span>{count}</span>
+        </div>
+
+        <div className="ev-month-nav">
+          <button type="button" className="ev-today-btn" onClick={() => onMonth(monthOf(new Date()))}>
             Today
           </button>
+          <button type="button" className="ux-cal-arrow" aria-label="Previous month" onClick={() => move(-1)}>
+            <ChevronLeft size={16} />
+          </button>
+          <button type="button" className="ux-cal-arrow" aria-label="Next month" onClick={() => move(1)}>
+            <ChevronRight size={16} />
+          </button>
         </div>
-        <button type="button" className="ux-cal-arrow" aria-label="Next month" onClick={() => move(1)}>
-          <ChevronRight size={16} />
-        </button>
       </div>
 
-      <div className="ev-month-scroll">
-        <div className="ev-month-grid">
-          {weeks.slice(0, 7).map(({ date }) => (
-            <span className="ev-month-weekday" key={date.getDay()}>
-              {date.toLocaleDateString(getLocale(), { weekday: "short" })}
+      {kinds.length > 0 && (
+        <div className="ev-legend" aria-label="Colour guide">
+          {kinds.map(([k, label]) => (
+            <span key={k}>
+              <i className={`ev-dot k-${k}`} />
+              {label}
             </span>
           ))}
-
-          {weeks.map(({ date, outside }) => (
-            <div
-              key={date.getTime()}
-              className={`ev-day${outside ? " is-outside" : ""}${sameDay(date, today) ? " is-today" : ""}`}
-            >
-              <span>{formatNumber(date.getDate())}</span>
-
-              {!outside &&
-                dated
-                  .filter(({ days }) => days && date >= days.from && date <= days.to)
-                  .map(({ event }) => (
-                    <button
-                      key={keyOf(event)}
-                      type="button"
-                      className={isPastStatus(event.status) ? "is-past" : undefined}
-                      title={`${event.name} (${event.status || "No status"})`}
-                      onClick={() => onOpen(event)}
-                    >
-                      {event.name}
-                    </button>
-                  ))}
-            </div>
-          ))}
         </div>
+      )}
+
+      <div className="ev-month-body">
+        <div className="ev-month-scroll">
+          <div className="ev-month-grid">
+            {weeks.slice(0, 7).map(({ date }) => (
+              <span className="ev-month-weekday" key={date.getDay()}>
+                {date.toLocaleDateString(getLocale(), { weekday: "short" })}
+              </span>
+            ))}
+
+            {weeks.map(({ date, outside }) => {
+              const list = outside
+                ? []
+                : inMonth.filter(({ days }) => date >= days.from && date <= days.to);
+
+              const open = expanded === date.getTime();
+              const weekend = date.getDay() === 0 || date.getDay() === 6;
+
+              return (
+                <div
+                  key={date.getTime()}
+                  className={`ev-day${outside ? " is-outside" : ""}${
+                    sameDay(date, today) ? " is-today" : ""
+                  }${weekend ? " is-weekend" : ""}`}
+                >
+                  <span className="ev-day-num">{formatNumber(date.getDate())}</span>
+
+                  <div className="ev-day-events">
+                    {list.map(({ event }, i) => (
+                      <button
+                        key={keyOf(event)}
+                        type="button"
+                        className={`ev-evt k-${kindOf(event)}${i >= 2 && !open ? " is-extra" : ""}`}
+                        title={`${event.name} (${event.status || "No status"})`}
+                        onClick={() => onOpen(event)}
+                      >
+                        <span>{event.name}</span>
+                      </button>
+                    ))}
+
+                    {list.length > 2 && (
+                      <button
+                        type="button"
+                        className="ev-more"
+                        onClick={() => setExpanded(open ? null : date.getTime())}
+                      >
+                        {open ? "Show less" : `+${list.length - 2} more`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <aside className="ev-agenda" aria-label="Events this month">
+          <h4>
+            Agenda <small>{fmtMonth(month)}</small>
+          </h4>
+
+          {inMonth.length ? (
+            inMonth.map(({ event, days }) => {
+              const w = whenOf(event);
+
+              return (
+                <button
+                  key={keyOf(event)}
+                  type="button"
+                  className={`ev-agenda-item k-${kindOf(event)}`}
+                  onClick={() => onOpen(event)}
+                >
+                  <span className="ev-agenda-date">
+                    <small>
+                      {days.from.toLocaleDateString(getLocale(), { month: "short" })}
+                    </small>
+                    <b>{formatNumber(days.from.getDate())}</b>
+                  </span>
+
+                  <span className="ev-agenda-text">
+                    <strong title={event.name}>{event.name}</strong>
+                    <small>
+                      {[w.fallback || w.range, w.time, event.venue].filter(Boolean).join(" · ")}
+                    </small>
+                  </span>
+
+                  <i className="ev-dot" aria-hidden="true" />
+                </button>
+              );
+            })
+          ) : (
+            <p className="ev-agenda-empty">No events in {fmtMonth(month)}.</p>
+          )}
+        </aside>
       </div>
 
       {undated.length > 0 && (
