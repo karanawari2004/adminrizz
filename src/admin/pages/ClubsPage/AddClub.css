@@ -1294,3 +1294,65 @@
     transform: none !important;
   }
 }
+
+/* =========================================================
+   v4: progress, upload zones, to-do list  (same --club-* tokens)
+========================================================= */
+.admin-clubs-page .admin-club-progress { display: flex; align-items: center; gap: 14px; margin-top: 18px; color: var(--club-fg); font-size: 0.82rem; }
+.admin-clubs-page .admin-club-progress-track { flex: 1; height: 8px; overflow: hidden; border-radius: 999px; background: var(--club-field); }
+.admin-clubs-page .admin-club-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--club-pa1), var(--club-pa2)); transition: width 0.5s var(--club-ease); }
+
+.admin-clubs-page .admin-club-steps { position: sticky; top: 8px; z-index: 15; }
+.admin-clubs-page .admin-club-step[aria-current="step"] { border-color: var(--club-accent); box-shadow: inset 0 -3px 0 var(--club-accent); }
+
+.admin-clubs-page .admin-club-field input.admin-club-file-input,
+.admin-clubs-page .admin-club-header-logo .admin-club-file-input { max-width: 100%; height: auto; padding: 8px; border: 1px dashed var(--club-pill-line); line-height: 34px; }
+.admin-clubs-page .admin-club-file-input::file-selector-button { border-radius: 999px; }
+.admin-clubs-page .admin-club-add-images-btn:has([aria-invalid="true"]) { border-color: var(--club-neg); }
+.admin-clubs-page .admin-club-section-card > small.admin-club-required { display: block; margin-top: 8px; color: var(--club-neg); font-size: 0.76rem; font-weight: 600; }
+.admin-clubs-page .admin-club-tab.has-error { border-color: var(--club-neg); }
+.admin-clubs-page .admin-club-badge { min-width: 22px; padding: 1px 7px; border: 1px solid var(--club-accent); border-radius: 999px; font-size: 0.72rem; }
+.admin-clubs-page .admin-club-minisite-card { border: 1px solid var(--club-line); }
+
+.admin-clubs-page .admin-club-preview-card { position: relative; isolation: isolate; overflow: hidden; }
+.admin-clubs-page .admin-club-preview-hero { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+.admin-clubs-page .admin-club-preview-cta { align-self: flex-start; padding: 8px 18px; font-weight: 600; }
+
+.admin-clubs-page .admin-club-todo { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--club-line); border-radius: 18px; background: var(--club-card); }
+.admin-clubs-page .admin-club-todo button { padding: 7px 10px; border: 0; border-radius: 10px; background: var(--club-field); color: var(--club-fg); font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
+.admin-clubs-page .admin-club-todo button:hover,
+.admin-clubs-page .admin-club-todo button:focus-visible { outline: 2px solid var(--club-accent); }
+
+@media (max-width: 1100px) { .admin-clubs-page .admin-club-todo { display: none; } }
+@media (max-width: 600px) { .admin-clubs-page .admin-club-steps { position: static; } }
+
+/* =========================================================
+   v5: one step at a time, calmer scrolling
+========================================================= */
+.admin-clubs-page .admin-club-editor { scroll-margin-top: 90px; }
+.admin-clubs-page .admin-club-section-card[hidden] { display: none; }
+
+/* large cards no longer lift on hover, so the page does not jump */
+.admin-clubs-page .admin-club-editor-header:hover,
+.admin-clubs-page .admin-club-section-card:hover { transform: none; }
+
+/* only the action bar sticks */
+.admin-clubs-page .admin-club-steps { position: static; }
+.admin-clubs-page .admin-club-step[aria-current="step"] { background: var(--club-hl); }
+
+/* a focused field is never left underneath the action bar */
+.admin-clubs-page .admin-club-editor input,
+.admin-clubs-page .admin-club-editor textarea { scroll-margin: 100px 0 130px; }
+
+.admin-clubs-page .admin-club-preview { top: 16px; max-height: calc(100vh - 130px); overflow-y: auto; }
+.admin-clubs-page .admin-club-preview > * { flex-shrink: 0; }
+
+@media (max-width: 1100px) { .admin-clubs-page .admin-club-preview { max-height: none; overflow: visible; } }
+
+@media (max-width: 600px) {
+  .admin-clubs-page .admin-club-editor-footer { bottom: 0; gap: 8px; padding: 10px 12px; }
+  .admin-clubs-page .admin-club-editor-footer .admin-club-toggle { padding: 6px 12px 6px 8px; }
+  .admin-clubs-page .admin-club-remaining { flex-basis: 100px; }
+  .admin-clubs-page .admin-club-step { gap: 8px; padding: 8px 10px; }
+}
+@media (max-width: 600px) { .admin-clubs-page .admin-club-preview { display: none; } }

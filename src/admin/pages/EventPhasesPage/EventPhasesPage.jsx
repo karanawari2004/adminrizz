@@ -197,11 +197,12 @@ function Chips({ items, isOn, onPick }) {
   );
 }
 
-function Field({ label, ...props }) {
+function Field({ label, error, ...props }) {
   return (
     <label className="admin-field">
       <span className="admin-field-label">{label}</span>
-      <input {...props} />
+      <input aria-invalid={Boolean(error)} {...props} />
+      {error && <small className="admin-field-error">{error}</small>}
     </label>
   );
 }
@@ -209,37 +210,47 @@ function Field({ label, ...props }) {
 function FloorPrices({ hike, onToggleTable }) {
   return (
     <div className="admin-floor">
-      <h4 className="admin-subheading">Floor Prices</h4>
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead><tr><th>Section</th><th>Table</th><th>Status</th><th>Price / person</th></tr></thead>
-          <tbody>
-            {TABLES.map((t) => (
-              <tr key={t.id}>
-                <td>{t.section}</td>
-                <td>
-                  {onToggleTable && !t.sold ? (
-                    <label className="admin-check">
-                      <input type="checkbox" checked={hike.tables.includes(t.id)} onChange={() => onToggleTable(t.id)} />
-                      {t.id}
-                    </label>
-                  ) : t.id}
-                </td>
-                <td><span className={`admin-badge ${t.sold ? "is-sold" : "is-available"}`}>{t.sold ? "Sold" : "Available"}</span></td>
-                <td>{money(livePrice(t, hike))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h4 className="admin-subheading">Floor map</h4>
+      <p className="admin-hint">{onToggleTable ? "Tap a table to add or remove it from the hike." : "Live price per person on every table."}</p>
+      {SECTIONS.map((s) => (
+        <div className="admin-zone" key={s.id}>
+          <div className="admin-zone-head">
+            <strong>{s.name}</strong>
+            <span>{s.tables.filter((t) => !t.sold).length} of {s.tables.length} available</span>
+          </div>
+          <div className="admin-zone-grid">
+            {TABLES.filter((t) => t.sectionId === s.id).map((t) => {
+              const price = livePrice(t, hike);
+              const Tag = onToggleTable && !t.sold ? "button" : "div";
+              const picked = onToggleTable && hike.tables.includes(t.id);
+              return (
+                <Tag key={t.id} type={Tag === "button" ? "button" : undefined}
+                  aria-pressed={Tag === "button" ? picked : undefined}
+                  onClick={Tag === "button" ? () => onToggleTable(t.id) : undefined}
+                  className={`admin-spot ${t.sold ? "is-sold" : ""} ${price !== t.price ? "is-hiked" : ""} ${picked ? "is-picked" : ""}`}>
+                  <b>{t.id}</b>
+                  {t.sold ? <span>Sold</span> : <span>{money(price)}</span>}
+                  {price !== t.price && <del>{money(t.price)}</del>}
+                </Tag>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
 /* ===================== TAB: PHASES ===================== */
-function PhasesTab({ ticket, config, update }) {
+function PhasesTab({ ticket, config, update, goHike }) {
+  const [removed, setRemoved] = useState(null);
   if (!ticket) {
-    return <div className="admin-empty"><p>This event has no ticket tiers yet.</p></div>;
+    return (
+      <div className="admin-empty">
+        <p>This event has no ticket tiers yet.<br />You can still set table pricing.</p>
+        <button type="button" className="admin-add-button" onClick={goHike}>Go to Table Hike</button>
+      </div>
+    );
   }
   const rows = withSales(config.phases, ticket.sold);
   const liveIndex = rows.findIndex((p) => p.used < (Number(p.qty) || 0));
@@ -288,7 +299,7 @@ function PhasesTab({ ticket, config, update }) {
               })}
             </div>
             {live && <p className="admin-hint">{Number(live.qty) - live.used} left in this phase. A purchase cannot cross into the next phase.</p>}
-            {live && Number(live.price) === 0 && <p className="admin-hint is-error">The live price is ₹0, so tickets are free.</p>}
+            {live && Number(live.price) === 0 && <p className="admin-notice is-warn">The live price is ₹0, so tickets are free right now.</p>}
           </div>
 
           <div className="admin-sec">
@@ -301,9 +312,9 @@ function PhasesTab({ ticket, config, update }) {
                     <span className={`admin-row-status ${i === liveIndex ? "is-live" : ""}`}>
                       {soldOut ? "Sold out" : upcoming ? "Next" : "Live"}
                     </span>
-                    <Field label="Phase Name" disabled={soldOut} value={p.name} onChange={(e) => edit(p.id, "name", e.target.value)} />
-                    <Field label="Qty" type="number" min={Math.max(1, p.used)} disabled={soldOut} value={p.qty} onChange={(e) => edit(p.id, "qty", e.target.value)} />
-                    <Field label="Price" type="number" min="0" disabled={soldOut} value={p.price} onChange={(e) => edit(p.id, "price", e.target.value)} />
+                    <Field label="Phase Name" error={!p.name.trim() && "Enter a name"} disabled={soldOut} value={p.name} onChange={(e) => edit(p.id, "name", e.target.value)} />
+                    <Field label="Qty" error={!(Number(p.qty) >= Math.max(1, p.used)) && `At least ${Math.max(1, p.used)}`} type="number" min={Math.max(1, p.used)} disabled={soldOut} value={p.qty} onChange={(e) => edit(p.id, "qty", e.target.value)} />
+                    <Field label="Price (₹)" error={(p.price === "" || Number(p.price) < 0) && "Enter a price"} type="number" min="0" disabled={soldOut} value={p.price} onChange={(e) => edit(p.id, "price", e.target.value)} />
                     <div className="admin-row-actions">
                       <button type="button" className="admin-icon-button" aria-label="Move up"
                         disabled={!upcoming || i <= liveIndex + 1} onClick={() => move(i, -1)}><Icon d={ICONS.up} /></button>
@@ -311,16 +322,25 @@ function PhasesTab({ ticket, config, update }) {
                         disabled={!upcoming || i === rows.length - 1} onClick={() => move(i, 1)}><Icon d={ICONS.down} /></button>
                       <button type="button" className="admin-icon-button" aria-label="Delete phase"
                         disabled={p.used > 0 || rows.length === 1}
-                        onClick={() => setPhases(config.phases.filter((x) => x.id !== p.id))}><Icon d={ICONS.trash} /></button>
+                        onClick={() => {
+                          setRemoved({ phases: config.phases, name: p.name });
+                          setPhases(config.phases.filter((x) => x.id !== p.id));
+                        }}><Icon d={ICONS.trash} /></button>
                     </div>
                   </div>
                 );
               })}
             </div>
             <button type="button" className="admin-add-button"
-              onClick={() => setPhases([...config.phases, { id: `p${Date.now()}`, name: `Phase ${config.phases.length + 1}`, qty: "50", price: "0" }])}>
+              onClick={() => setPhases([...config.phases, { id: `p${Date.now()}`, name: `Phase ${config.phases.length + 1}`, qty: "50", price: config.phases.at(-1)?.price ?? "0" }])}>
               + Add Phase
             </button>
+            {removed && (
+              <p className="admin-notice admin-undo" role="status">
+                {removed.name} removed.
+                <button type="button" className="admin-chip" onClick={() => { setPhases(removed.phases); setRemoved(null); }}>Undo</button>
+              </p>
+            )}
           </div>
         </>
       )}
@@ -395,11 +415,12 @@ function TiersTab({ tiers, hike, update }) {
             <div className="admin-split">
               <div>
                 <h4 className="admin-subheading">Preview Ladder {example && `(table ${example.id})`}</h4>
-                <ul className="admin-ladder">
+                <ul className="admin-stairs">
                   {example && [0, 1, 2, 3].map((i) => (
-                    <li className="admin-ladder-row" key={i}>
-                      <span>Tier {i} · Bookings {i * step}–{(i + 1) * step - 1}</span>
+                    <li key={i} style={{ "--step": i }}>
                       <strong>{money(raise(livePrice(example, hike), tiers.type, tiers.value, i))}</strong>
+                      <i />
+                      <span>Bookings {i * step}–{(i + 1) * step - 1}</span>
                     </li>
                   ))}
                 </ul>
@@ -433,6 +454,7 @@ export default function EventPhasesPage() {
   const [tab, setTab] = useState("phases");
   const [configs, setConfigs] = useState({}); // settings are kept per event
   const [status, setStatus] = useState(null);
+  const [saved, setSaved] = useState({});
   const [saving, setSaving] = useState(false);
 
   const club = CLUBS.find((c) => c.id === clubId);
@@ -441,7 +463,7 @@ export default function EventPhasesPage() {
 
   const update = (patch) => {
     setConfigs((all) => ({ ...all, [eventId]: { ...(all[eventId] ?? newConfig(event)), ...patch } }));
-    setStatus({ text: "You have unsaved changes." });
+    setStatus(null);
   };
 
   const save = async () => {
@@ -450,6 +472,7 @@ export default function EventPhasesPage() {
     setSaving(true);
     try {
       await savePricing(eventId, config);
+      setSaved((all) => ({ ...all, [eventId]: config }));
       setStatus({ text: "Pricing saved." });
     } catch {
       setStatus({ text: "Could not save pricing. Please try again.", error: true });
@@ -457,6 +480,10 @@ export default function EventPhasesPage() {
       setSaving(false);
     }
   };
+
+  const base = saved[eventId] ?? newConfig(event);
+  const dirty = JSON.stringify(config) !== JSON.stringify(base);
+  const badges = { phases: event?.ticket && config.phased, hike: config.hike.on, tiers: config.tiers.on };
 
   return (
     <div className="admin-event-phases-page">
@@ -468,12 +495,7 @@ export default function EventPhasesPage() {
             <h2>Event Pricing</h2>
             <p>Set ticket sale phases, a one-shot table hike, and automatic table price tiers. Customers and POS only see the live price.</p>
           </div>
-          <button type="button" className="admin-primary-button" disabled={!event || saving} onClick={save}>
-            {saving ? "Saving..." : "Save Pricing"}
-          </button>
         </header>
-
-        {status && <p role="status" className={`admin-report-feedback ${status.error ? "is-error" : ""}`}>{status.text}</p>}
 
         <div className="admin-phase-selects">
           <Select label="Clubs" icon={ICONS.club} value={clubId} placeholder="Select a club"
@@ -500,17 +522,32 @@ export default function EventPhasesPage() {
                   className={`admin-tab ${tab === t.id ? "is-active" : ""}`} onClick={() => setTab(t.id)}>
                   {t.icon && <Icon d={t.icon} />}
                   {t.label}
+                  <em className={badges[t.id] ? "is-on" : ""}>{badges[t.id] ? "On" : "Off"}</em>
                 </button>
               ))}
             </div>
             <div className="admin-panel" role="tabpanel" key={`${eventId}-${tab}`}>
-              {tab === "phases" && <PhasesTab ticket={event.ticket} config={config} update={update} />}
+              {tab === "phases" && <PhasesTab ticket={event.ticket} config={config} update={update} goHike={() => setTab("hike")} />}
               {tab === "hike" && <HikeTab hike={config.hike} update={update} />}
               {tab === "tiers" && <TiersTab tiers={config.tiers} hike={config.hike} update={update} />}
             </div>
           </div>
         ) : (
           <div className="admin-panel admin-pick-night"><h3>Pick an event</h3><p>Choose a club and an event to set pricing.</p></div>
+        )}
+        {event && (
+          <div className={`admin-savebar ${dirty ? "is-dirty" : ""}`}>
+            <p role="status" className={status?.error ? "is-error" : ""}>
+              {status?.text ?? (dirty ? "You have unsaved changes." : "No changes to save.")}
+            </p>
+            <button type="button" className="admin-chip" disabled={!dirty}
+              onClick={() => { setConfigs((all) => ({ ...all, [eventId]: base })); setStatus(null); }}>
+              Discard
+            </button>
+            <button type="button" className="admin-primary-button" disabled={!dirty || saving} onClick={save}>
+              {saving ? "Saving..." : "Save Pricing"}
+            </button>
+          </div>
         )}
       </section>
     </div>

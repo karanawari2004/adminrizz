@@ -131,6 +131,20 @@ const newSlot = () => {
   return { uid, key: uid, label: "", start: "20:00", end: "23:00" };
 };
 
+// Every field of an area (shown in Area Details). Tables live inside the area:
+// each table has its own label, code, availability, sold-out switches, optional
+// price / currency / party size (empty = inherit from the area), pin position, etc.
+const AREA_DEFAULTS = {
+  priceType: "person", // person | fixed
+  currency: "INR",
+  priceLabel: "",
+  poolSlots: 1,
+  genderCategory: "",
+  panoramaUrl: "",
+  description: "",
+  mealSummary: "",
+};
+
 const newArea = (n) => ({
   id: `area_${Date.now()}_${n}`,
   label: `Area ${n}`,
@@ -141,7 +155,21 @@ const newArea = (n) => ({
   price: "",
   minGuests: 1,
   maxGuests: 10,
+  ...AREA_DEFAULTS,
+  tables: [],
 });
+
+// Copy an area for the form: fills fields older layouts do not have yet and
+// copies tables / outline points so editing never touches the saved layout.
+const cloneArea = (a) => ({
+  ...AREA_DEFAULTS,
+  ...a,
+  tables: (a.tables || []).map((t) => ({ ...t })),
+  ...(a.points ? { points: a.points.map((p) => ({ ...p })) } : {}),
+});
+
+const countTables = (layout) =>
+  layout.areas.reduce((n, a) => n + (a.tables ? a.tables.length : 0), 0);
 
 const emptyForm = () => ({
   viewKey: "",
@@ -261,8 +289,9 @@ const toForm = (layout) => ({
   title: layout.title,
   timezone: layout.timezone,
   sort: layout.sort,
+  imageUrl: layout.imageUrl, // floor plan image (empty = default map)
   slots: layout.slots.map((s) => ({ ...s, uid: s.uid || s.key })),
-  areas: layout.areas.map((a) => ({ ...a })),
+  areas: layout.areas.map(cloneArea),
 });
 
 const fmtTime = (ts) =>
@@ -797,6 +826,14 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
     if (!form.viewKey.trim()) return setError("View key is required.");
     if (form.areas.some((a) => !a.label.trim())) return setError("Every area needs a label.");
 
+    const noPrice = form.areas.find(
+      (a) => a.price === "" || a.price == null || Number.isNaN(Number(a.price)) || Number(a.price) < 0
+    );
+    if (noPrice) return setError(`Set a valid table price for "${noPrice.label}".`);
+
+    const badParty = form.areas.find((a) => Number(a.minGuests) > Number(a.maxGuests));
+    if (badParty) return setError(`Min party size is more than max party size in "${badParty.label}".`);
+
     const viewKey = form.viewKey.trim();
     if (layouts.some((l) => l.id !== editingId && l.viewKey === viewKey)) {
       return setError("View key is already used by another layout.");
@@ -989,6 +1026,7 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
               <th>View key</th>
               <th>Sort</th>
               <th>Areas</th>
+              <th>Tables</th>
               <th>Slots</th>
               <th>Timezone</th>
               <th>Actions</th>
@@ -1003,6 +1041,7 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
                 </td>
                 <td>{l.sort}</td>
                 <td>{l.areas.length}</td>
+                <td>{countTables(l)}</td>
                 <td>{l.slots.length}</td>
                 <td>{l.timezone}</td>
                 <td>
@@ -1019,7 +1058,7 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
             ))}
             {layouts.length === 0 && (
               <tr>
-                <td colSpan={7} className="vt-none">
+                <td colSpan={8} className="vt-none">
                   No layouts yet. Click Add Layout to create one.
                 </td>
               </tr>

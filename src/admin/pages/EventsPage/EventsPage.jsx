@@ -16,9 +16,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Eye,
   ImagePlus,
   Italic,
+  LayoutGrid,
   List,
   MoreVertical,
   Plus,
@@ -87,21 +89,6 @@ const GST_OPTIONS = ["0", "5", "12", "18", "28"].map((g) => ({
   title: `${g}%`,
   sub: g === "0" ? "No GST" : "Included in price",
 }));
-
-// Quick status chips shown above the table, per tab
-const STATUS_CHIPS = {
-  current: [
-    { value: "", label: "All" },
-    { value: "ongoing", label: "Ongoing" },
-    { value: "upcoming", label: "Upcoming" },
-    { value: "draft", label: "Draft" },
-  ],
-  past: [
-    { value: "", label: "All" },
-    { value: "completed", label: "Completed" },
-    { value: "cancelled", label: "Cancelled" },
-  ],
-};
 
 const SECTIONS = [
   { id: "ae-basics", label: "Event basics" },
@@ -222,10 +209,87 @@ const buildGrid = (view) => {
   });
 };
 
+/* Reads the date formats events are saved in:
+   2026-12-20T20:00 · 2026-12-20 · 20-12-2026 · 20/12/2026 (day first)
+   20 Dec 2026 · Sun, 20 Dec, 8:00 PM · Dec 20, 2026
+   A date without a year is read as the current year. */
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+
+const buildDate = (y, m, d, text) => {
+  const t = text.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?m\.?)?/i);
+  let h = t ? Number(t[1]) : 0;
+  if (t && t[3]) h = (h % 12) + (/p/i.test(t[3]) ? 12 : 0);
+
+  const date = new Date(y, m, d, h, t ? Number(t[2]) : 0);
+  return date.getMonth() === m && date.getDate() === d ? date : null;
+};
+
 const parseLoose = (value) => {
   if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
+
+  if (value instanceof Date || typeof value === "number") {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  const text = String(value).trim();
+
+  // a time zone is given: let the browser convert it to local time
+  if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/i.test(text)) {
+    const d = new Date(text);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  let m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ]|$)/);
+  if (m) return buildDate(+m[1], m[2] - 1, +m[3], text.slice(m[0].length));
+
+  m = text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if (m) return buildDate(+m[3], m[2] - 1, +m[1], text.slice(m[0].length));
+
+  const month = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
+  const dayFirst = text.match(
+    new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s-]+${month}(?:[\\s,-]+(\\d{4}))?`, "i")
+  );
+  const monthFirst = text.match(
+    new RegExp(`\\b${month}[\\s-]+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:[\\s,-]+(\\d{4}))?`, "i")
+  );
+
+  const found = dayFirst
+    ? { day: dayFirst[1], name: dayFirst[2], year: dayFirst[3] }
+    : monthFirst
+    ? { day: monthFirst[2], name: monthFirst[1], year: monthFirst[3] }
+    : null;
+
+  if (!found) return null;
+
+  return buildDate(
+    Number(found.year) || new Date().getFullYear(),
+    MONTHS.indexOf(found.name.toLowerCase()),
+    Number(found.day),
+    text
+  );
+};
+
+/* events from the form, the sample data or an API may name these differently */
+const rawStartOf = (item) =>
+  item.eventStart || item.startDate || item.start_date || item.eventDate || item.date;
+
+const rawEndOf = (item) => item.eventEnd || item.endDate || item.end_date;
+
+/* first and last calendar day of an event */
+const daysOf = (item) => {
+  const start = parseLoose(rawStartOf(item));
+  if (!start) return null;
+
+  const from = startOfDay(start);
+  const end = parseLoose(rawEndOf(item));
+  if (!end) return { from, to: from };
+
+  // a night that ends before 8 AM still belongs to the previous day
+  const early = hasClock(rawEndOf(item)) && end.getHours() < 8;
+  const to = early ? addDays(end, -1) : startOfDay(end);
+
+  return { from, to: to < from ? from : to };
 };
 
 // Quick ranges shown at the top of the calendar (list filter only)
@@ -1399,19 +1463,19 @@ const clockLabel = (d) =>
 
 // Everything the "When" column needs, from either the form fields or the sample data
 const whenOf = (item) => {
-  const rawStart = item.eventStart || item.date;
+  const rawStart = rawStartOf(item);
   const start = parseLoose(rawStart);
 
   if (!start) return { fallback: rawStart ? String(rawStart) : "Date not set" };
 
-  const end = parseLoose(item.eventEnd);
+  const end = parseLoose(rawEndOf(item));
   const sameDate = !end || sameDay(startOfDay(start), startOfDay(end));
 
   let time = "";
 
   if (hasClock(rawStart)) {
     time = clockLabel(start);
-    if (end && hasClock(item.eventEnd)) time += ` – ${clockLabel(end)}`;
+    if (end && hasClock(rawEndOf(item))) time += ` – ${clockLabel(end)}`;
   }
 
   return {
@@ -1460,7 +1524,7 @@ const artistsOf = (item) =>
     .filter(Boolean);
 
 /* Three-dot menu at the end of each row */
-function RowMenu({ name, onView, onDelete }) {
+function RowMenu({ name, onView, onDuplicate, onDelete }) {
   const [open, setOpen] = useState(false);
 
   const anchorRef = useRef(null);
@@ -1518,6 +1582,16 @@ function RowMenu({ name, onView, onDelete }) {
             <button
               type="button"
               role="menuitem"
+              className="ev-menu-item"
+              onClick={() => run(onDuplicate)}
+            >
+              <Copy size={15} />
+              Duplicate
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
               className="ev-menu-item is-danger"
               onClick={() => run(onDelete)}
             >
@@ -1527,6 +1601,383 @@ function RowMenu({ name, onView, onDelete }) {
           </div>,
           portalHost(anchorRef.current)
         )}
+    </div>
+  );
+}
+
+/* One event in the Cards view */
+function EventCard({ item, index, onView, onDuplicate, onDelete }) {
+  const when = whenOf(item);
+  const tix = ticketStats(item);
+  const artists = artistsOf(item);
+  const artistText = artists[0]
+    ? `${artists[0]}${artists.length > 1 ? ` +${artists.length - 1}` : ""}`
+    : "Not Assigned";
+
+  return (
+    <article
+      className="ev-card"
+      style={{ "--event-index": index }}
+      tabIndex={0}
+      aria-label={`View ${item.name}`}
+      onClick={onView}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onView();
+        }
+      }}
+    >
+      <div className={`ev-card-poster g${hashOf(item.name) % 5}`}>
+        {item.image && <img src={item.image} alt="" />}
+
+        {!when.fallback && (
+          <span className="ev-card-date">
+            <small>{when.month}</small>
+            <b>{when.day}</b>
+          </span>
+        )}
+
+        <span className={`admin-status-pill ${statusKey(item.status)}`}>
+          <span className="admin-status-dot" />
+          {item.status}
+        </span>
+      </div>
+
+      <div className="ev-card-body">
+        <div className="ev-card-head">
+          <div className="ev-card-title">
+            <strong title={item.name}>{item.name}</strong>
+            <small>{item.venue}</small>
+          </div>
+
+          <RowMenu
+            name={item.name}
+            onView={onView}
+            onDuplicate={onDuplicate}
+            onDelete={onDelete}
+          />
+        </div>
+
+        <p className="ev-card-meta">
+          <User size={14} />
+          <span>{artistText}</span>
+        </p>
+
+        <p className="ev-card-meta">
+          <Clock size={14} />
+          <span>
+            {when.fallback ||
+              [when.range, when.time].filter(Boolean).join(" · ")}
+          </span>
+        </p>
+
+        <div className="ev-card-tickets">
+          <div>
+            <span className="ev-sold">
+              <b>{formatNumber(tix.sold)}</b>
+              {tix.capacity > 0 && ` / ${formatNumber(tix.capacity)}`} sold
+            </span>
+
+            {tix.priceText && (
+              <small className="ev-price">{tix.priceText}</small>
+            )}
+          </div>
+
+          <div className="ev-progress">
+            <i style={{ width: `${tix.pct}%` }} />
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* Type to search artists. The list filters while you type. */
+function ArtistSearch({ value, onChange, names }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+
+  const anchorRef = useRef(null);
+  const popRef = useRef(null);
+  const listId = useId();
+
+  const close = useCallback(() => setOpen(false), []);
+
+  const needle = value.trim().toLowerCase();
+  const exact = names.some((n) => n.toLowerCase() === needle);
+  const matches =
+    !needle || exact
+      ? names
+      : names.filter((n) => n.toLowerCase().includes(needle));
+
+  const pos = usePopover(open, close, anchorRef, popRef, { minWidth: 220 });
+
+  const choose = (name) => {
+    onChange(name);
+    setOpen(false);
+    setActive(-1);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) return setOpen(true);
+      if (!matches.length) return;
+
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActive((i) =>
+        i < 0
+          ? step > 0 ? 0 : matches.length - 1
+          : (i + step + matches.length) % matches.length
+      );
+    } else if (e.key === "Enter" && open && matches[active]) {
+      e.preventDefault();
+      choose(matches[active]);
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div className="admin-search-bar ev-artist-search" ref={anchorRef}>
+      <User size={16} />
+
+      <input
+        role="combobox"
+        aria-label="Search artist"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-autocomplete="list"
+        placeholder="Search artist"
+        value={value}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setActive(-1);
+          setOpen(true);
+        }}
+        onKeyDown={onKeyDown}
+      />
+
+      {value && (
+        <button type="button" aria-label="Clear artist" onClick={() => choose("")}>
+          <X size={15} />
+        </button>
+      )}
+
+      {open &&
+        createPortal(
+          <ul
+            id={listId}
+            ref={popRef}
+            role="listbox"
+            className="ux-pop ux-menu"
+            style={popStyle(pos)}
+          >
+            {matches.map((name, index) => (
+              <li
+                key={name}
+                role="option"
+                aria-selected={name === value}
+                className={`ux-option${index === active ? " is-active" : ""}`}
+                /* keep focus in the input */
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => choose(name)}
+              >
+                <span className={`ux-avatar tone-${TONES[hashOf(name) % TONES.length]}`}>
+                  {initialsOf(name)}
+                </span>
+                <span className="ux-option-text">
+                  <strong>{name}</strong>
+                </span>
+                {name === value && <Check size={16} className="ux-check" />}
+              </li>
+            ))}
+
+            {!matches.length && <li className="ev-no-match">No artist found</li>}
+          </ul>,
+          portalHost(anchorRef.current)
+        )}
+    </div>
+  );
+}
+
+const startOf = (item) => parseLoose(rawStartOf(item));
+
+const daysUntil = (d) =>
+  Math.round((startOfDay(d) - startOfDay(new Date())) / 864e5);
+
+/* The event running now (or the next one) + events that are selling slowly */
+function Highlights({ events, onOpen }) {
+  const statusIs = (e, s) => String(e.status || "").toLowerCase() === s;
+
+  const upcoming = events
+    .filter((e) => statusIs(e, "upcoming") && startOf(e) && daysUntil(startOf(e)) >= 0)
+    .sort((a, b) => startOf(a) - startOf(b));
+
+  const live = events.find((e) => statusIs(e, "ongoing"));
+  const main = live || upcoming[0];
+
+  /* slow = less than 30% sold with 7 days or less to go */
+  const slow = upcoming
+    .filter((e) => {
+      const { capacity, pct } = ticketStats(e);
+      return capacity > 0 && pct < 30 && daysUntil(startOf(e)) <= 7;
+    })
+    .slice(0, 3);
+
+  if (!main) return null;
+
+  const tix = ticketStats(main);
+  const when = whenOf(main);
+
+  return (
+    <div className="ev-highlights">
+      <section className="ev-panel ev-spot" aria-label={live ? "Live now" : "Next event"}>
+        <div className="ev-spot-info">
+          <span className={`admin-status-pill ${live ? "ongoing" : "upcoming"}`}>
+            <span className="admin-status-dot" />
+            {live ? "Live now" : "Next up"}
+          </span>
+
+          <h2>{main.name}</h2>
+
+          <p>
+            {[main.venue, artistsOf(main).join(", "), when.fallback || when.range, when.time]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+
+          <button type="button" className="admin-primary-button" onClick={() => onOpen(main)}>
+            Open event
+          </button>
+        </div>
+
+        <div className="ev-spot-sales">
+          <strong>
+            {formatNumber(tix.sold)}
+            <small>
+              {tix.capacity > 0 ? ` of ${formatNumber(tix.capacity)} sold` : " sold"}
+            </small>
+          </strong>
+
+          {tix.capacity > 0 && (
+            <>
+              <div className="ev-progress">
+                <i style={{ width: `${tix.pct}%` }} />
+              </div>
+              <span>{formatNumber(Math.max(tix.capacity - tix.sold, 0))} tickets left</span>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="ev-panel ev-attention" aria-label="Needs your attention">
+        <h3>Needs your attention</h3>
+
+        {slow.length ? (
+          slow.map((e) => {
+            const days = daysUntil(startOf(e));
+
+            return (
+              <div className="ev-alert" key={keyOf(e)}>
+                <div>
+                  <b>{e.name}</b>
+                  <span>
+                    Only {Math.round(ticketStats(e).pct)}% sold,{" "}
+                    {days === 0 ? "starts today" : `${days} ${days === 1 ? "day" : "days"} to go`}
+                  </span>
+                </div>
+
+                <button type="button" className="admin-secondary-button" onClick={() => onOpen(e)}>
+                  Review
+                </button>
+              </div>
+            );
+          })
+        ) : (
+          <p className="ev-calm">All good. No slow-selling events this week.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* Month view. Weeks start on Monday. */
+function EventCalendar({ events, month, onMonth, onOpen }) {
+  const cells = buildGrid(month);
+  const weeks = cells.slice(35).every((c) => c.outside) ? cells.slice(0, 35) : cells;
+  const today = startOfDay(new Date());
+
+  const move = (n) => onMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+
+  const dated = events.map((event) => ({ event, days: daysOf(event) }));
+  const undated = dated.filter((d) => !d.days);
+
+  return (
+    <div className="ev-table-card ev-month">
+      <div className="ev-month-head">
+        <button type="button" className="ux-cal-arrow" aria-label="Previous month" onClick={() => move(-1)}>
+          <ChevronLeft size={16} />
+        </button>
+        <div className="ev-month-title">
+          <h3 aria-live="polite">{fmtMonth(month)}</h3>
+          <button type="button" className="ux-cal-clear" onClick={() => onMonth(monthOf(new Date()))}>
+            Today
+          </button>
+        </div>
+        <button type="button" className="ux-cal-arrow" aria-label="Next month" onClick={() => move(1)}>
+          <ChevronRight size={16} />
+        </button>
+      </div>
+
+      <div className="ev-month-scroll">
+        <div className="ev-month-grid">
+          {weeks.slice(0, 7).map(({ date }) => (
+            <span className="ev-month-weekday" key={date.getDay()}>
+              {date.toLocaleDateString(getLocale(), { weekday: "short" })}
+            </span>
+          ))}
+
+          {weeks.map(({ date, outside }) => (
+            <div
+              key={date.getTime()}
+              className={`ev-day${outside ? " is-outside" : ""}${sameDay(date, today) ? " is-today" : ""}`}
+            >
+              <span>{formatNumber(date.getDate())}</span>
+
+              {!outside &&
+                dated
+                  .filter(({ days }) => days && date >= days.from && date <= days.to)
+                  .map(({ event }) => (
+                    <button
+                      key={keyOf(event)}
+                      type="button"
+                      className={isPastStatus(event.status) ? "is-past" : undefined}
+                      title={`${event.name} (${event.status || "No status"})`}
+                      onClick={() => onOpen(event)}
+                    >
+                      {event.name}
+                    </button>
+                  ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {undated.length > 0 && (
+        <div className="ev-month-undated">
+          <span>Not on the calendar (date missing or unreadable):</span>
+          {undated.map(({ event }) => (
+            <button key={keyOf(event)} type="button" onClick={() => onOpen(event)}>
+              {event.name} · {String(rawStartOf(event) || "no date")}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1554,6 +2005,36 @@ export default function EventsPage({ theme = "auto" }) {
   const [artistFilter, setArtistFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dateRange, setDateRange] = useState({ start: null, end: null });
+
+  /* "cards", "list" or "calendar", remembered in this browser */
+  const [view, setView] = useState(() => {
+    try {
+      const saved = localStorage.getItem("ev-view");
+      return ["list", "calendar"].includes(saved) ? saved : "cards";
+    } catch {
+      return "cards";
+    }
+  });
+
+  const [month, setMonth] = useState(() => monthOf(new Date()));
+
+  /* last deleted event, kept for a few seconds so it can be restored */
+  const [deleted, setDeleted] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("ev-view", view);
+    } catch {
+      /* storage is blocked: the choice just isn't remembered */
+    }
+  }, [view]);
+
+  useEffect(() => {
+    if (!deleted) return undefined;
+
+    const timer = setTimeout(() => setDeleted(null), 6000);
+    return () => clearTimeout(timer);
+  }, [deleted]);
 
   const selectedEvent =
     viewKey === null ? null : eventList.find((e) => keyOf(e) === viewKey);
@@ -1594,14 +2075,14 @@ export default function EventsPage({ theme = "auto" }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const artistOptions = useMemo(() => {
+  const artistNames = useMemo(() => {
     const fromData = eventList.flatMap((item) =>
       artistsOf(item).filter((name) => name !== "Not Assigned")
     );
 
-    const names = Array.from(new Set([...ARTIST_SUGGESTIONS, ...fromData]));
-
-    return [{ value: "", title: "All artists" }, ...names];
+    return Array.from(new Set([...ARTIST_SUGGESTIONS, ...fromData])).sort((a, b) =>
+      a.localeCompare(b)
+    );
   }, [eventList]);
 
   const counts = useMemo(
@@ -1611,18 +2092,6 @@ export default function EventsPage({ theme = "auto" }) {
     }),
     [eventList]
   );
-
-  const stats = useMemo(() => {
-    const current = eventList.filter((e) => !isPastStatus(e.status));
-    const is = (e, s) => String(e.status || "").toLowerCase() === s;
-
-    return {
-      live: current.filter((e) => is(e, "ongoing")).length,
-      soon: current.filter((e) => is(e, "upcoming")).length,
-      sold: current.reduce((sum, e) => sum + num(e.sold), 0),
-      capacity: current.reduce((sum, e) => sum + ticketStats(e).capacity, 0),
-    };
-  }, [eventList]);
 
   const filteredEvents = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -1640,7 +2109,7 @@ export default function EventsPage({ theme = "auto" }) {
         !artistFilter ||
         String(item.artist || "")
           .toLowerCase()
-          .includes(artistFilter.toLowerCase());
+          .includes(artistFilter.trim().toLowerCase());
 
       const matchesStatus =
         !statusFilter ||
@@ -1649,12 +2118,11 @@ export default function EventsPage({ theme = "auto" }) {
       let matchesDate = true;
 
       if (dateRange.start) {
-        const d = parseLoose(item.eventStart || item.date);
+        const days = daysOf(item);
 
-        if (d) {
-          const day = startOfDay(d);
+        if (days) {
           const to = dateRange.end || dateRange.start;
-          matchesDate = day >= dateRange.start && day <= to;
+          matchesDate = days.from <= to && days.to >= dateRange.start;
         }
       }
 
@@ -1667,6 +2135,30 @@ export default function EventsPage({ theme = "auto" }) {
       );
     });
   }, [eventList, tab, query, artistFilter, statusFilter, dateRange]);
+
+  /* The calendar shows current AND past events, so a date never looks empty
+     just because of the selected tab. Search, artist and status still apply.
+     The date range only moves the calendar to that month. */
+  const calendarEvents = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const artist = artistFilter.trim().toLowerCase();
+
+    return eventList.filter(
+      (item) =>
+        `${item.name} ${item.artist} ${item.venue} ${item.number}`
+          .toLowerCase()
+          .includes(needle) &&
+        (!artist || String(item.artist || "").toLowerCase().includes(artist)) &&
+        (statusFilter
+          ? String(item.status || "").toLowerCase() === statusFilter
+          : tab !== "past" || isPastStatus(item.status))
+    );
+  }, [eventList, tab, query, artistFilter, statusFilter]);
+
+  /* show the month of the picked date range in the calendar */
+  useEffect(() => {
+    if (dateRange.start) setMonth(monthOf(dateRange.start));
+  }, [dateRange.start]);
 
   const handleSaveEvent = (newEvent) => {
     setEventList((prev) => [newEvent, ...prev]);
@@ -1701,7 +2193,42 @@ export default function EventsPage({ theme = "auto" }) {
   };
 
   const deleteByKey = (key) => {
+    const index = eventList.findIndex((e) => keyOf(e) === key);
+    if (index < 0) return;
+
+    setDeleted({ item: eventList[index], index });
     setEventList((prev) => prev.filter((e) => keyOf(e) !== key));
+  };
+
+  const undoDelete = () => {
+    if (!deleted) return;
+
+    setEventList((prev) => {
+      const next = [...prev];
+      next.splice(deleted.index, 0, deleted.item);
+      return next;
+    });
+    setDeleted(null);
+  };
+
+  const duplicateEvent = (item) => {
+    const stamp = Date.now();
+    const copy = {
+      ...item,
+      id: stamp,
+      number: `EV-${stamp}`,
+      name: `${item.name} (copy)`,
+      status: "Upcoming",
+      sold: 0,
+    };
+    delete copy._id;
+
+    if (Array.isArray(item.ticketDetails)) {
+      copy.ticketDetails = item.ticketDetails.map((t) => ({ ...t, sold: 0 }));
+    }
+
+    setEventList((prev) => [copy, ...prev]);
+    switchTab("current");
   };
 
   const handleDelete = () => {
@@ -1714,15 +2241,9 @@ export default function EventsPage({ theme = "auto" }) {
     setStatusFilter("");
   };
 
-  const statusOptions = STATUS_CHIPS[tab].map((chip) => ({
-    value: chip.value,
-    title: chip.label,
-  }));
-
   const activeFilters = [
     query.trim(),
-    statusFilter,
-    artistFilter,
+    artistFilter.trim(),
     dateRange.start,
   ].filter(Boolean).length;
 
@@ -1799,53 +2320,71 @@ export default function EventsPage({ theme = "auto" }) {
         />
 
         <div className="ev-content">
-          {/* SUMMARY */}
+          {/* LIVE / NEXT EVENT + ATTENTION */}
 
-          <section className="ev-stats" aria-label="Events summary">
-            <div className="ev-stat">
-              <span className="ev-stat-label">Live now</span>
-              <strong className="ev-stat-value">{stats.live}</strong>
-            </div>
+          <Highlights events={eventList} onOpen={(e) => setViewKey(keyOf(e))} />
 
-            <div className="ev-stat">
-              <span className="ev-stat-label">Starting soon</span>
-              <strong className="ev-stat-value">{stats.soon}</strong>
-            </div>
-
-            <div className="ev-stat">
-              <span className="ev-stat-label">Tickets sold</span>
-              <strong className="ev-stat-value">
-                {formatNumber(stats.sold)}
-                {stats.capacity > 0 && (
-                  <small>of {formatNumber(stats.capacity)}</small>
-                )}
-              </strong>
-            </div>
-          </section>
-
-          {/* TABS + ACTIONS */}
+          {/* ACTIONS */}
 
           <div className="ev-bar">
-            <div className="ev-tabs" role="tablist">
+            <div className="ev-tabs" role="group" aria-label="Status">
               {[
-                { id: "current", label: "Current" },
-                { id: "past", label: "Past" },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === item.id}
-                  className={`ev-tab${tab === item.id ? " is-active" : ""}`}
-                  onClick={() => switchTab(item.id)}
-                >
-                  {item.label}
-                  <span className="ev-tab-count">{formatNumber(counts[item.id])}</span>
-                </button>
-              ))}
+                { label: "Current", tab: "current", status: "" },
+                { label: "Ongoing", tab: "current", status: "ongoing" },
+                { label: "Upcoming", tab: "current", status: "upcoming" },
+                { label: "Past", tab: "past", status: "" },
+                ...(tab === "past"
+                  ? [
+                      { label: "Completed", tab: "past", status: "completed" },
+                      { label: "Cancelled", tab: "past", status: "cancelled" },
+                    ]
+                  : []),
+              ].map((chip) => {
+                const on = tab === chip.tab && statusFilter === chip.status;
+                const total = eventList.filter(
+                  (e) =>
+                    isPastStatus(e.status) === (chip.tab === "past") &&
+                    (!chip.status || String(e.status || "").toLowerCase() === chip.status)
+                ).length;
+
+                return (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    aria-pressed={on}
+                    className={`ev-tab${on ? " is-active" : ""}`}
+                    onClick={() => {
+                      setTab(chip.tab);
+                      setStatusFilter(chip.status);
+                    }}
+                  >
+                    {chip.label}
+                    <span className="ev-tab-count">{formatNumber(total)}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="ev-bar-actions">
+              <div className="ev-view" role="group" aria-label="View">
+                {[
+                  { id: "cards", label: "Cards", Icon: LayoutGrid },
+                  { id: "list", label: "List", Icon: List },
+                  { id: "calendar", label: "Calendar", Icon: CalendarDays },
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`ev-view-btn${view === id ? " is-on" : ""}`}
+                    aria-pressed={view === id}
+                    onClick={() => setView(id)}
+                  >
+                    <Icon size={15} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <button className="admin-secondary-button" type="button">
                 <UsersRound size={16} />
                 Clubs
@@ -1862,139 +2401,93 @@ export default function EventsPage({ theme = "auto" }) {
             </div>
           </div>
 
-          {/* FILTERS */}
+          {/* SEARCH + ARTIST SEARCH + DATES */}
 
-          <section className="ev-filters" aria-label="Filters">
-            <div className="ev-filters-head">
-              <h3>Filters</h3>
-              <span>
-                {activeFilters
-                  ? `${activeFilters} ${activeFilters === 1 ? "filter" : "filters"} applied`
-                  : "No filters applied"}
-              </span>
+          <section className="ev-toolbar" aria-label="Filters">
+            <div className="admin-search-bar ev-search">
+              <Search size={17} />
+
+              <input
+                ref={searchRef}
+                aria-label="Search events"
+                placeholder="Event, artist, venue or ID"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+
+              {query ? (
+                <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
+                  <X size={16} />
+                </button>
+              ) : (
+                <kbd className="ev-kbd" aria-hidden="true">
+                  /
+                </kbd>
+              )}
             </div>
 
-            <div className="ev-filter-grid">
-              <div className="ev-field ev-field-search">
-                <label className="ev-field-label" htmlFor="ev-search">
-                  Search
-                </label>
+            <ArtistSearch value={artistFilter} onChange={setArtistFilter} names={artistNames} />
 
-                <div className="admin-search-bar ev-search">
-                  <Search size={17} />
-
-                  <input
-                    id="ev-search"
-                    ref={searchRef}
-                    placeholder="Event, artist, venue or ID"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-
-                  {query ? (
-                    <button
-                      type="button"
-                      aria-label="Clear search"
-                      onClick={() => setQuery("")}
-                    >
-                      <X size={16} />
-                    </button>
-                  ) : (
-                    <kbd className="ev-kbd" aria-hidden="true">
-                      /
-                    </kbd>
-                  )}
-                </div>
-              </div>
-
-              <div className="ev-field">
-                <label className="ev-field-label" htmlFor="ev-status">
-                  Status
-                </label>
-
-                <Select
-                  id="ev-status"
-                  avatar={false}
-                  icon={<List size={15} />}
-                  options={statusOptions}
-                  placeholder="All"
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                />
-              </div>
-
-              <div className="ev-field">
-                <label className="ev-field-label" htmlFor="ev-artist">
-                  Artist
-                </label>
-
-                <Select
-                  id="ev-artist"
-                  avatar={false}
-                  icon={<User size={15} />}
-                  options={artistOptions}
-                  placeholder="All artists"
-                  value={artistFilter}
-                  onChange={setArtistFilter}
-                />
-              </div>
-
-              <div className="ev-field">
-                <label className="ev-field-label" htmlFor="ev-date">
-                  Date range
-                </label>
-
-                <DateRangePicker
-                  id="ev-date"
-                  clearable
-                  end={dateRange.end}
-                  onChange={setDateRange}
-                  placeholder="Any date"
-                  start={dateRange.start}
-                />
-              </div>
+            <div className="ev-filter-date">
+              <DateRangePicker
+                ariaLabel="Date range"
+                clearable
+                presets
+                end={dateRange.end}
+                onChange={setDateRange}
+                placeholder="Any date"
+                start={dateRange.start}
+              />
             </div>
 
-            <div className="ev-filters-foot">
-              <div className="ev-quick" role="group" aria-label="Quick date ranges">
-                {DATE_PRESETS.map((preset) => {
-                  const r = preset.range();
-                  const on =
-                    sameDay(dateRange.start, r.start) &&
-                    sameDay(dateRange.end, r.end);
-
-                  return (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      aria-pressed={on}
-                      className={`ev-quick-pill${on ? " is-on" : ""}`}
-                      onClick={() => setDateRange(on ? { start: null, end: null } : r)}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                className="ev-reset"
-                disabled={!activeFilters}
-                onClick={resetFilters}
-              >
+            {activeFilters > 0 && (
+              <button type="button" className="ev-reset" onClick={resetFilters}>
                 Reset filters
               </button>
-            </div>
-
-            <p className="ev-note">
-              Search matches event name, artist, venue or ID. Press / to jump to
-              the search box.
-            </p>
+            )}
           </section>
 
-          {/* EVENTS TABLE */}
+          {view === "calendar" && (
+            <EventCalendar
+              events={calendarEvents}
+              month={month}
+              onMonth={setMonth}
+              onOpen={(e) => setViewKey(keyOf(e))}
+            />
+          )}
 
+          {/* EVENTS: CARDS */}
+
+          {view === "cards" && (
+            <div>
+              {filteredEvents.length ? (
+                <div className="ev-cards">
+                  {filteredEvents.map((item, index) => (
+                    <EventCard
+                      key={keyOf(item) ?? index}
+                      item={item}
+                      index={index}
+                      onView={() => setViewKey(keyOf(item))}
+                      onDuplicate={() => duplicateEvent(item)}
+                      onDelete={() => deleteByKey(keyOf(item))}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="ev-table-card ev-cards-empty">
+                  No {tab} events match these filters.
+                </div>
+              )}
+
+              <p className="ev-cards-foot">
+                Showing {formatNumber(filteredEvents.length)} of {formatNumber(counts[tab])} {tab} events
+              </p>
+            </div>
+          )}
+
+          {/* EVENTS: TABLE */}
+
+          {view === "list" && (
           <div className="ev-table-card">
             <div className="ev-table-wrap">
               <table className="ev-table">
@@ -2157,15 +2650,8 @@ export default function EventsPage({ theme = "auto" }) {
                           <RowMenu
                             name={item.name}
                             onView={() => setViewKey(keyOf(item))}
-                            onDelete={() => {
-                              if (
-                                window.confirm(
-                                  `Delete "${item.name}"? This can't be undone.`
-                                )
-                              ) {
-                                deleteByKey(keyOf(item));
-                              }
-                            }}
+                            onDuplicate={() => duplicateEvent(item)}
+                            onDelete={() => deleteByKey(keyOf(item))}
                           />
                         </td>
                       </tr>
@@ -2187,7 +2673,17 @@ export default function EventsPage({ theme = "auto" }) {
               Showing {formatNumber(filteredEvents.length)} of {formatNumber(counts[tab])} {tab} events
             </div>
           </div>
+          )}
         </div>
+
+        {deleted && (
+          <div className="ev-toast" role="status">
+            <span>{deleted.item.name} deleted</span>
+            <button type="button" onClick={undoDelete}>
+              Undo
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

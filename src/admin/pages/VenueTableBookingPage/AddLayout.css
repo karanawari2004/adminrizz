@@ -715,8 +715,8 @@
 }
 
 .vt-stage polygon {
-  fill: rgba(255, 255, 255, 0.05);
-  stroke: #fff;
+  fill: rgba(250, 204, 21, 0.14);
+  stroke: #facc15;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -762,14 +762,28 @@
   transition: transform 0.2s;
 }
 
-/* table dots: always green, in dark and light theme */
+/* table markers: small orange square, border shows availability.
+   The table that is open in Area Details is bigger and brighter. */
 .vt-page .vt-mark.dot,
 .vt-page .vt-mark.dot:hover,
 .vt-page .vt-mark.dot:focus-visible {
+  width: 16px;
+  height: 16px;
   color: #fff !important;
-  background: #22c55e !important;
-  border: 2px solid #fff !important;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  background: rgba(255, 170, 0, 0.6) !important;
+  border: 2px solid var(--c, #22c55e) !important;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.vt-page .vt-mark.dot.sel {
+  z-index: 4;
+  width: 26px;
+  height: 26px;
+  outline: 0;
+  background: rgba(255, 170, 0, 0.88) !important;
+  border-width: 3px !important;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3), 0 4px 12px rgba(0, 0, 0, 0.6);
 }
 
 /* area pins: theme pink-purple, border shows availability */
@@ -1072,7 +1086,7 @@
 }
 
 /* the glass card */
-.vt-modal {
+.vt-area-modal {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1094,12 +1108,12 @@
   animation: vtModalRise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.vt-modal *,
-.vt-modal *::before,
-.vt-modal *::after { box-sizing: border-box; }
+.vt-area-modal *,
+.vt-area-modal *::before,
+.vt-area-modal *::after { box-sizing: border-box; }
 
 /* gradient ribbon along the top */
-.vt-modal::before {
+.vt-area-modal::before {
   position: absolute;
   top: 0;
   right: 0;
@@ -1306,7 +1320,7 @@
 .vt-mbtn.solid:hover { transform: translateY(-1px); box-shadow: 0 16px 30px -12px var(--vt-pa2, #ee8fc0); }
 .vt-mbtn:active { transform: scale(0.97); }
 
-.vt-modal button:focus-visible {
+.vt-area-modal button:focus-visible {
   outline: 2px solid var(--vt-accent, #ee8fc0);
   outline-offset: 2px;
 }
@@ -1314,7 +1328,7 @@
 /* small screens */
 @media (max-width: 520px) {
   .vt-modal-back { padding: 12px; align-items: end; }
-  .vt-modal { border-radius: 22px; }
+  .vt-area-modal { border-radius: 22px; }
   .vt-modal-head { padding: 20px 18px 14px; }
   .vt-modal-body { padding: 18px 18px 6px; }
   .vt-modal-foot { padding: 14px 18px 18px; }
@@ -1325,7 +1339,327 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vt-modal-back,
-  .vt-modal { animation: none !important; }
-  .vt-modal *,
+  .vt-area-modal { animation: none !important; }
+  .vt-area-modal *,
   .vt-modal-x { transition: none !important; }
+}
+/* =====================================================
+   AREA DETAILS: extra fields
+   (price type, currency, pool + party size, gender category,
+   tables in this zone, area outline, position numbers,
+   panorama, description, meal summary)
+   ===================================================== */
+.vt-details .vt-dd-label { display: block; margin-bottom: 6px; }
+
+.vt-help {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--vt-muted);
+}
+
+/* Per Person | Fixed Price */
+.vt-page .vt-segment.vt-seg2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
+/* currency box is short, like in the screenshot */
+.vt-short .vt-input { width: 50%; min-width: 100px; }
+
+/* three small fields in a row */
+.vt-row3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end; /* labels may wrap, the three boxes stay level */
+}
+
+.vt-row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vt-row3 .vt-input,
+.vt-row2 .vt-input {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.vt-row3 .vt-dd-label {
+  line-height: 1.3;
+}
+
+/* multi-line fields */
+.vt-input.vt-textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 12px 16px;
+  line-height: 1.5;
+  border-radius: 18px;
+  resize: vertical;
+}
+
+/* ---------- boxed sections ---------- */
+.vt-box {
+  padding: 12px;
+  border: 1px solid var(--vt-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--vt-card) 70%, transparent);
+}
+
+.vt-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vt-box-head b,
+.vt-box-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--vt-fg);
+}
+
+.vt-box-text {
+  margin: 8px 0 10px;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--vt-muted);
+}
+
+.vt-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- collapsible: gender category ---------- */
+.vt-collapse { padding: 0; }
+
+.vt-page .vt-collapse-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  color: var(--vt-fg);
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.vt-collapse-head b {
+  flex: 1;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.vt-collapse-head em {
+  flex: none;
+  font-size: 0.72rem;
+  font-style: normal;
+  color: var(--vt-muted);
+}
+
+.vt-chev {
+  flex: none;
+  color: var(--vt-muted);
+  transition: transform 0.25s var(--vt-ease, ease);
+}
+
+.vt-chev.open { transform: rotate(90deg); }
+
+.vt-collapse-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--vt-line);
+  padding-top: 12px;
+}
+
+/* ---------- tables in this zone ---------- */
+.vt-addtables {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+
+.vt-addtables .vt-dd-label { line-height: 1.3; }
+
+/* the button gets its own full-width row, so both boxes stay readable */
+.vt-addtables .vt-btn-blue { grid-column: 1 / -1; }
+
+.vt-addtables .vt-input.sm {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.vt-page .vt-btn-blue {
+  height: 40px;
+  padding: 0 14px;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #1769ff;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.vt-page .vt-btn-blue:hover { background: #3a82ff; }
+.vt-page .vt-btn-blue:active { transform: scale(0.97); }
+
+.vt-tcount {
+  margin: 12px 0 8px;
+  font-size: 0.74rem;
+  color: var(--vt-muted);
+}
+
+
+/* ---------- area outline ---------- */
+.vt-ol-badge {
+  display: block;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  color: #f6d365;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid rgba(246, 211, 101, 0.35);
+  border-radius: 10px;
+  background: rgba(246, 211, 101, 0.14);
+}
+
+.vt-ol-badge.pts {
+  display: inline-block;
+  color: var(--vt-fg);
+  border-color: var(--vt-line);
+  background: color-mix(in srgb, var(--vt-fg) 12%, transparent);
+}
+
+.vt-page .vt-pill.vt-danger-pill {
+  color: var(--vt-neg);
+  border-color: color-mix(in srgb, var(--vt-neg) 55%, transparent);
+}
+
+.vt-page .vt-pill.vt-danger-pill:hover:not(:disabled) {
+  color: #fff;
+  border-color: transparent;
+  background: var(--vt-neg);
+}
+
+.vt-page .vt-pill.vt-danger-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- advanced link ---------- */
+.vt-page .vt-adv-link {
+  padding: 0;
+  color: #3b8cff;
+  font: inherit;
+  font-size: 0.84rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.vt-page .vt-adv-link:hover { text-decoration: underline; }
+
+.vt-posbox { margin-top: 10px; }
+
+/* area details panel scrolls, so keep the scrollbar slim */
+.vt-three > .vt-side::-webkit-scrollbar { width: 6px; }
+.vt-three > .vt-side::-webkit-scrollbar-thumb {
+  background: var(--vt-line);
+  border-radius: 99px;
+}
+
+
+/* =====================================================
+   TABLES ACCORDION (Area Details)
+   ===================================================== */
+.vt-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--vt-muted);
+}
+
+.vt-acc {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--vt-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--vt-card) 70%, transparent);
+}
+
+.vt-acc-item + .vt-acc-item { border-top: 1px solid var(--vt-line); }
+
+.vt-acc-item.open {
+  outline: 1.5px solid var(--vt-accent);
+  outline-offset: -1.5px;
+  border-radius: 12px;
+}
+
+.vt-page .vt-acc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  color: var(--vt-fg);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.vt-page .vt-acc-head:hover { background: var(--vt-hl); }
+.vt-acc-item.open > .vt-acc-head { background: color-mix(in srgb, var(--vt-pa1) 14%, transparent); }
+
+.vt-acc-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vt-acc-head em {
+  flex: none;
+  padding: 2px 8px;
+  color: var(--vt-muted);
+  font-size: 0.66rem;
+  font-style: normal;
+  border: 1px solid var(--vt-line);
+  border-radius: 99px;
+}
+
+.vt-acc-chev {
+  flex: none;
+  color: var(--vt-muted);
+  transition: transform 0.25s;
+}
+
+.vt-acc-item.open .vt-acc-chev { transform: rotate(180deg); }
+
+.vt-trow-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 12px 16px;
+  border-top: 1px solid var(--vt-line);
 }

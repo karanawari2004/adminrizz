@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, Building2, ChevronDown, ChevronRight, Globe, ImagePlus,
   Plus, ReceiptText, SlidersHorizontal, X,
@@ -27,10 +27,21 @@ const GST_STATES = {
   "37": "Andhra Pradesh", "38": "Ladakh",
 };
 
-function ColorField({ id, label, value = "", isValidHex, onChange }) {
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return (
+    <small className="admin-club-required" id={`${id}-error`}>
+      {message}
+    </small>
+  );
+}
+
+const Star = () => <b aria-hidden="true"> *</b>;
+
+function ColorField({ id, label, value = "", error, isValidHex, onChange }) {
   return (
     <div className="admin-club-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}<Star /></label>
       <div className="admin-club-swatches">
         {COLOR_PRESETS.map((color) => (
           <button
@@ -53,6 +64,8 @@ function ColorField({ id, label, value = "", isValidHex, onChange }) {
           value={isValidHex(value) ? value : "#000000"}
         />
         <input
+          aria-invalid={error ? true : undefined}
+          aria-required="true"
           id={id}
           onChange={(event) => onChange(event.target.value)}
           placeholder="#RRGGBB"
@@ -60,11 +73,12 @@ function ColorField({ id, label, value = "", isValidHex, onChange }) {
           value={value}
         />
       </div>
+      <FieldError id={id} message={error} />
     </div>
   );
 }
 
-function BackgroundField({ id, label, image, opacity = 1, onImage, onOpacity }) {
+function BackgroundField({ id, label, image, opacity = 1, error, onImage, onOpacity }) {
   const inputRef = useRef(null);
   const percent = Math.round(opacity * 100);
 
@@ -83,7 +97,7 @@ function BackgroundField({ id, label, image, opacity = 1, onImage, onOpacity }) 
 
   return (
     <div className="admin-club-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}<Star /></label>
       <div className="admin-club-bg-preview">
         {image?.url ? (
           <img alt={`${label} preview`} src={image.url} />
@@ -93,6 +107,8 @@ function BackgroundField({ id, label, image, opacity = 1, onImage, onOpacity }) 
       </div>
       <input
         accept="image/*"
+        aria-invalid={error ? true : undefined}
+        aria-required="true"
         className="admin-club-file-input"
         id={id}
         onChange={handleFile}
@@ -108,6 +124,7 @@ function BackgroundField({ id, label, image, opacity = 1, onImage, onOpacity }) 
           Remove
         </button>
       )}
+      <FieldError id={id} message={error} />
 
       <div className="admin-club-opacity-head">
         <label htmlFor={`${id}-opacity`}>Background Opacity</label>
@@ -162,54 +179,149 @@ export default function AddClub({
     if (logoInputRef.current) logoInputRef.current.value = "";
   };
 
-  /* ---- required fields: drives the counter, ticks and highlights ---- */
-  const isEmpty = (value) => String(value ?? "").trim() === "";
+  /* ---- every field is required: drives counters, ticks and messages ---- */
+  const [touched, setTouched] = useState({});
+  const [pending, setPending] = useState(null);
+  const [step, setStep] = useState(1);
+  const [checked, setChecked] = useState({});
+  const formRef = useRef(null);
 
-  const required = [
-    [1, "club-name", form.name],
-    [1, "club-slug", form.slug],
-    [1, "club-primary-hex", form.primaryColor],
-    [1, "club-secondary-hex", form.secondaryColor],
-    [2, "club-mdr", form.tableMdr],
-    [2, "club-gst", form.tableGst],
-    [2, "billing-legal-name", form.billing.legalName],
-    [2, "billing-gstin", form.billing.gstin],
-    [2, "billing-pan", form.billing.pan],
-    [2, "billing-address", form.billing.address],
-    [2, "billing-state", form.billing.state],
+  const text = (value) => String(value ?? "").trim();
+
+  const matches = (pattern, message) => (value) =>
+    pattern.test(text(value)) ? "" : message;
+  const hex = (value) =>
+    isValidHex(text(value)) ? "" : "Use a hex colour such as #1A2B3C.";
+  const percent = (value) =>
+    Number(value) >= 0 && Number(value) <= 100 ? "" : "Enter a value from 0 to 100.";
+  const instagram = matches(
+    /^https:\/\/(www\.)?instagram\.com\/[^\s]+$/i,
+    "Enter a link like https://www.instagram.com/yourclub",
+  );
+
+  /* [section, id, label, value, format check] */
+  const fields = [
+    [1, "club-name", "Club Name", form.name],
+    [1, "club-slug", "URL Slug", form.slug,
+      matches(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.")],
+    [1, "club-logo", "Club Logo", form.logo],
+    [1, "club-primary-hex", "Primary Color", form.primaryColor, hex],
+    [1, "club-secondary-hex", "Secondary Color", form.secondaryColor, hex],
+    [1, "club-theme", "Theme", form.theme],
+    [1, "club-instagram", "Instagram URL", form.instagramUrl, instagram],
+    [1, "club-accent", "Accent Color", form.accentColor, hex],
+    [1, "club-text-color", "Text Color", form.textColor, hex],
+    [1, "club-surface-color", "Surface Color", form.surfaceColor, hex],
+    [1, "club-btn-text-color", "Button Text Color", form.buttonTextColor, hex],
+    [1, "club-btn-hover-color", "Button Hover Color", form.buttonHoverColor, hex],
+    [1, "club-body-font", "Body Font Family", form.bodyFont],
+    [1, "club-btn-radius", "Button Border Radius", form.buttonRadius],
+    [1, "club-page-bg", "Page Background Image", form.pageBackgroundImage],
+    [1, "club-hero-bg", "Hero Background Image", form.heroBackgroundImage],
+    [1, "club-footer-bg", "Footer Background Image", form.footerBackgroundImage],
+    [1, "club-custom-css", "Custom CSS", form.customCss],
+    [2, "club-mdr", "Table MDR %", form.tableMdr, percent],
+    [2, "club-gst", "Table GST %", form.tableGst, percent],
+    [2, "billing-gstin", "GSTIN", form.billing.gstin,
+      matches(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "Enter a valid 15-character GSTIN.")],
+    [2, "billing-pan", "PAN", form.billing.pan,
+      matches(/^[A-Z]{5}\d{4}[A-Z]$/, "PAN looks like ABCDE1234F.")],
+    [2, "billing-display-name", "Club Display Name", form.billing.displayName],
+    [2, "billing-legal-name", "Legal Business Name", form.billing.legalName],
+    [2, "billing-address", "Registered Address", form.billing.address],
+    [2, "billing-state", "State", form.billing.state],
+    [3, "club-gallery", "Branding Gallery", form.gallery.length ? "yes" : ""],
+    ...MINI_SITE_SECTIONS.flatMap((page) => [
+      [4, `page-${page.key}-title`, `${page.label} title`, form.miniSite[page.key]?.title],
+      [4, `page-${page.key}-content`, `${page.label} content`, form.miniSite[page.key]?.content],
+    ]),
   ];
-  const missing = required.filter(([, , value]) => isEmpty(value));
-  const missingIds = new Set(missing.map(([, id]) => id));
 
-  const invalid = (id) => (tried && missingIds.has(id) ? true : undefined);
-  const requiredNote = (id) =>
-    invalid(id) && (
-      <small className="admin-club-required">This field is required.</small>
+  const problems = fields
+    .map(([section, id, label, value, check]) => {
+      const empty = text(value) === "";
+      const message = empty ? `${label} is required.` : check?.(value) || "";
+      return { section, id, label, message };
+    })
+    .filter((item) => item.message);
+  const problemById = Object.fromEntries(problems.map((p) => [p.id, p.message]));
+
+  const errorFor = (id) =>
+    tried || touched[id] || checked[fields.find(([, x]) => x === id)?.[0]]
+      ? problemById[id]
+      : undefined;
+  const invalid = (id) => (errorFor(id) ? true : undefined);
+  const note = (id) => <FieldError id={id} message={errorFor(id)} />;
+  const a11y = (id) => ({
+    "aria-required": true,
+    "aria-invalid": invalid(id),
+    "aria-describedby": invalid(id) ? `${id}-error` : undefined,
+  });
+
+  const total = (section) => fields.filter(([n]) => n === section).length;
+  const left = (section) => problems.filter((p) => p.section === section).length;
+  const progress = Math.round(
+    ((fields.length - problems.length) / fields.length) * 100,
+  );
+
+  /* opens the right panel or tab first, then focuses the field */
+  const goToField = (id) => {
+    const page = MINI_SITE_SECTIONS.find(
+      ({ key }) => id === `page-${key}-title` || id === `page-${key}-content`,
     );
-
-  const sectionDone = {
-    1: !missing.some(([section]) => section === 1),
-    2: !missing.some(([section]) => section === 2),
-    3: form.gallery.length > 0,
-    4: MINI_SITE_SECTIONS.some(
-      ({ key }) => form.miniSite[key]?.title || form.miniSite[key]?.content,
-    ),
+    if (page) setPageKey(page.key);
+    const section = fields.find(([, x]) => x === id)?.[0];
+    if (section) setStep(section);
+    if (section === 1) {
+      const advanced = fields.findIndex(([, x]) => x === id) >= 6;
+      if (advanced) setAdvancedOpen(true);
+    }
+    setPending({ id });
   };
 
-  const jumpTo = (id) =>
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+  useEffect(() => {
+    if (!pending) return;
+    const field = document.getElementById(pending.id);
+    if (!field) return;
+    const target = field.closest(".admin-club-field, label") || field;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    field.focus({ preventScroll: true });
+    setPending(null);
+  }, [pending, advancedOpen, pageKey, step]);
+
+  const handleBlur = (event) => {
+    const { id } = event.target;
+    if (id && event.target.type !== "file") {
+      setTouched((prev) => ({ ...prev, [id]: true }));
+    }
+  };
+
+  /* one step on screen at a time, always starting from its top */
+  const showStep = (number) => {
+    setStep(number);
+    requestAnimationFrame(() =>
+      formRef.current?.scrollIntoView({ block: "start" }),
+    );
+  };
+
+  const goNext = () => {
+    const first = problems.find((p) => p.section === step);
+    if (first) {
+      setChecked((prev) => ({ ...prev, [step]: true }));
+      goToField(first.id);
+      return;
+    }
+    showStep(step + 1);
+  };
 
   const onSubmit = (event) => {
+    event.preventDefault();
     setTried(true);
-    handleSubmit(event);
-    if (missing.length) {
-      const field = document.getElementById(missing[0][1]);
-      field?.scrollIntoView({ behavior: "smooth", block: "center" });
-      field?.focus({ preventScroll: true });
+    if (problems.length) {
+      goToField(problems[0].id);
+      return;
     }
+    handleSubmit(event);
   };
 
   const handleGstinChange = (raw) => {
@@ -239,17 +351,20 @@ export default function AddClub({
     MINI_SITE_SECTIONS.find((page) => page.key === pageKey) ||
     MINI_SITE_SECTIONS[0];
 
+  const color = (value, fallback) => (isValidHex(value || "") ? value : fallback);
+  const hero = form.heroBackgroundImage?.url;
+
   const submitLabel = editorMode === "create" ? "Create Club" : "Save Club";
 
   const steps = [
-    [1, "Basics", "Required"],
-    [2, "Fees & Billing", "Required"],
-    [3, "Gallery", "Optional"],
-    [4, "Mini-site Pages", "Optional"],
+    [1, "Basics"],
+    [2, "Fees & Billing"],
+    [3, "Gallery"],
+    [4, "Mini-site Pages"],
   ];
 
   return (
-    <form className="admin-club-editor" noValidate onSubmit={onSubmit}>
+    <form className="admin-club-editor" noValidate ref={formRef} onBlur={handleBlur} onSubmit={onSubmit}>
       <div className="admin-club-editor-header">
         <div className="admin-club-editor-title">
           <button
@@ -268,27 +383,44 @@ export default function AddClub({
                 : `Edit Club — ${form.name || "Club"}`}
             </h2>
             <p>
-              Basics and billing are required. Gallery and mini-site pages are
-              optional.
+              All fields are required. Complete the four steps.
             </p>
           </div>
+        </div>
+        <div className="admin-club-progress">
+          <div
+            aria-label="Form completion"
+            aria-valuemax="100"
+            aria-valuemin="0"
+            aria-valuenow={progress}
+            className="admin-club-progress-track"
+            role="progressbar"
+          >
+            <span style={{ width: `${progress}%` }} />
+          </div>
+          <strong>{formatNumber(progress)}% complete</strong>
         </div>
       </div>
 
       <nav aria-label="Form sections" className="admin-club-steps">
-        {steps.map(([number, label, note]) => (
+        {steps.map(([number, label]) => (
           <button
-            className={`admin-club-step${sectionDone[number] ? " is-done" : ""}`}
+            aria-current={step === number ? "step" : undefined}
+            className={`admin-club-step${left(number) ? "" : " is-done"}`}
             key={number}
-            onClick={() => jumpTo(`club-section-${number}`)}
+            onClick={() => showStep(number)}
             type="button"
           >
             <span className="admin-club-step-mark">
-              {sectionDone[number] ? "✓" : number}
+              {left(number) ? number : "✓"}
             </span>
             <span>
               <strong>{label}</strong>
-              <small>{note}</small>
+              <small>
+                {left(number)
+                  ? `${total(number) - left(number)} of ${total(number)} filled`
+                  : "Complete"}
+              </small>
             </span>
           </button>
         ))}
@@ -303,7 +435,7 @@ export default function AddClub({
       <div className="admin-club-layout">
         <div className="admin-club-editor-grid">
           {/* SECTION 1: BASICS & BRANDING */}
-          <section className="admin-club-section-card" id="club-section-1">
+          <section className="admin-club-section-card" hidden={step !== 1} id="club-section-1">
             <SectionHead
               icon={Building2}
               text="Public profile, logo and theme colors."
@@ -316,14 +448,14 @@ export default function AddClub({
                   Club Name <b>*</b>
                 </label>
                 <input
-                  aria-invalid={invalid("club-name")}
+                  {...a11y("club-name")}
                   id="club-name"
                   onChange={(event) => handleNameChange(event.target.value)}
                   placeholder="e.g. Bandra Gymkhana"
                   type="text"
                   value={form.name}
                 />
-                {requiredNote("club-name")}
+                {note("club-name")}
               </div>
 
               <div className="admin-club-field">
@@ -331,7 +463,7 @@ export default function AddClub({
                   URL Slug <b>*</b>
                 </label>
                 <input
-                  aria-invalid={invalid("club-slug")}
+                  {...a11y("club-slug")}
                   id="club-slug"
                   onChange={(event) => handleSlugChange(event.target.value)}
                   placeholder="e.g. bandra-gymkhana"
@@ -341,11 +473,11 @@ export default function AddClub({
                 <small>
                   Public URL preview: /clubs/{form.slug || "your-club-slug"}
                 </small>
-                {requiredNote("club-slug")}
+                {note("club-slug")}
               </div>
 
               <div className="admin-club-field admin-club-field-full">
-                <label htmlFor="club-logo">Club Logo</label>
+                <label htmlFor="club-logo">Club Logo<Star /></label>
                 <div className="admin-club-header-logo">
                   <div className="admin-club-logo-preview">
                     {form.logo?.url ? (
@@ -357,6 +489,7 @@ export default function AddClub({
                   <div className="admin-club-header-logo-controls">
                     <input
                       accept="image/*"
+                      {...a11y("club-logo")}
                       className="admin-club-file-input"
                       id="club-logo"
                       onChange={handleLogoUpload}
@@ -374,6 +507,7 @@ export default function AddClub({
                     )}
                   </div>
                 </div>
+                {note("club-logo")}
               </div>
 
               <div className="admin-club-field">
@@ -391,7 +525,7 @@ export default function AddClub({
                     value={primary}
                   />
                   <input
-                    aria-invalid={invalid("club-primary-hex")}
+                    {...a11y("club-primary-hex")}
                     id="club-primary-hex"
                     onChange={(event) =>
                       updateField("primaryColor", event.target.value)
@@ -401,7 +535,7 @@ export default function AddClub({
                     value={form.primaryColor}
                   />
                 </div>
-                {requiredNote("club-primary-hex")}
+                {note("club-primary-hex")}
               </div>
 
               <div className="admin-club-field">
@@ -419,7 +553,7 @@ export default function AddClub({
                     value={secondary}
                   />
                   <input
-                    aria-invalid={invalid("club-secondary-hex")}
+                    {...a11y("club-secondary-hex")}
                     id="club-secondary-hex"
                     onChange={(event) =>
                       updateField("secondaryColor", event.target.value)
@@ -429,17 +563,19 @@ export default function AddClub({
                     value={form.secondaryColor}
                   />
                 </div>
-                {requiredNote("club-secondary-hex")}
+                {note("club-secondary-hex")}
               </div>
 
               <div className="admin-club-field admin-club-field-full">
-                <label htmlFor="club-theme">Theme (optional)</label>
+                <label htmlFor="club-theme">Theme<Star /></label>
                 <input
                   id="club-theme"
+                  {...a11y("club-theme")}
                   onChange={(event) => updateField("theme", event.target.value)}
                   type="text"
                   value={form.theme || ""}
                 />
+                {note("club-theme")}
               </div>
             </div>
 
@@ -453,7 +589,10 @@ export default function AddClub({
               >
                 <div className="admin-club-accordion-label">
                   <SlidersHorizontal size={16} />
-                  Advanced Branding (optional)
+                  Advanced Branding
+                  <span className="admin-club-badge">
+                    {fields.slice(6, 18).filter(([, id]) => problemById[id]).length || "✓"}
+                  </span>
                 </div>
                 {advancedOpen ? (
                   <ChevronDown size={17} />
@@ -466,9 +605,10 @@ export default function AddClub({
                 <div className="admin-club-accordion-body">
                   <div className="admin-club-form-grid admin-club-adv-grid">
                     <div className="admin-club-field admin-club-field-full">
-                      <label htmlFor="club-instagram">Instagram URL</label>
+                      <label htmlFor="club-instagram">Instagram URL<Star /></label>
                       <input
                         id="club-instagram"
+                        {...a11y("club-instagram")}
                         onChange={(event) =>
                           updateField("instagramUrl", event.target.value)
                         }
@@ -476,9 +616,11 @@ export default function AddClub({
                         type="url"
                         value={form.instagramUrl || ""}
                       />
+                {note("club-instagram")}
                     </div>
                     <ColorField
                       id="club-accent"
+                      error={errorFor("club-accent")}
                       isValidHex={isValidHex}
                       label="Accent Color"
                       onChange={(value) => updateField("accentColor", value)}
@@ -486,6 +628,7 @@ export default function AddClub({
                     />
                     <ColorField
                       id="club-text-color"
+                      error={errorFor("club-text-color")}
                       isValidHex={isValidHex}
                       label="Text Color"
                       onChange={(value) => updateField("textColor", value)}
@@ -493,6 +636,7 @@ export default function AddClub({
                     />
                     <ColorField
                       id="club-surface-color"
+                      error={errorFor("club-surface-color")}
                       isValidHex={isValidHex}
                       label="Surface Color"
                       onChange={(value) => updateField("surfaceColor", value)}
@@ -500,6 +644,7 @@ export default function AddClub({
                     />
                     <ColorField
                       id="club-btn-text-color"
+                      error={errorFor("club-btn-text-color")}
                       isValidHex={isValidHex}
                       label="Button Text Color"
                       onChange={(value) => updateField("buttonTextColor", value)}
@@ -507,37 +652,43 @@ export default function AddClub({
                     />
                     <ColorField
                       id="club-btn-hover-color"
+                      error={errorFor("club-btn-hover-color")}
                       isValidHex={isValidHex}
                       label="Button Hover Color"
                       onChange={(value) => updateField("buttonHoverColor", value)}
                       value={form.buttonHoverColor}
                     />
                     <div className="admin-club-field">
-                      <label htmlFor="club-body-font">Body Font Family</label>
+                      <label htmlFor="club-body-font">Body Font Family<Star /></label>
                       <input
                         id="club-body-font"
+                        {...a11y("club-body-font")}
                         onChange={(event) =>
                           updateField("bodyFont", event.target.value)
                         }
                         type="text"
                         value={form.bodyFont || ""}
                       />
+                {note("club-body-font")}
                       <label htmlFor="club-btn-radius">
-                        Button Border Radius
+                        Button Border Radius<Star />
                       </label>
                       <input
                         id="club-btn-radius"
+                        {...a11y("club-btn-radius")}
                         onChange={(event) =>
                           updateField("buttonRadius", event.target.value)
                         }
                         type="text"
                         value={form.buttonRadius || ""}
                       />
+                {note("club-btn-radius")}
                     </div>
 
                     <div className="admin-club-bg-grid admin-club-field-full">
                       <BackgroundField
                         id="club-page-bg"
+                      error={errorFor("club-page-bg")}
                         image={form.pageBackgroundImage}
                         label="Page Background Image"
                         onImage={(value) => updateField("pageBackgroundImage", value)}
@@ -546,6 +697,7 @@ export default function AddClub({
                       />
                       <BackgroundField
                         id="club-hero-bg"
+                      error={errorFor("club-hero-bg")}
                         image={form.heroBackgroundImage}
                         label="Hero Background Image"
                         onImage={(value) => updateField("heroBackgroundImage", value)}
@@ -554,6 +706,7 @@ export default function AddClub({
                       />
                       <BackgroundField
                         id="club-footer-bg"
+                      error={errorFor("club-footer-bg")}
                         image={form.footerBackgroundImage}
                         label="Footer Background Image"
                         onImage={(value) => updateField("footerBackgroundImage", value)}
@@ -563,10 +716,11 @@ export default function AddClub({
                     </div>
 
                     <div className="admin-club-field admin-club-field-full">
-                      <label htmlFor="club-custom-css">Custom CSS</label>
+                      <label htmlFor="club-custom-css">Custom CSS<Star /></label>
                       <textarea
                         className="admin-club-custom-css"
                         id="club-custom-css"
+                        {...a11y("club-custom-css")}
                         onChange={(event) =>
                           updateField("customCss", event.target.value)
                         }
@@ -574,6 +728,7 @@ export default function AddClub({
                         spellCheck={false}
                         value={form.customCss || ""}
                       />
+                {note("club-custom-css")}
                     </div>
                   </div>
                 </div>
@@ -582,7 +737,7 @@ export default function AddClub({
           </section>
 
           {/* SECTION 2: TABLE FEES & BILLING */}
-          <section className="admin-club-section-card" id="club-section-2">
+          <section className="admin-club-section-card" hidden={step !== 2} id="club-section-2">
             <SectionHead
               icon={ReceiptText}
               text="Used for table bookings and GST invoices. Billing details are not shown on your public website."
@@ -597,7 +752,7 @@ export default function AddClub({
                     Table MDR % <b>*</b>
                   </label>
                   <input
-                    aria-invalid={invalid("club-mdr")}
+                    {...a11y("club-mdr")}
                     id="club-mdr"
                     min="0"
                     onChange={(event) =>
@@ -609,7 +764,7 @@ export default function AddClub({
                     value={form.tableMdr}
                   />
                   <small>Applies to every table booking for this club.</small>
-                  {requiredNote("club-mdr")}
+                  {note("club-mdr")}
                 </div>
 
                 <div className="admin-club-field">
@@ -617,7 +772,7 @@ export default function AddClub({
                     Table GST % (Included In Table Price) <b>*</b>
                   </label>
                   <input
-                    aria-invalid={invalid("club-gst")}
+                    {...a11y("club-gst")}
                     id="club-gst"
                     min="0"
                     onChange={(event) =>
@@ -629,7 +784,7 @@ export default function AddClub({
                     value={form.tableGst}
                   />
                   <small>Already inside the table price, not added on top.</small>
-                  {requiredNote("club-gst")}
+                  {note("club-gst")}
                 </div>
               </div>
               <p className="admin-club-example">
@@ -645,7 +800,7 @@ export default function AddClub({
                   GSTIN <b>*</b>
                 </label>
                 <input
-                  aria-invalid={invalid("billing-gstin")}
+                  {...a11y("billing-gstin")}
                   id="billing-gstin"
                   maxLength={15}
                   onChange={(event) => handleGstinChange(event.target.value)}
@@ -653,7 +808,7 @@ export default function AddClub({
                   value={form.billing.gstin}
                 />
                 <small>15 characters. PAN and State fill in from this.</small>
-                {requiredNote("billing-gstin")}
+                {note("billing-gstin")}
               </div>
 
               <div className="admin-club-field">
@@ -661,7 +816,7 @@ export default function AddClub({
                   PAN <b>*</b>
                 </label>
                 <input
-                  aria-invalid={invalid("billing-pan")}
+                  {...a11y("billing-pan")}
                   id="billing-pan"
                   maxLength={10}
                   onChange={(event) =>
@@ -671,14 +826,15 @@ export default function AddClub({
                   value={form.billing.pan}
                 />
                 <small>10 characters, uppercase.</small>
-                {requiredNote("billing-pan")}
+                {note("billing-pan")}
               </div>
 
               <div className="admin-club-field">
-                <label htmlFor="billing-display-name">Club Display Name</label>
+                <label htmlFor="billing-display-name">Club Display Name<Star /></label>
                 <input
-                  disabled={editorMode === "edit"}
+                  disabled={editorMode === "edit" && Boolean(form.billing.displayName)}
                   id="billing-display-name"
+                  {...a11y("billing-display-name")}
                   onChange={(event) =>
                     updateBilling("displayName", event.target.value)
                   }
@@ -687,6 +843,7 @@ export default function AddClub({
                   value={form.billing.displayName}
                 />
                 <small>Cannot be changed after the club is created.</small>
+                {note("billing-display-name")}
               </div>
 
               <div className="admin-club-field">
@@ -694,7 +851,7 @@ export default function AddClub({
                   Legal Business Name <b>*</b>
                 </label>
                 <input
-                  aria-invalid={invalid("billing-legal-name")}
+                  {...a11y("billing-legal-name")}
                   id="billing-legal-name"
                   onChange={(event) =>
                     updateBilling("legalName", event.target.value)
@@ -704,7 +861,7 @@ export default function AddClub({
                   value={form.billing.legalName}
                 />
                 <small>As on GST registration.</small>
-                {requiredNote("billing-legal-name")}
+                {note("billing-legal-name")}
               </div>
 
               <div className="admin-club-field admin-club-field-full">
@@ -712,7 +869,7 @@ export default function AddClub({
                   Registered Address <b>*</b>
                 </label>
                 <textarea
-                  aria-invalid={invalid("billing-address")}
+                  {...a11y("billing-address")}
                   id="billing-address"
                   onChange={(event) =>
                     updateBilling("address", event.target.value)
@@ -720,7 +877,7 @@ export default function AddClub({
                   rows={3}
                   value={form.billing.address || ""}
                 />
-                {requiredNote("billing-address")}
+                {note("billing-address")}
               </div>
 
               <div className="admin-club-field admin-club-field-full">
@@ -728,7 +885,7 @@ export default function AddClub({
                   State <b>*</b>
                 </label>
                 <input
-                  aria-invalid={invalid("billing-state")}
+                  {...a11y("billing-state")}
                   id="billing-state"
                   onChange={(event) => updateBilling("state", event.target.value)}
                   placeholder="e.g. Maharashtra"
@@ -736,16 +893,16 @@ export default function AddClub({
                   value={form.billing.state || ""}
                 />
                 <small>Place of supply for GST invoices.</small>
-                {requiredNote("billing-state")}
+                {note("billing-state")}
               </div>
             </div>
           </section>
 
           {/* SECTION 3: BRANDING GALLERY */}
-          <section className="admin-club-section-card" id="club-section-3">
+          <section className="admin-club-section-card" hidden={step !== 3} id="club-section-3">
             <SectionHead
               icon={ImagePlus}
-              text="Up to 10 images for your public club page. Drag to reorder."
+              text="At least 1 and up to 10 images for your public club page. Drag to reorder."
               title="Branding Gallery"
             >
               <div className="admin-club-gallery-count">
@@ -796,12 +953,15 @@ export default function AddClub({
                 multiple
                 onChange={handleGalleryUpload}
                 type="file"
+                id="club-gallery"
+                {...a11y("club-gallery")}
               />
             </label>
+            {note("club-gallery")}
           </section>
 
           {/* SECTION 4: MINI-SITE PAGES (one page at a time) */}
-          <section className="admin-club-section-card" id="club-section-4">
+          <section className="admin-club-section-card" hidden={step !== 4} id="club-section-4">
             <SectionHead
               icon={Globe}
               text="Choose a page, then write its title and content."
@@ -811,13 +971,15 @@ export default function AddClub({
             <div className="admin-club-tabs">
               {MINI_SITE_SECTIONS.map((page) => {
                 const filled =
-                  form.miniSite[page.key]?.title ||
-                  form.miniSite[page.key]?.content;
+                  !problemById[`page-${page.key}-title`] &&
+                  !problemById[`page-${page.key}-content`];
 
                 return (
                   <button
                     aria-pressed={page.key === activePage?.key}
-                    className="admin-club-tab"
+                    className={`admin-club-tab${
+                      tried && !filled ? " has-error" : ""
+                    }`}
                     key={page.key}
                     onClick={() => setPageKey(page.key)}
                     type="button"
@@ -831,28 +993,37 @@ export default function AddClub({
 
             {activePage && (
               <div className="admin-club-minisite-card" key={activePage.key}>
-                <input
-                  aria-label={`${activePage.label} Page Title`}
-                  onChange={(event) =>
-                    updateMiniSite(activePage.key, "title", event.target.value)
-                  }
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.preventDefault();
-                  }}
-                  placeholder="Page Title"
-                  type="text"
-                  value={form.miniSite[activePage.key]?.title || ""}
-                />
+                {["title", "content"].map((part) => {
+                  const id = `page-${activePage.key}-${part}`;
+                  const Tag = part === "title" ? "input" : "textarea";
+                  const label = part === "title" ? "Page Title" : "Page Content";
 
-                <textarea
-                  aria-label={`${activePage.label} Page Content`}
-                  onChange={(event) =>
-                    updateMiniSite(activePage.key, "content", event.target.value)
-                  }
-                  placeholder="Page Content"
-                  rows={7}
-                  value={form.miniSite[activePage.key]?.content || ""}
-                />
+                  return (
+                    <div className="admin-club-field" key={part}>
+                      <label htmlFor={id}>
+                        {label}
+                        <Star />
+                      </label>
+                      <Tag
+                        {...a11y(id)}
+                        id={id}
+                        onChange={(event) =>
+                          updateMiniSite(activePage.key, part, event.target.value)
+                        }
+                        onKeyDown={(event) => {
+                          if (part === "title" && event.key === "Enter") {
+                            event.preventDefault();
+                          }
+                        }}
+                        placeholder={label}
+                        rows={part === "content" ? 7 : undefined}
+                        type={part === "title" ? "text" : undefined}
+                        value={form.miniSite[activePage.key]?.[part] || ""}
+                      />
+                      {note(id)}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -865,6 +1036,14 @@ export default function AddClub({
             className="admin-club-preview-card"
             style={{ background: primary, color: secondary }}
           >
+            {hero && (
+              <img
+                alt=""
+                className="admin-club-preview-hero"
+                src={hero}
+                style={{ opacity: form.heroBackgroundOpacity ?? 1 }}
+              />
+            )}
             <div
               className="admin-club-preview-logo"
               style={{ background: secondary, color: primary }}
@@ -875,9 +1054,32 @@ export default function AddClub({
                 (form.name || "?").charAt(0).toUpperCase()
               )}
             </div>
-            <h4 style={{ color: secondary }}>{form.name || "Your club name"}</h4>
+            <h4 style={{ color: color(form.textColor, secondary) }}>
+              {form.name || "Your club name"}
+            </h4>
             <span>/clubs/{form.slug || "your-club-slug"}</span>
+            {/* <span
+              className="admin-club-preview-cta"
+              style={{
+                background: color(form.accentColor, secondary),
+                color: color(form.buttonTextColor, primary),
+                borderRadius: form.buttonRadius || "999px",
+              }}
+            >
+              Book a table
+            </span> */}
           </div>
+
+          {problems.length > 0 && (
+            <div className="admin-club-todo">
+              <strong>Still needed ({problems.length})</strong>
+              {problems.slice(0, 5).map((item) => (
+                <button key={item.id} onClick={() => goToField(item.id)} type="button">
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
         </aside>
       </div>
 
@@ -897,9 +1099,9 @@ export default function AddClub({
         </label>
 
         <span aria-live="polite" className="admin-club-remaining">
-          {missing.length
-            ? `${missing.length} required ${missing.length === 1 ? "field" : "fields"} left`
-            : "All required fields are filled"}
+          {problems.length
+            ? `${problems.length} ${problems.length === 1 ? "field" : "fields"} left`
+            : "All fields are complete"}
         </span>
 
         <button
@@ -909,10 +1111,33 @@ export default function AddClub({
         >
           Cancel
         </button>
-        <button className="admin-primary-button" type="submit">
-          <Plus size={16} />
-          {submitLabel}
-        </button>
+        {step > 1 && (
+          <button
+            className="admin-club-cancel-btn"
+            key="back"
+            onClick={() => showStep(step - 1)}
+            type="button"
+          >
+            Back
+          </button>
+        )}
+        {step < 4 && (
+          <button
+            className="admin-primary-button"
+            key="next"
+            onClick={goNext}
+            type="button"
+          >
+            Next
+            <ChevronRight size={16} />
+          </button>
+        )}
+        {(step === 4 || editorMode === "edit") && (
+          <button className="admin-primary-button" key="save" type="submit">
+            <Plus size={16} />
+            {submitLabel}
+          </button>
+        )}
       </div>
     </form>
   );
