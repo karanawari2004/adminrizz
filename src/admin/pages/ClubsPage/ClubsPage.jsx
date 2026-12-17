@@ -8,13 +8,13 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import AdminHeading from "../../AdminHeading";
 import { formatNumber, useLocaleChange } from "../../locale";
 import { clubs as seedClubs } from "../../data";
 import "./ClubsPage.css";
 import AddClub from "./AddClub";
+import ClubCatalog, { SAMPLE_CATALOG } from "./ClubCatalog";
 
 /* Default brand colors (Almost Black Plum theme) */
 const DEFAULT_PRIMARY = "#2a1430";
@@ -131,7 +131,8 @@ export default function ClubsPage() {
   const [dragIndex, setDragIndex] = useState(null);
   const [form, setForm] = useState(createEmptyForm);
   const [error, setError] = useState("");
-  const [catalogClub, setCatalogClub] = useState(null);
+  const [catalogClub, setCatalogClub] = useState(null); // club whose Add-ons page is open
+  const [catalogs, setCatalogs] = useState({}); // items saved per club id
 
   const query = search.trim().toLowerCase();
   const visibleClubs = clubs.filter((club) =>
@@ -381,10 +382,21 @@ export default function ClubsPage() {
       <AdminHeading
         parent="Club Management"
         section="Events"
-        title="Club Management"
+        title={catalogClub ? "Event Catalog" : "Club Management"}
       />
 
-      {!editorMode ? (
+      {catalogClub ? (
+        /* ADD-ONS / PRE-ORDER PAGE */
+        <ClubCatalog
+          key={catalogClub.id}
+          club={catalogClub}
+          catalog={catalogs[catalogClub.id] || SAMPLE_CATALOG}
+          onChange={(next) =>
+            setCatalogs((prev) => ({ ...prev, [catalogClub.id]: next }))
+          }
+          onBack={() => setCatalogClub(null)}
+        />
+      ) : !editorMode ? (
         <>
           {/* SUMMARY CARDS */}
           <div className="admin-clubs-stats">
@@ -529,12 +541,14 @@ export default function ClubsPage() {
                         </button>
 
                         <button
+                          aria-label={`Actions for ${club.name}`}
                           className="admin-catalog-action-btn"
                           onClick={() => setCatalogClub(club)}
+                          title="Add-ons and pre-order items"
                           type="button"
                         >
                           <LayoutGrid size={14} />
-                          Catalog
+                          Actions
                         </button>
 
                         <button
@@ -590,125 +604,6 @@ export default function ClubsPage() {
           updateBilling={updateBilling}
           updateMiniSite={updateMiniSite}
         />
-      )}
-
-      {/* CLUB CATALOG OVERVIEW MODAL */}
-      {catalogClub && (
-        <div
-          className="admin-club-modal-overlay"
-          onClick={() => setCatalogClub(null)}
-          role="presentation"
-        >
-          <section
-            aria-labelledby="club-catalog-title"
-            aria-modal="true"
-            className="admin-club-modal"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-          >
-            <div className="admin-club-modal-head">
-              <div className="admin-club-modal-title">
-                <div aria-hidden="true" className="admin-club-section-icon">
-                  <LayoutGrid size={18} />
-                </div>
-                <div>
-                  <h2 id="club-catalog-title">{catalogClub.name} — Catalog</h2>
-                  <p>Slug: /{catalogClub.slug}</p>
-                </div>
-              </div>
-
-              <button
-                aria-label="Close catalog overview"
-                className="admin-club-modal-close"
-                onClick={() => setCatalogClub(null)}
-                type="button"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="admin-club-modal-body">
-              <div className="admin-club-catalog-grid">
-                <div className="admin-club-catalog-item">
-                  <span>Brand Colors</span>
-                  <div className="admin-club-colors-cell">
-                    <div
-                      className="admin-color-swatch"
-                      style={{ backgroundColor: catalogClub.primaryColor }}
-                    />
-                    <div
-                      className="admin-color-swatch"
-                      style={{ backgroundColor: catalogClub.secondaryColor }}
-                    />
-                  </div>
-                </div>
-
-                <div className="admin-club-catalog-item">
-                  <span>Table Fees</span>
-                  <strong>
-                    MDR {catalogClub.tableMdr}% · GST {catalogClub.tableGst}%
-                  </strong>
-                </div>
-
-                <div className="admin-club-catalog-item">
-                  <span>Legal Entity</span>
-                  <strong>
-                    {catalogClub.billing?.legalName || catalogClub.name}
-                  </strong>
-                </div>
-
-                <div className="admin-club-catalog-item">
-                  <span>GSTIN / PAN</span>
-                  <strong>
-                    {catalogClub.billing?.gstin || "—"} /{" "}
-                    {catalogClub.billing?.pan || "—"}
-                  </strong>
-                </div>
-
-                <div className="admin-club-catalog-item">
-                  <span>Branding Gallery</span>
-                  <strong>{catalogClub.gallery?.length || 0} / 10 Images</strong>
-                </div>
-
-                <div className="admin-club-catalog-item">
-                  <span>Mini-site Pages</span>
-                  <strong>
-                    {
-                      MINI_SITE_SECTIONS.filter(
-                        (s) =>
-                          catalogClub.miniSite?.[s.key]?.title ||
-                          catalogClub.miniSite?.[s.key]?.content,
-                      ).length
-                    }{" "}
-                    / {MINI_SITE_SECTIONS.length} Configured
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="admin-club-modal-footer">
-              <button
-                className="admin-club-cancel-btn"
-                onClick={() => setCatalogClub(null)}
-                type="button"
-              >
-                Close
-              </button>
-              <button
-                className="admin-primary-button"
-                onClick={() => {
-                  const target = catalogClub;
-                  setCatalogClub(null);
-                  openEditView(target);
-                }}
-                type="button"
-              >
-                <Pencil size={15} />
-                Edit Club
-              </button>
-            </div>
-          </section>
-        </div>
       )}
     </div>
   );

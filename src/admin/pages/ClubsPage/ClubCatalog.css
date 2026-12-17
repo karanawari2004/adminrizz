@@ -1,0 +1,175 @@
+/* =========================================================
+   ADD-ONS / PRE-ORDER PAGE
+   Uses the --club-* colours from ClubsPage.css
+========================================================= */
+
+/* ---------- Popup colours in dark mode ----------
+   The popup is added to <body>, outside the part of the app that
+   carries data-theme="dark", so it has to look for it here. */
+:root:has([data-theme="dark"] .admin-clubs-page) .admin-club-modal-overlay,
+:root:has(.admin-clubs-page[data-theme="dark"]) .admin-club-modal-overlay {
+  --club-card: #0b090b;
+  --club-glow: rgba(205, 150, 200, 0.4);
+  --club-fg: #f4eef3;
+  --club-muted: #a998a5;
+  --club-line: rgba(255, 255, 255, 0.1);
+  --club-edge: rgba(255, 255, 255, 0.08);
+  --club-pill-line: rgba(255, 255, 255, 0.4);
+  --club-pa1: #d8a8d3;
+  --club-pa2: #6e4a6b;
+  --club-pa-fg: #ffffff;
+  --club-field: #120e12;
+  --club-hl: rgba(216, 168, 211, 0.12);
+  --club-accent: #d9a3d6;
+  --club-pos: #6fe0a8;
+  --club-neg: #ff8aa0;
+  --club-pop: 0 34px 60px -18px rgba(0, 0, 0, 0.9);
+  --club-overlay: rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+/* ---------- Card ---------- */
+.cc-card, .cc-modal {
+  border: 1px solid var(--club-line);
+  border-radius: 24px;
+  background: radial-gradient(120% 70% at 0% 0%, var(--club-glow), transparent 60%), var(--club-card);
+  box-shadow: inset 0 1px 0 var(--club-edge), var(--club-shadow);
+  color: var(--club-fg);
+  font-family: var(--club-f-b);
+}
+.cc-card { position: relative; padding: 24px; animation: club-rise 0.6s var(--club-ease) backwards; }
+.cc-card *, .cc-modal * { box-sizing: border-box; }
+.cc-card h2, .cc-modal h2 { margin: 0; font-family: var(--club-f-d); font-weight: 500; line-height: 1.25; color: var(--club-fg); }
+.cc-card h2 { font-size: 1.6rem; }
+.cc-modal h2 { font-size: 1.3rem; }
+.cc-card p, .cc-modal p { margin: 4px 0 0; font-size: 0.82rem; color: var(--club-muted); }
+
+.cc-head, .cc-bar, .cc-title, .cc-actions, .cc-item { display: flex; align-items: center; gap: 14px; }
+.cc-head, .cc-bar { justify-content: space-between; flex-wrap: wrap; }
+.cc-head { padding-bottom: 20px; border-bottom: 1px solid var(--club-line); }
+.cc-bar { margin: 20px 0 10px; }
+
+/* ---------- Buttons ---------- */
+.cc-card .cc-btn, .cc-card .cc-icon, .cc-card .cc-tabs button,
+.cc-modal .cc-btn, .cc-modal .cc-icon {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  margin: 0; border: 1px solid var(--club-line); border-radius: 999px;
+  background: var(--club-field); color: var(--club-fg);
+  font: inherit; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: transform 0.3s var(--club-ease), background 0.3s, border-color 0.3s, box-shadow 0.3s, filter 0.3s;
+}
+.cc-card .cc-btn, .cc-modal .cc-btn { height: 44px; padding: 0 22px; font-size: 0.88rem; }
+.cc-card .cc-btn.small { height: 36px; padding: 0 14px; font-size: 0.8rem; }
+.cc-card .cc-icon, .cc-modal .cc-icon { width: 36px; height: 36px; flex: none; padding: 0; }
+.cc-card .cc-btn:hover, .cc-card .cc-icon:hover,
+.cc-modal .cc-btn:hover, .cc-modal .cc-icon:hover { border-color: var(--club-accent); background: var(--club-hl); transform: translateY(-2px); }
+
+.cc-card .cc-btn.solid, .cc-modal .cc-btn.solid {
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--club-pa1), var(--club-pa2));
+  color: var(--club-pa-fg); font-weight: 600;
+  box-shadow: 0 12px 24px -14px var(--club-pa1);
+}
+.cc-card .cc-btn.solid:hover, .cc-modal .cc-btn.solid:hover { border-color: transparent; background: linear-gradient(120deg, var(--club-pa1), var(--club-pa2)); filter: brightness(1.08); }
+
+.cc-card .danger { color: var(--club-neg); border-color: color-mix(in srgb, var(--club-neg) 45%, transparent); }
+.cc-card .danger:hover { border-color: var(--club-neg); background: color-mix(in srgb, var(--club-neg) 14%, transparent); }
+.cc-card button:focus-visible, .cc-modal button:focus-visible { outline: 2px solid var(--club-accent); outline-offset: 2px; }
+
+/* ---------- Tabs ---------- */
+.cc-tabs { display: inline-flex; gap: 4px; padding: 5px; border: 1px solid var(--club-line); border-radius: 999px; background: var(--club-field); }
+.cc-card .cc-tabs button { height: 38px; padding: 0 8px 0 18px; border: 0; background: transparent; color: var(--club-muted); font-size: 0.86rem; }
+.cc-card .cc-tabs button:hover { color: var(--club-fg); }
+.cc-card .cc-tabs button.on { background: linear-gradient(120deg, var(--club-pa1), var(--club-pa2)); color: var(--club-pa-fg); font-weight: 600; }
+.cc-tabs b { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--club-hl); font-size: 0.72rem; }
+.cc-tabs button.on b { background: rgba(255, 255, 255, 0.28); }
+
+/* ---------- Search ---------- */
+.cc-search { display: flex; flex: 1 1 220px; max-width: 340px; align-items: center; gap: 10px; height: 48px; padding: 0 18px; border: 1px solid var(--club-line); border-radius: 999px; background: var(--club-field); color: var(--club-muted); transition: border-color 0.3s, box-shadow 0.3s; }
+.cc-search:focus-within { border-color: var(--club-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--club-accent) 20%, transparent); }
+.cc-card .cc-search input { flex: 1; min-width: 0; height: auto; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--club-fg); font: inherit; }
+
+/* ---------- Table: each item is its own row card ---------- */
+.cc-card .cc-table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0 8px; background: transparent; text-align: left; }
+.cc-card .cc-table th { padding: 6px 16px; border: 0; background: transparent; color: var(--club-muted); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.cc-card .cc-table td { padding: 12px 16px; border: 0; border-top: 1px solid var(--club-line); border-bottom: 1px solid var(--club-line); background: color-mix(in srgb, var(--club-field) 85%, transparent); color: var(--club-fg); transition: background 0.3s, border-color 0.3s; }
+.cc-card .cc-table td:first-child { border-left: 1px solid var(--club-line); border-radius: 18px 0 0 18px; }
+.cc-card .cc-table td:last-child { border-right: 1px solid var(--club-line); border-radius: 0 18px 18px 0; }
+.cc-card .cc-table tbody tr:hover td { border-color: color-mix(in srgb, var(--club-accent) 50%, transparent); background: var(--club-hl); }
+.cc-card .cc-table td[data-label="Price"] { font-family: var(--club-f-d); font-size: 1.1rem; font-weight: 500; }
+.cc-table tr.off .cc-item, .cc-table tr.off td[data-label="Price"] { opacity: 0.45; }
+
+.cc-thumb { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 16px; object-fit: cover; background: linear-gradient(135deg, var(--club-pa1), var(--club-pa2)); color: var(--club-pa-fg); font-family: var(--club-f-d); font-size: 1.35rem; box-shadow: 0 10px 18px -12px var(--club-pa1); }
+.cc-item strong { display: block; font-size: 0.95rem; font-weight: 600; }
+.cc-item small { display: block; color: var(--club-muted); }
+
+.cc-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--club-line); border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--club-muted); }
+.cc-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.cc-pill.live { color: var(--club-pos); border-color: color-mix(in srgb, var(--club-pos) 40%, transparent); background: color-mix(in srgb, var(--club-pos) 12%, transparent); }
+.cc-actions { flex-wrap: wrap; gap: 8px; }
+.cc-card .cc-table .cc-empty { padding: 36px; border: 1px dashed var(--club-pill-line); border-radius: 18px; text-align: center; color: var(--club-muted); }
+
+/* ---------- Empty state ---------- */
+.cc-blank { display: grid; justify-items: center; gap: 10px; margin-top: 10px; padding: 44px 16px; border: 1px dashed var(--club-pill-line); border-radius: 20px; text-align: center; }
+.cc-blank > span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: var(--club-hl); color: var(--club-accent); }
+.cc-blank p { margin: 0 0 8px; }
+
+/* ---------- Popup ---------- */
+.cc-modal { width: 100%; max-width: 500px; max-height: 100%; overflow-y: auto; box-shadow: inset 0 1px 0 var(--club-edge), var(--club-pop); animation: club-pop-in 0.4s var(--club-ease); scrollbar-width: thin; }
+.cc-modal-head, .cc-modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 20px 24px; }
+.cc-modal-head { border-bottom: 1px solid var(--club-line); }
+.cc-modal-foot { justify-content: flex-end; border-top: 1px solid var(--club-line); }
+.cc-modal-body { display: grid; gap: 16px; padding: 20px 24px; }
+.cc-modal label { display: grid; gap: 7px; margin: 0; font-size: 0.78rem; font-weight: 500; color: var(--club-muted); }
+
+.cc-modal input:not([type="checkbox"]), .cc-modal textarea {
+  width: 100%; height: auto; margin: 0; padding: 12px 15px;
+  border: 1px solid var(--club-line); border-radius: 14px; outline: 0;
+  background: var(--club-field); box-shadow: none; color: var(--club-fg);
+  font: inherit; font-size: 0.9rem;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.cc-modal textarea { resize: vertical; }
+.cc-modal input::placeholder, .cc-modal textarea::placeholder { color: var(--club-muted); opacity: 0.7; }
+.cc-modal input:not([type="checkbox"]):focus, .cc-modal textarea:focus { border-color: var(--club-accent); background: var(--club-field); box-shadow: 0 0 0 4px color-mix(in srgb, var(--club-accent) 20%, transparent); color: var(--club-fg); }
+
+.cc-modal input[type="file"] { padding: 7px 8px; font-size: 0.8rem; color: var(--club-muted); }
+.cc-modal input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 14px; border: 0; border-radius: 999px; background: linear-gradient(120deg, var(--club-pa1), var(--club-pa2)); color: var(--club-pa-fg); font: inherit; font-weight: 600; cursor: pointer; }
+
+.cc-image-row { display: flex; gap: 14px; }
+.cc-image-row > div { display: grid; flex: 1; gap: 8px; min-width: 0; }
+.cc-preview { display: grid; flex: none; place-items: center; width: 96px; height: 96px; overflow: hidden; border: 1px dashed var(--club-pill-line); border-radius: 18px; background: var(--club-hl); color: var(--club-accent); }
+.cc-preview img { width: 100%; height: 100%; object-fit: cover; }
+.cc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cc-modal .cc-check { display: flex; align-items: center; gap: 10px; padding: 12px 15px; border: 1px solid var(--club-line); border-radius: 14px; background: var(--club-field); font-size: 0.85rem; color: var(--club-fg); cursor: pointer; }
+.cc-modal .cc-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--club-pa2); }
+.cc-modal .cc-error { margin: 0; color: var(--club-neg); }
+
+/* keep the table in normal columns even if a global style changes it */
+@media (min-width: 701px) {
+  .cc-card .cc-table thead { display: table-header-group; }
+  .cc-card .cc-table tbody { display: table-row-group; }
+  .cc-card .cc-table tr { display: table-row; }
+  .cc-card .cc-table th, .cc-card .cc-table td { display: table-cell; vertical-align: middle; }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 700px) {
+  .cc-card { padding: 16px; }
+  .cc-search { max-width: none; flex-basis: 100%; }
+  .cc-card .cc-table, .cc-card .cc-table tbody, .cc-card .cc-table tr, .cc-card .cc-table td { display: block; }
+  .cc-card .cc-table thead { display: none; }
+  .cc-card .cc-table tr { margin-bottom: 10px; overflow: hidden; border: 1px solid var(--club-line); border-radius: 18px; background: var(--club-field); }
+  .cc-card .cc-table td, .cc-card .cc-table td:first-child, .cc-card .cc-table td:last-child { padding: 8px 14px; border: 0; border-radius: 0; background: transparent; }
+  .cc-card .cc-table td[data-label] { display: flex; align-items: center; justify-content: space-between; }
+  .cc-card .cc-table td[data-label]::before { content: attr(data-label); color: var(--club-muted); font-family: var(--club-f-b); font-size: 0.8rem; }
+}
+
+@media (max-width: 420px) {
+  .cc-two { grid-template-columns: 1fr; }
+  .cc-image-row { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-card, .cc-card *, .cc-modal, .cc-modal * { animation: none !important; transition: none !important; }
+}

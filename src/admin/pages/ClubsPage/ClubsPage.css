@@ -423,6 +423,13 @@
   text-align: left;
 }
 
+/* keep header and rows in one line even if a global style changes the table */
+.admin-clubs-page .admin-clubs-table thead { display: table-header-group; }
+.admin-clubs-page .admin-clubs-table tbody { display: table-row-group; }
+.admin-clubs-page .admin-clubs-table tr { display: table-row; }
+.admin-clubs-page .admin-clubs-table th,
+.admin-clubs-page .admin-clubs-table td { display: table-cell; }
+
 .admin-clubs-page .admin-clubs-table thead th {
   height: 54px;
   padding: 0 20px;

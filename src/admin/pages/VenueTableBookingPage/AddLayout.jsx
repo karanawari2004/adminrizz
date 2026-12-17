@@ -89,7 +89,7 @@ const SOLD_OUT_TOGGLES = [
 ];
 
 const HINTS = {
-  select: "Click an area to select it. Scroll or use + / − to zoom, drag to move the map.",
+  select: "Click a pin or an area card. Ctrl + scroll to zoom.",
   place: "Click on the map to place the pin for the selected area.",
   pin: "Click on the map where the new area should go. A box opens to set its name and price.",
   table: "Click on the map to add a table. It inherits the price of the area unless you set its own.",
@@ -99,9 +99,9 @@ const HINTS = {
 
 const TOOLS = [
   ["select", "Select"],
-  ["pin", "+ Pin New Area On Map"],
-  ["table", " Add Table"],
-  ["outline", "Draw Outline"],
+  ["pin", "Pin area"],
+  ["table", "Add table"],
+  ["outline", "Draw outline"],
 ];
 
 const TOOL_ICONS = {
@@ -214,7 +214,7 @@ function AddAreaModal({ defaultLabel, hasPin, themeClass, onClose, onSubmit }) {
   return createPortal(
     <div className={`${themeClass} vt-modal-root`}>
       <div className="vt-modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <form className="vt-modal" role="dialog" aria-modal="true" aria-labelledby="vt-modal-title" onSubmit={submit}>
+        <form className="vt-area-modal" role="dialog" aria-modal="true" aria-labelledby="vt-modal-title" onSubmit={submit}>
           <header className="vt-modal-head">
             <div>
               <h3 id="vt-modal-title">Add Party Area</h3>
@@ -314,11 +314,16 @@ function MapPanel({
   const panRef = useRef(null);
   const draggedRef = useRef(false);
   const lastAreaRef = useRef(selectedAreaId);
+  const wrapRef = useRef(null);
+  const popRef = useRef(null);
+  const [popId, setPopId] = useState(null); // table whose small edit box is open
+  const [popPos, setPopPos] = useState(null);
 
   const zoom = cam.zoom;
   const selected = form.areas.find((a) => a.id === selectedAreaId);
   const tables = selected?.tables || [];
-  const table = tables.find((t) => t.id === tableId);
+  const popTable = tables.find((t) => t.id === popId && isPlaced(t));
+  const popIndex = tables.indexOf(popTable);
 
   useEffect(() => setDraft(url), [url]);
 
@@ -364,6 +369,7 @@ function MapPanel({
     if (draggedRef.current) return; // that was a drag to pan, not a click
     const p = point(e);
     setNotice("");
+    setPopId(null);
 
     // new area: open the popup at this spot
     if (mode === "pin") {
@@ -435,10 +441,14 @@ function MapPanel({
 
   // another area chosen, or a new one added: zoom in so its tables can be checked
   useEffect(() => {
-    if (lastAreaRef.current === selectedAreaId) return;
+    const previous = lastAreaRef.current;
+    if (previous === selectedAreaId) return;
     lastAreaRef.current = selectedAreaId;
+    setPopId(null);
     setTableId(null);
     setPlaceId(null);
+    // the areas were just filled with the presets: keep showing the full map
+    if (previous && selectedAreaId && !form.areas.some((area) => area.id === previous)) return;
     focusArea(selected);
   }, [selectedAreaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -449,6 +459,50 @@ function MapPanel({
     v.scrollLeft = cam.fx * v.scrollWidth - (cam.px ?? v.clientWidth / 2);
     v.scrollTop = cam.fy * v.scrollHeight - (cam.py ?? v.clientHeight / 2);
   }, [cam, ratio]);
+
+  /* ---------- small edit box next to the clicked table ---------- */
+  useLayoutEffect(() => {
+    if (!popTable) return undefined;
+    const view = viewRef.current;
+
+    const place = () => {
+      const wrap = wrapRef.current;
+      const box = popRef.current;
+      const dot = stageRef.current?.querySelector(`[data-dot="${popTable.id}"]`);
+      if (!wrap || !box || !dot) return;
+      const w = wrap.getBoundingClientRect();
+      const v = view.getBoundingClientRect();
+      const d = dot.getBoundingClientRect();
+      const cx = d.left + d.width / 2;
+      const cy = d.top + d.height / 2;
+      const hidden = cx < v.left || cx > v.right || cy < v.top || cy > v.bottom; // table panned out of sight
+
+      let left = d.right - w.left + 12;
+      if (left + box.offsetWidth > w.width - 8) left = d.left - w.left - box.offsetWidth - 12;
+      left = Math.max(8, Math.min(left, w.width - box.offsetWidth - 8));
+      const top = Math.max(8, Math.min(cy - w.top - box.offsetHeight / 2, w.height - box.offsetHeight - 8));
+      setPopPos({ left, top, visibility: hidden ? "hidden" : "visible" });
+    };
+
+    place();
+    const resize = new ResizeObserver(place);
+    resize.observe(view);
+    view.addEventListener("scroll", place);
+    return () => {
+      resize.disconnect();
+      view.removeEventListener("scroll", place);
+    };
+  }, [popId, popTable?.x, popTable?.y, cam, ratio, full]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!popId) return undefined;
+    const onKey = (e) => e.key === "Escape" && setPopId(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [popId]);
+
+  const editPop = (patch) => setTable(selected.id, tables, popTable.id, patch);
+  const count = (v) => (v === "" ? "" : Math.max(0, Number(v)));
 
   /* ---------- full screen ---------- */
   const toggleFull = () => {
@@ -477,9 +531,12 @@ function MapPanel({
       const stage = stageRef.current;
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
       if (!stage || !delta) return;
+      // a plain wheel must keep scrolling the page (or panning a zoomed map)
+      const fullScreen = document.fullscreenElement === panelRef.current;
+      if (!e.ctrlKey && !e.metaKey && !fullScreen) return;
       const current = zoomRef.current;
       const atLimit = delta > 0 ? current <= 1 : current >= MAX_ZOOM;
-      if (atLimit && !e.ctrlKey) return; // let the page scroll
+      if (atLimit && fullScreen && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const s = stage.getBoundingClientRect();
       const r = el.getBoundingClientRect();
@@ -537,10 +594,11 @@ function MapPanel({
 
   return (
     <section ref={panelRef} className="vt-glass vt-pad vt-flat vt-map-panel" style={{ "--ratio": ratio }}>
-      <div className="vt-map-row">
+      <div className="vt-map-head">
         <div className="vt-toolbar">
           {TOOLS.map(([k, l]) => (
             <button key={k} type="button" className={`vt-pill sm ${mode === k && !placeId ? "on" : "ol"}`}
+              aria-pressed={mode === k && !placeId}
               disabled={(k === "table" || k === "outline") && !selected}
               onClick={() => {
                 setPlaceId(null);
@@ -550,13 +608,7 @@ function MapPanel({
             </button>
           ))}
         </div>
-        <button type="button" className={`vt-pill sm vt-push ${settings ? "on" : "ol"}`}
-          aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
-          <ToolIcon name="settings" /> Map Settings
-        </button>
-        <button type="button" className="vt-pill sm ol" onClick={toggleFull}>
-          <ToolIcon name="full" /> {full ? "Exit Full Screen" : "Full Screen"}
-        </button>
+        <p className="vt-hint">{notice || hint}</p>
       </div>
 
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseFile} />
@@ -587,10 +639,9 @@ function MapPanel({
         </div>
       )}
 
-      <p className="vt-hint">{notice || hint}</p>
-
-      <div className="vt-view-wrap">
-        <div ref={viewRef} className="vt-view" style={{ aspectRatio: ratio }}
+      <div ref={wrapRef} className="vt-view-wrap">
+        {/* not scrollable at 100%, so a rounding pixel can never swallow the page scroll */}
+        <div ref={viewRef} className="vt-view" style={{ aspectRatio: ratio, overflow: zoom > 1 ? "auto" : "hidden" }}
           onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan}>
           {url && !failed ? (
             <div ref={stageRef} className="vt-stage" onClick={onMapClick}
@@ -626,11 +677,14 @@ function MapPanel({
                             left: `${t.x}%`, top: `${t.y}%`,
                             "--c": show.Availability ? statusColor(t.availability || a.availability) : "#fff",
                           }}
+                          data-dot={t.id}
                           data-tip={`${name} · ${a.label}${show.Prices && tp ? ` · ₹${tp}` : ""}`}
                           aria-label={name}
                           {...handlers((p) => setTable(a.id, a.tables, t.id, p), () => {
                             setSelectedAreaId(a.id);
                             setTableId(t.id);
+                            setPopId(t.id);
+                            setPopPos(null);
                           })}>
                           {picked && show.Labels && t.label && <span className="vt-pin-name">{t.label}</span>}
                         </button>
@@ -663,9 +717,59 @@ function MapPanel({
             <p className="vt-none">{failed ? "Image could not be loaded. Check the URL in Map Settings." : "Add a map image in Map Settings."}</p>
           )}
         </div>
+
+        {popTable && (
+          <div ref={popRef} className="vt-tpop" role="dialog" aria-label="Edit table"
+            style={popPos || { left: 0, top: 0, visibility: "hidden" }}
+            onKeyDown={(e) => e.key === "Enter" && e.target.tagName === "INPUT" && setPopId(null)}>
+            <div className="vt-tpop-head">
+              <b>{popTable.label || `Table ${popIndex + 1}`}</b>
+              <button type="button" className="vt-x" aria-label="Close" onClick={() => setPopId(null)}>✕</button>
+            </div>
+
+            <label>
+              <span>Table name</span>
+              <input className="vt-input" value={popTable.label} placeholder={`Table ${popIndex + 1}`}
+                onChange={(e) => editPop({ label: e.target.value })} />
+            </label>
+            <label>
+              <span>Table price ({popTable.currency || selected.currency || "INR"}, {(popTable.priceType || selected.priceType) === "fixed" ? "fixed" : "per person"})</span>
+              <input className="vt-input" type="number" min="0" value={popTable.price ?? ""}
+                placeholder={`${selected.price ?? ""} (from area)`}
+                onChange={(e) => editPop({ price: e.target.value })} />
+            </label>
+            <div className="vt-row2">
+              <label>
+                <span>Min pax</span>
+                <input className="vt-input" type="number" min="0" value={popTable.minGuests ?? ""}
+                  placeholder={selected.minGuests ?? ""} onChange={(e) => editPop({ minGuests: count(e.target.value) })} />
+              </label>
+              <label>
+                <span>Max pax</span>
+                <input className="vt-input" type="number" min="0" value={popTable.maxGuests ?? ""}
+                  placeholder={selected.maxGuests ?? ""} onChange={(e) => editPop({ maxGuests: count(e.target.value) })} />
+              </label>
+            </div>
+            {Number(popTable.minGuests || selected.minGuests) > Number(popTable.maxGuests || selected.maxGuests) && (
+              <small className="vt-tpop-err" role="alert">Min pax is more than max pax.</small>
+            )}
+
+            <div className="vt-tpop-foot">
+              <button type="button" className="vt-pill sm ol vt-danger-pill"
+                onClick={() => {
+                  updateArea(selected.id, { tables: tables.filter((t) => t.id !== popTable.id) });
+                  setTableId(null);
+                  setPopId(null);
+                }}>
+                Delete
+              </button>
+              <button type="button" className="vt-pill sm on" onClick={() => setPopId(null)}>Done</button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* legend + zoom buttons: below the map, never on top of it */}
+      {/* legend + map buttons: below the map, never on top of it */}
       <div className="vt-map-foot">
         <div className="vt-legend">
           {legend.map((a) => (
@@ -676,24 +780,13 @@ function MapPanel({
           {button("−", "Zoom out", () => zoomBy(1 / 1.25))}
           <span>{Math.round(zoom * 100)}%</span>
           {button("+", "Zoom in", () => zoomBy(1.25))}
-          {button("Zoom To Area", "Zoom to selected area", () => focusArea())}
-          {button("Full Map", "Show full map", showAll)}
+          {button("Zoom to area", "Zoom to selected area", () => focusArea())}
+          {button("Full map", "Show full map", showAll)}
+          {button(<><ToolIcon name="settings" /> Settings</>, "Map settings", () => setSettings((v) => !v))}
+          {button(<><ToolIcon name="full" /> {full ? "Exit" : "Full screen"}</>, "Toggle full screen", toggleFull)}
         </div>
       </div>
 
-      {table && (
-        <div className="vt-map-row" style={{ marginTop: 12 }}>
-          <span className="vt-muted vt-sm">
-            Table in {selected.label}{tablePrice(table, selected) ? ` · ₹${tablePrice(table, selected)}` : ""}
-          </span>
-          <input className="vt-input" style={{ width: 140 }} aria-label="Table label" value={table.label}
-            onChange={(e) => setTable(selected.id, tables, table.id, { label: e.target.value })} />
-          {button("Delete Table", "Delete table", () => {
-            updateArea(selected.id, { tables: tables.filter((t) => t.id !== table.id) });
-            setTableId(null);
-          })}
-        </div>
-      )}
     </section>
   );
 }
@@ -703,7 +796,7 @@ function MapPanel({
 /* ================================================================== */
 export default function AddLayout({
   AVAILABILITY, Icon, addSlot, deleteSlot, error, form, isEditing, removeArea,
-  saveLayout, selectedArea, selectedAreaId, setField, setSelectedAreaId,
+  saveDraft, saveLayout, selectedArea, selectedAreaId, setField, setSelectedAreaId,
   setView, statusColor, updateArea, updateSlot,
 }) {
   const mapUrl = form.imageUrl ?? MAP_URL;
@@ -722,6 +815,9 @@ export default function AddLayout({
   // Area Details extras
   const [genderOpen, setGenderOpen] = useState(false);
   const [posOpen, setPosOpen] = useState(false);
+  const [page, setPage] = useState("map"); // map | setup
+  const [detailTab, setDetailTab] = useState("general"); // general | tables | more
+  const detailsRef = useRef(null);
   const [thisOnlyOpen, setThisOnlyOpen] = useState(false);
   const [startLabel, setStartLabel] = useState("");
   const [tableCount, setTableCount] = useState("1");
@@ -865,12 +961,30 @@ export default function AddLayout({
   };
 
   /* ---------- one table (accordion row in Area Details) ---------- */
-  // when a table is picked (here or on the map) scroll its row into view
+  // a table picked on the map (or in the list) opens in the Tables tab
   useEffect(() => {
-    if (!tableId) return;
-    editorRef.current?.querySelector(`[data-table-row="${tableId}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (tableId) setDetailTab("tables");
   }, [tableId]);
+
+  // start at the top of the panel after switching tab, area or table
+  useEffect(() => {
+    if (detailsRef.current) detailsRef.current.scrollTop = 0;
+  }, [detailTab, selectedAreaId, tableId]);
+
+  // show the screen that holds the field with the problem
+  useEffect(() => {
+    if (!error) return;
+    if (/title|view key/i.test(error)) setPage("setup");
+    else {
+      setPage("map");
+      setDetailTab("general");
+    }
+  }, [error]);
+
+  const run = (save) => () => {
+    if (!form.title.trim() || !form.viewKey.trim()) setPage("setup");
+    save();
+  };
 
   const removeTable = (id) => {
     if (tableId === id) setTableId(null);
@@ -889,6 +1003,18 @@ export default function AddLayout({
     setTableId(t.id);
     mapApiRef.current.focusTable?.(t);
   };
+
+  const soldOut = (item, change) => (
+    <div className="vt-row2">
+      {SOLD_OUT_TOGGLES.map(([key, title, help]) => (
+        <button key={key} type="button" title={help} aria-pressed={!!item[key]}
+          className={`vt-sold${item[key] ? " on" : ""}`}
+          onClick={() => change({ [key]: !item[key] })}>
+          {title}: {item[key] ? "On" : "Off"}
+        </button>
+      ))}
+    </div>
+  );
 
   const tableForm = (t) => {
     const a = selectedArea;
@@ -912,8 +1038,10 @@ export default function AddLayout({
           </button>
         </div>
 
-        {input("Table Label", t.label, (v) => upd({ label: v }))}
-        {input("Code (Optional)", t.code, (v) => upd({ code: v }))}
+        <div className="vt-row2">
+          {input("Table Label", t.label, (v) => upd({ label: v }))}
+          {input("Code (Optional)", t.code, (v) => upd({ code: v }))}
+        </div>
 
         <div>
           <span className="vt-dd-label">Availability</span>
@@ -928,16 +1056,7 @@ export default function AddLayout({
           </div>
         </div>
 
-        {SOLD_OUT_TOGGLES.map(([key, title, help]) => (
-          <div className="vt-toggle" key={key}>
-            <div><b>{title}</b><small>{help}</small></div>
-            <label className="vt-switch">
-              <input type="checkbox" aria-label={`${title} (table)`} checked={!!t[key]}
-                onChange={(e) => upd({ [key]: e.target.checked })} />
-              <span />
-            </label>
-          </div>
-        ))}
+        {soldOut(t, upd)}
 
         <div>
           {input("Table Price (Optional, Inherit)", t.price, (v) => upd({ price: v }),
@@ -1003,34 +1122,56 @@ export default function AddLayout({
     );
   };
 
+  const firstSlot = form.slots[0];
+  const summary = [
+    form.viewKey || "no view key",
+    TIMEZONE,
+    firstSlot && `${firstSlot.start}–${firstSlot.end}${form.slots.length > 1 ? ` +${form.slots.length - 1}` : ""}`,
+  ].filter(Boolean).join(" · ");
+
+  const picked = areaTables.find((t) => t.id === tableId);
+  const tableName = (t) => t.label || `Table ${areaTables.indexOf(t) + 1}`;
+  const priceType = selectedArea?.priceType || "person";
+
   return (
-    <div className="vt-editor" ref={editorRef}>
-      {/* ---------- top bar ---------- */}
-      <section className="vt-glass vt-pad vt-flat" style={{ "--d": ".1s" }}>
-        <div className="vt-bar">
-          <div className="vt-bar-left">
-            <button className="vt-pill sm ol" type="button" onClick={() => setView("layouts")}>
-              <Icon name="left" size={14} sw={2} /> Back To Layouts
+    <div className="vt-editor" ref={editorRef}
+      onWheel={(e) => e.target.type === "number" && e.target.blur()}>
+      {/* ---------- header ---------- */}
+      <header className="vt-ehead">
+        <button className="vt-pill ol" type="button" onClick={() => setView("layouts")}>
+          <Icon name="left" size={14} sw={2} /> Back to layouts
+        </button>
+        <div className="vt-etitle">
+          <h2>{form.title || (isEditing ? "Edit layout" : "New layout")}</h2>
+          <p>{summary}</p>
+        </div>
+        <div className="vt-eactions">
+          {[["map", "Map & areas"], ["setup", "Layout & time slots"]].map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={page === k}
+              className={`vt-pill vt-tab${page === k ? " active" : ""}`} onClick={() => setPage(k)}>
+              {l}
             </button>
-            <h3>{isEditing ? "Edit Layout" : "New Layout"}</h3>
-          </div>
-          <button className="vt-cta sm" type="button" style={{ gridColumn: -2 }} onClick={saveLayout}>
-            {isEditing ? "Update" : "Save"} <Icon name="check" size={15} sw={2.4} />
+          ))}
+          <button className="vt-pill ol" type="button" onClick={run(saveDraft)}>Save draft</button>
+          <button className="vt-cta" type="button" onClick={run(saveLayout)}>
+            {isEditing ? "Update" : "Save"}
           </button>
         </div>
-        {error && <div className="vt-error">{error}</div>}
-      </section>
+      </header>
+      {error && <div className="vt-error" role="alert">{error}</div>}
 
-      {/* ---------- layout & schedule ---------- */}
-      <section className="vt-glass vt-pad vt-raise vt-flat">
-        <div className="vt-g-title"><h3>Layout &amp; Schedule</h3></div>
-        <div className="vt-grid4">
-          {input("View key (slug, unique per club)", form.viewKey, (v) => setField("viewKey", v), { placeholder: "e.g. main-floor" })}
-          {input("Title", form.title, (v) => setField("title", v), { placeholder: "e.g. Main Floor" })}
-          {input("Timezone (IANA)", TIMEZONE, () => {}, { readOnly: true })}
-          {input("Sort order", form.sort, (v) => setField("sort", v), { type: "number" })}
-        </div>
-      </section>
+      {/* ---------- layout & time slots ---------- */}
+      {page === "setup" && (
+        <>
+          <section className="vt-glass vt-pad vt-flat">
+            <div className="vt-g-title"><h3>Layout &amp; Schedule</h3></div>
+            <div className="vt-grid4">
+              {input("View key (slug, unique per club)", form.viewKey, (v) => setField("viewKey", v), { placeholder: "e.g. main-floor" })}
+              {input("Title", form.title, (v) => setField("title", v), { placeholder: "e.g. Main Floor" })}
+              {input("Timezone (IANA)", TIMEZONE, () => {}, { readOnly: true })}
+              {input("Sort order", form.sort, (v) => setField("sort", v), { type: "number" })}
+            </div>
+          </section>
 
       {/* ---------- time slots ---------- */}
       <section className="vt-glass vt-pad vt-flat">
@@ -1066,144 +1207,200 @@ export default function AddLayout({
           </table>
         </div>
       </section>
+        </>
+      )}
 
-      {/* ---------- areas + map + area details ---------- */}
-      <div className="vt-workspace vt-with-map vt-three">
-        <section className="vt-glass vt-pad vt-flat vt-side vt-list">
-          <div className="vt-g-title">
-            <h3>Areas</h3>
-            <span className="vt-count">{form.areas.length}</span>
-          </div>
-          <div className="vt-areas">
-            <button className="vt-add" type="button" onClick={() => openAdd()}>
-              <Icon name="plus" size={16} sw={2.2} /> Add Party Area
-            </button>
-            {form.areas.map((area) => (
-              <div
-                key={area.id}
-                role="button"
-                tabIndex={0}
-                className={`vt-area${area.id === selectedAreaId ? " on" : ""}`}
-                style={{ "--c": statusColor(area.availability) }}
-                onClick={() => setSelectedAreaId(area.id)}
-                onKeyDown={(e) => e.key === "Enter" && setSelectedAreaId(area.id)}
-              >
-                <span className="vt-area-dot" />
-                <div className="vt-area-txt">
-                  <b>{area.label || "Untitled"}</b>
-                  <small>
-                    INR {area.price} {area.priceType === "fixed" ? "fixed" : "/ pax"} · {area.minGuests}-{area.maxGuests} guests
-                  </small>
-                  <span className="vt-status"><i />Auto</span>
-                </div>
-                <button className="vt-x" type="button" aria-label="Remove area"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeArea(area.id);
-                  }}>
-                  <Icon name="x" size={14} sw={2.2} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+      {/* ---------- map + areas | area details ----------
+          Kept mounted (only hidden) so zoom and tool choice survive a tab switch. */}
+      <div className="vt-board" hidden={page !== "map"}>
+        <div className="vt-board-main">
+          <MapPanel
+            url={mapUrl}
+            onChange={changeMap}
+            hasSaved={hasSaved}
+            form={form}
+            updateArea={updateArea}
+            onPinRequest={openAdd}
+            selectedAreaId={selectedAreaId}
+            setSelectedAreaId={setSelectedAreaId}
+            statusColor={statusColor}
+            legend={AVAILABILITY}
+            mode={mode}
+            setMode={setMode}
+            tableId={tableId}
+            setTableId={setTableId}
+            placeId={placeId}
+            setPlaceId={setPlaceId}
+            apiRef={mapApiRef}
+          />
 
-        <MapPanel
-          url={mapUrl}
-          onChange={changeMap}
-          hasSaved={hasSaved}
-          form={form}
-          updateArea={updateArea}
-          onPinRequest={openAdd}
-          selectedAreaId={selectedAreaId}
-          setSelectedAreaId={setSelectedAreaId}
-          statusColor={statusColor}
-          legend={AVAILABILITY}
-          mode={mode}
-          setMode={setMode}
-          tableId={tableId}
-          setTableId={setTableId}
-          placeId={placeId}
-          setPlaceId={setPlaceId}
-          apiRef={mapApiRef}
-        />
-
-        <section className="vt-glass vt-pad vt-flat vt-side">
-          <div className="vt-g-title"><h3>Area Details</h3></div>
-          <div className="vt-info">
-            Guest checkout: if this zone has nested tables, pass the table document _id as areaId. If
-            the zone has no tables, pass the zone document _id.
-          </div>
-          {selectedArea ? (
-            <div className="vt-details">
-              {input("Label *", selectedArea.label, (v) => patch({ label: v }))}
-              {input("Code (optional)", selectedArea.code, (v) => patch({ code: v }))}
-
-              <div>
-                <span className="vt-dd-label">Manual availability</span>
-                <div className="vt-segment">
-                  {AVAILABILITY.map((a) => (
-                    <button key={a.v} type="button"
-                      className={`vt-pill sm${selectedArea.availability === a.v ? " on" : " ol"}`}
-                      onClick={() => patch({ availability: a.v })}>
-                      {a.l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {[
-                ["onlineSoldOut", "Online Sold Out", "Guests cannot book this table online. Staff POS can still sell it."],
-                ["offlineSoldOut", "Offline Sold Out", "Staff POS cannot sell this table. Guests can still book it online."],
-              ].map(([key, title, help]) => (
-                <div className="vt-toggle" key={key}>
-                  <div><b>{title}</b><small>{help}</small></div>
-                  <label className="vt-switch">
-                    <input type="checkbox" aria-label={title} checked={!!selectedArea[key]}
-                      onChange={(e) => patch({ [key]: e.target.checked })} />
-                    <span />
-                  </label>
+          <section className="vt-glass vt-pad vt-flat">
+            <div className="vt-g-title">
+              <h3>Areas ({form.areas.length})</h3>
+              <button className="vt-cta sm" type="button" onClick={() => openAdd()}>
+                <Icon name="plus" size={15} sw={2.2} /> Add party area
+              </button>
+            </div>
+            <div className="vt-areas">
+              {form.areas.map((area) => (
+                <div
+                  key={area.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={area.id === selectedAreaId}
+                  className={`vt-area${area.id === selectedAreaId ? " on" : ""}`}
+                  onClick={() => setSelectedAreaId(area.id)}
+                  onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && setSelectedAreaId(area.id)}
+                >
+                  <div className="vt-area-txt">
+                    <b>{area.label || "Untitled"}</b>
+                    <small>
+                      {area.currency || "INR"} {area.price}{area.priceType === "fixed" ? " fixed" : ""} · {area.minGuests}-{area.maxGuests} guests
+                    </small>
+                    {area.availability !== "available" && (
+                      <small style={{ color: statusColor(area.availability) }}>
+                        {AVAILABILITY.find((o) => o.v === area.availability)?.l}
+                      </small>
+                    )}
+                  </div>
+                  <button className="vt-x" type="button" aria-label={`Remove ${area.label}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeArea(area.id);
+                    }}>
+                    <Icon name="x" size={14} sw={2.2} />
+                  </button>
                 </div>
               ))}
+              {form.areas.length === 0 && <p className="vt-none">No areas yet.</p>}
+            </div>
+          </section>
+        </div>
 
-              {/* ----- price ----- */}
-              <div>
-                <span className="vt-dd-label">
-                  {(selectedArea.priceType || "person") === "person" ? "Price Per Person" : "Table Price"} *
-                </span>
-                <input className="vt-input" type="number" min="0" value={selectedArea.price ?? ""}
-                  placeholder={(selectedArea.priceType || "person") === "person" ? "Enter Price Per Person" : "Enter Table Price"}
-                  onChange={(e) => patch({ price: e.target.value })} />
-                <div className="vt-segment vt-seg2">
-                  {[["person", "Per Person"], ["fixed", "Fixed Price"]].map(([v, l]) => (
-                    <button key={v} type="button"
-                      className={`vt-pill sm${(selectedArea.priceType || "person") === v ? " on" : " ol"}`}
-                      onClick={() => patch({ priceType: v })}>
-                      {l}
-                    </button>
-                  ))}
+        <aside className="vt-glass vt-flat vt-panel">
+          <div className="vt-panel-head">
+            <h3>Area details</h3>
+            {selectedArea && (
+              <div className="vt-dtabs">
+                {[["general", "General"], ["tables", `Tables (${areaTables.length})`], ["more", "Outline & more"]].map(([k, l]) => (
+                  <button key={k} type="button" aria-pressed={detailTab === k}
+                    className={detailTab === k ? "on" : ""} onClick={() => setDetailTab(k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="vt-panel-body" ref={detailsRef}>
+            {!selectedArea && <p className="vt-none">Select an area to edit its details.</p>}
+
+            {selectedArea && detailTab === "general" && (
+              <div className="vt-details">
+                <div className="vt-row-wide">
+                  {input("Label *", selectedArea.label, (v) => patch({ label: v }))}
+                  {input("Code (optional)", selectedArea.code, (v) => patch({ code: v }))}
                 </div>
-                <small className="vt-help">
-                  {(selectedArea.priceType || "person") === "person"
-                    ? "The amount is multiplied by the number of guests."
-                    : "The amount is the table total for every guest count between min and max."}
-                </small>
-              </div>
 
-              <div className="vt-short">
-                {input("Currency", selectedArea.currency ?? "INR", (v) => patch({ currency: v.toUpperCase() }), { maxLength: 4 })}
-              </div>
+                <div>
+                  <span className="vt-dd-label">Manual availability</span>
+                  <div className="vt-segment">
+                    {AVAILABILITY.map((a) => (
+                      <button key={a.v} type="button"
+                        className={`vt-pill sm${selectedArea.availability === a.v ? " on" : " ol"}`}
+                        onClick={() => patch({ availability: a.v })}>
+                        {a.l}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-              {input("Price Display Label (optional)", selectedArea.priceLabel, (v) => patch({ priceLabel: v }),
-                { placeholder: "e.g. Per couple, Min spend" })}
+                {soldOut(selectedArea, patch)}
 
-              {/* ----- pool + party size ----- */}
-              <div className="vt-row3">
-                {input("Total Table Slots (Pool)", selectedArea.poolSlots ?? 1, (v) => patch({ poolSlots: v === "" ? "" : Math.max(0, Number(v)) }),
-                  { type: "number", min: 0 })}
-                {input("Min Party Size", selectedArea.minGuests ?? 1, guests("minGuests"), { type: "number", min: 0 })}
-                {input("Max Party Size", selectedArea.maxGuests ?? 10, guests("maxGuests"), { type: "number", min: 0 })}
+                <div className="vt-row-wide">
+                  {input(`${priceType === "person" ? "Price per person" : "Table price"} *`, selectedArea.price,
+                    (v) => patch({ price: v }), { type: "number", min: 0 })}
+                  {input("Currency", selectedArea.currency ?? "INR", (v) => patch({ currency: v.toUpperCase() }), { maxLength: 4 })}
+                </div>
+
+                <div>
+                  <div className="vt-segment vt-seg2">
+                    {[["person", "Per Person"], ["fixed", "Fixed Price"]].map(([v, l]) => (
+                      <button key={v} type="button" className={`vt-pill sm${priceType === v ? " on" : " ol"}`}
+                        onClick={() => patch({ priceType: v })}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  <small className="vt-help">
+                    {priceType === "person"
+                      ? "The amount is multiplied by the number of guests."
+                      : "The amount is the table total for every guest count between min and max."}
+                  </small>
+                </div>
+
+                {input("Price display label (optional)", selectedArea.priceLabel, (v) => patch({ priceLabel: v }),
+                  { placeholder: "e.g. Per couple, Min spend" })}
+
+                <div className="vt-row3">
+                  {input("Table slots", selectedArea.poolSlots ?? 1,
+                    (v) => patch({ poolSlots: v === "" ? "" : Math.max(0, Number(v)) }), { type: "number", min: 0 })}
+                  {input("Min party", selectedArea.minGuests ?? 1, guests("minGuests"), { type: "number", min: 0 })}
+                  {input("Max party", selectedArea.maxGuests ?? 10, guests("maxGuests"), { type: "number", min: 0 })}
+                </div>
               </div>
+            )}
+
+            {selectedArea && detailTab === "tables" && (
+              picked ? (
+                <div className="vt-details">
+                  <div className="vt-box-head">
+                    <button type="button" className="vt-pill sm ol" onClick={() => toggleTable(picked)}>
+                      <Icon name="left" size={13} sw={2} /> All tables
+                    </button>
+                    <b>{tableName(picked)}</b>
+                  </div>
+                  {tableForm(picked)}
+                </div>
+              ) : (
+                <div className="vt-details">
+                  <div className="vt-addtables">
+                    <div>
+                      <span className="vt-dd-label">Starting label</span>
+                      <input className="vt-input sm" value={startLabel} placeholder="1 or A1"
+                        onChange={(e) => setStartLabel(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && addTables()} />
+                    </div>
+                    <div>
+                      <span className="vt-dd-label">Count</span>
+                      <input className="vt-input sm" type="number" min="1" max="200" value={tableCount}
+                        onChange={(e) => setTableCount(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && addTables()} />
+                    </div>
+                    <button type="button" className="vt-cta sm" onClick={addTables}>Add tables</button>
+                  </div>
+
+                  <button type="button" className={`vt-pill sm ${mode === "table" ? "on" : "ol"}`}
+                    onClick={() => { setPlaceId(null); setMode(mode === "table" ? "select" : "table"); }}>
+                    {mode === "table" ? "Done adding" : "+ Add table by clicking the map"}
+                  </button>
+
+                  <p className="vt-note">
+                    {areaTables.length
+                      ? `${areaTables.length} table${areaTables.length === 1 ? "" : "s"} · ${areaTables.filter(isPlaced).length} on the map. Click one to edit it. Dashed = no pin yet.`
+                      : "No tables yet."}
+                  </p>
+
+                  <div className="vt-chips">
+                    {areaTables.map((t) => (
+                      <button key={t.id} type="button" title={tableName(t)}
+                        className={`vt-chip${isPlaced(t) ? "" : " nopin"}`}
+                        style={{ "--c": statusColor(t.availability || selectedArea.availability) }}
+                        onClick={() => toggleTable(t)}>
+                        <i />{tableName(t).replace(/^Table /, "#")}
+                      </button>
+                    ))}
+                  </div>
 
               {/* ----- gender category (collapsible, optional) ----- */}
               <div className="vt-box vt-collapse">
@@ -1211,7 +1408,7 @@ export default function AddLayout({
                   onClick={() => setGenderOpen((v) => !v)}>
                   <svg className={`vt-chev${genderOpen ? " open" : ""}`} width="12" height="12" viewBox="0 0 24 24"
                     fill="currentColor" aria-hidden="true"><path d="M8 5l10 7-10 7z" /></svg>
-                  <b>Gender Category For All Tables In This Section</b>
+                  <b>Gender category for all tables</b>
                   <em>Optional</em>
                 </button>
                 {genderOpen && (
@@ -1230,63 +1427,16 @@ export default function AddLayout({
                 )}
               </div>
 
-              {/* ----- tables in this zone ----- */}
-              <div className="vt-box">
-                <div className="vt-box-head">
-                  <b>Tables In This Zone</b>
-                  <button type="button" className="vt-pill sm ol" onClick={() => { setPlaceId(null); setMode("table"); }}>
-                    + Add Table
-                  </button>
-                </div>
-
-                <div className="vt-addtables">
-                  <div>
-                    <span className="vt-dd-label">Starting Table Label</span>
-                    <input className="vt-input sm" value={startLabel} placeholder="E.g. 1 Or A1"
-                      onChange={(e) => setStartLabel(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && addTables()} />
+                  <div className="vt-info">
+                    Guest checkout: if this zone has nested tables, pass the table document _id as areaId. If
+                    the zone has no tables, pass the zone document _id.
                   </div>
-                  <div>
-                    <span className="vt-dd-label">Table Count</span>
-                    <input className="vt-input sm" type="number" min="1" max="200" value={tableCount}
-                      onChange={(e) => setTableCount(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && addTables()} />
-                  </div>
-                  <button type="button" className="vt-btn-blue" onClick={addTables}>Add Tables</button>
                 </div>
+              )
+            )}
 
-                <p className="vt-tcount">
-                  {areaTables.length
-                    ? `${areaTables.length} table${areaTables.length === 1 ? "" : "s"} · ${areaTables.filter(isPlaced).length} on the map`
-                    : "No tables yet. Add a few above or click the map in Add Table mode."}
-                </p>
-                {areaTables.length > 0 && (
-                  <p className="vt-note">
-                    Click a table to open it. Its pin is highlighted on the map while the row is focused.
-                  </p>
-                )}
-              </div>
-
-              {areaTables.length > 0 && (
-                <ul className="vt-acc">
-                  {areaTables.map((t, i) => {
-                    const open = t.id === tableId;
-                    return (
-                      <li key={t.id} data-table-row={t.id} className={`vt-acc-item${open ? " open" : ""}`}>
-                        <button type="button" className="vt-acc-head" aria-expanded={open} onClick={() => toggleTable(t)}>
-                          <span>{t.label || `Table ${i + 1}`}</span>
-                          {!isPlaced(t) && <em>No pin</em>}
-                          <svg className="vt-acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                            aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-                        </button>
-                        {open && tableForm(t)}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
+            {selectedArea && detailTab === "more" && (
+              <div className="vt-details">
               {/* ----- area outline ----- */}
               <div className="vt-box">
                 <b className="vt-box-title">Area Outline On Map</b>
@@ -1294,7 +1444,7 @@ export default function AddLayout({
                   Click directly on the layout image to place corner points around the zone (balcony,
                   lounge, etc.). Drag any point to adjust. Guests see this shape when they pick the area.
                 </p>
-                <div className={`vt-badge${outlineCount ? " pts" : ""}`}>
+                <div className={`vt-ol-badge${outlineCount ? " pts" : ""}`}>
                   {outlineCount ? `${outlineCount} Points` : "No Outline Yet — Click Draw On Map, Then Click The Map"}
                 </div>
                 <div className="vt-wrap">
@@ -1331,11 +1481,10 @@ export default function AddLayout({
                 { placeholder: "https://…" })}
               {textarea("Description", selectedArea.description, (v) => patch({ description: v }))}
               {textarea("Meal Summary", selectedArea.mealSummary, (v) => patch({ mealSummary: v }))}
-            </div>
-          ) : (
-            <p className="vt-none">Select an area to edit its details.</p>
-          )}
-        </section>
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
 
       {addOpen && (

@@ -107,15 +107,6 @@ const CLUBS = [
   { id: "6a89a327315c25b2574a63d9", name: "Sunset Lounge", slug: "sunset-lounge", ini: "SL" },
 ];
 
-const TIMEZONES = [
-  { v: "Asia/Kolkata", d: "India · UTC+05:30", ini: "IN" },
-  { v: "Asia/Dubai", d: "UAE · UTC+04:00", ini: "AE" },
-  { v: "Asia/Singapore", d: "Singapore · UTC+08:00", ini: "SG" },
-  { v: "Europe/London", d: "UK · UTC+00:00", ini: "UK" },
-  { v: "America/New_York", d: "US East · UTC-05:00", ini: "US" },
-  { v: "UTC", d: "Coordinated Universal Time", ini: "UT" },
-];
-
 const AVAILABILITY = [
   { v: "available", l: "Available" },
   { v: "sold", l: "Sold Out" },
@@ -697,7 +688,7 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
 
     const onMove = (e) => {
       const card = e.target.closest ? e.target.closest(".vt-glass") : null;
-      if (!card || !root.contains(card)) return;
+      if (!card || !root.contains(card) || card.closest(".vt-editor")) return;
       const { clientX, clientY } = e;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
@@ -724,7 +715,6 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
   const [drafts, setDrafts] = useState([]);
 
   const [form, setForm] = useState(emptyForm());
-  const [showSchedule, setShowSchedule] = useState(true);
   const [selectedAreaId, setSelectedAreaId] = useState(null);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null); // null = adding a new layout
@@ -796,12 +786,6 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
       areas: f.areas.map((a) => (a.id === id ? { ...a, ...patch } : a)),
     }));
 
-  const addArea = () => {
-    const area = newArea(form.areas.length + 1);
-    setForm((f) => ({ ...f, areas: [...f.areas, area] }));
-    setSelectedAreaId(area.id);
-  };
-
   const removeArea = (id) => {
     setForm((f) => ({ ...f, areas: f.areas.filter((a) => a.id !== id) }));
     if (selectedAreaId === id) setSelectedAreaId(null);
@@ -812,9 +796,9 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
     setEditingId(id);
     setDraftId(fromDraftId);
     setSelectedAreaId(f.areas[0]?.id ?? null);
-    setShowSchedule(true);
     setError("");
     setView("form");
+    if (rootRef.current) rootRef.current.scrollTop = 0;
   };
 
   const openForm = () => showForm(emptyForm(), null);
@@ -904,8 +888,6 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
   const subtitle =
     view === "clubs"
       ? "Choose a club to get started"
-      : view === "form"
-      ? `${club?.name} · ${isEditing ? "Edit layout" : draftId ? "Edit draft" : "New layout"}`
       : tab === "drafts"
       ? `${club?.name} · ${drafts.length} ${drafts.length === 1 ? "draft" : "drafts"}`
       : tab === "bookings"
@@ -978,7 +960,7 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
     </section>
   );
 
-  const renderTabs = (extra) => (
+  const renderTabs = () => (
     <div className="vt-bar">
       <div className="vt-pills" role="tablist" aria-label="Venue view">
         {[
@@ -988,9 +970,9 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
         ].map(([k, l]) => (
           <button
             key={k}
-            className={`vt-pill${view !== "form" && tab === k ? " on" : ""}`}
+            className={`vt-pill${tab === k ? " on" : ""}`}
             role="tab"
-            aria-selected={view !== "form" && tab === k}
+            aria-selected={tab === k}
             type="button"
             onClick={() => goTab(k)}
           >
@@ -999,7 +981,6 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
           </button>
         ))}
       </div>
-      {extra}
     </div>
   );
 
@@ -1262,51 +1243,41 @@ export default function VenueTableBookingPage({ onSaveLayout, onSaveDraft, onLoa
     <div ref={rootRef} className={`vt-page${dark ? " vt-dark" : ""}`}>
       <div className="vt-app">
         <main className="vt-main">
-          {/* HEADER (title only - the app already has the mode button, bell and user) */}
-          <header className="vt-top">
-            <div>
-              <h1>
-                Venue &amp; Table <em>Booking</em>
-              </h1>
-              <p>{subtitle}</p>
-            </div>
-          </header>
+          {/* HEADER (hidden in the editor, which has its own) */}
+          {view !== "form" && (
+            <header className="vt-top">
+              <div>
+                <h1>
+                  Venue &amp; Table <em>Booking</em>
+                </h1>
+                <p>{subtitle}</p>
+              </div>
+            </header>
+          )}
 
           {view === "clubs" && renderClubs()}
           {view === "layouts" && renderLayouts()}
           {view === "form" && (
-            <>
-              {renderClubHeader()}
-              {renderTabs(
-                <button className="vt-pill sm ol" type="button" onClick={saveDraft}>
-                  <Icon name="file" size={14} /> Save draft
-                </button>
-              )}
-              <AddLayout
-                AVAILABILITY={AVAILABILITY}
-                Dropdown={Dropdown}
-                Icon={Icon}
-                TIMEZONES={TIMEZONES}
-                addArea={addArea}
-                addSlot={addSlot}
-                deleteSlot={deleteSlot}
-                error={error}
-                form={form}
-                isEditing={isEditing}
-                removeArea={removeArea}
-                saveLayout={saveLayout}
-                selectedArea={selectedArea}
-                selectedAreaId={selectedAreaId}
-                setField={setField}
-                setSelectedAreaId={setSelectedAreaId}
-                setShowSchedule={setShowSchedule}
-                setView={setView}
-                showSchedule={showSchedule}
-                statusColor={statusColor}
-                updateArea={updateArea}
-                updateSlot={updateSlot}
-              />
-            </>
+            <AddLayout
+              AVAILABILITY={AVAILABILITY}
+              Icon={Icon}
+              addSlot={addSlot}
+              deleteSlot={deleteSlot}
+              error={error}
+              form={form}
+              isEditing={isEditing}
+              removeArea={removeArea}
+              saveDraft={saveDraft}
+              saveLayout={saveLayout}
+              selectedArea={selectedArea}
+              selectedAreaId={selectedAreaId}
+              setField={setField}
+              setSelectedAreaId={setSelectedAreaId}
+              setView={setView}
+              statusColor={statusColor}
+              updateArea={updateArea}
+              updateSlot={updateSlot}
+            />
           )}
         </main>
       </div>
