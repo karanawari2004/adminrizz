@@ -8,6 +8,11 @@ const TIMEZONE = "Asia/Kolkata";
 const MAP_URL =
   "https://res.cloudinary.com/dpki3q2cc/image/upload/v1794935452/ms2ejlwkb2lftmctssiw.jpg";
 
+// Extra availability status added next to Available / Sold / Unavailable.
+// The parent only sends its own list, so VIP is added here (and its colour).
+const VIP_STATUS = { v: "vip", l: "VIP" };
+const VIP_COLOR = "#a855f7";
+
 // Gender category choices for "Gender Category For All Tables In This Section".
 // Change the values here if your backend expects different ones.
 const GENDER_OPTIONS = [
@@ -672,7 +677,7 @@ function MapPanel({
                       const name = t.label || `Table ${i + 1}`;
                       return (
                         <button key={t.id} type="button"
-                          className={`vt-mark dot${picked ? " sel" : ""}`}
+                          className={`vt-mark dot${picked ? " sel" : ""}${(t.availability || a.availability) === VIP_STATUS.v ? " vip" : ""}`}
                           style={{
                             left: `${t.x}%`, top: `${t.y}%`,
                             "--c": show.Availability ? statusColor(t.availability || a.availability) : "#fff",
@@ -732,6 +737,22 @@ function MapPanel({
               <input className="vt-input" value={popTable.label} placeholder={`Table ${popIndex + 1}`}
                 onChange={(e) => editPop({ label: e.target.value })} />
             </label>
+            <div>
+              <span className="vt-tpop-lbl">Status</span>
+              <div className="vt-tpop-status" role="radiogroup" aria-label="Table status">
+                {legend.map((o) => {
+                  const current = popTable.availability || selected.availability || "available";
+                  return (
+                    <button key={o.v} type="button" role="radio" aria-checked={current === o.v}
+                      className={`vt-tpop-st${current === o.v ? " on" : ""}`}
+                      style={{ "--c": statusColor(o.v) }}
+                      onClick={() => editPop({ availability: o.v })}>
+                      <i />{o.l}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <label>
               <span>Table price ({popTable.currency || selected.currency || "INR"}, {(popTable.priceType || selected.priceType) === "fixed" ? "fixed" : "per person"})</span>
               <input className="vt-input" type="number" min="0" value={popTable.price ?? ""}
@@ -800,6 +821,10 @@ export default function AddLayout({
   setView, statusColor, updateArea, updateSlot,
 }) {
   const mapUrl = form.imageUrl ?? MAP_URL;
+
+  // Available / Sold / Unavailable (from the parent) + VIP
+  const availability = AVAILABILITY.some((o) => o.v === VIP_STATUS.v) ? AVAILABILITY : [...AVAILABILITY, VIP_STATUS];
+  const colorOf = (v) => (v === VIP_STATUS.v ? VIP_COLOR : statusColor(v));
 
   const editorRef = useRef(null);
   const mapApiRef = useRef({}); // lets Area Details ask the map to go full screen
@@ -1045,12 +1070,12 @@ export default function AddLayout({
 
         <div>
           <span className="vt-dd-label">Availability</span>
-          <div className="vt-segment">
-            {AVAILABILITY.map((o) => (
-              <button key={o.v} type="button"
+          <div className="vt-segment vt-avail">
+            {availability.map((o) => (
+              <button key={o.v} type="button" style={{ "--c": colorOf(o.v) }}
                 className={`vt-pill sm${(t.availability || "available") === o.v ? " on" : " ol"}`}
                 onClick={() => upd({ availability: o.v })}>
-                {o.l}
+                <i />{o.l}
               </button>
             ))}
           </div>
@@ -1223,8 +1248,8 @@ export default function AddLayout({
             onPinRequest={openAdd}
             selectedAreaId={selectedAreaId}
             setSelectedAreaId={setSelectedAreaId}
-            statusColor={statusColor}
-            legend={AVAILABILITY}
+            statusColor={colorOf}
+            legend={availability}
             mode={mode}
             setMode={setMode}
             tableId={tableId}
@@ -1258,8 +1283,8 @@ export default function AddLayout({
                       {area.currency || "INR"} {area.price}{area.priceType === "fixed" ? " fixed" : ""} · {area.minGuests}-{area.maxGuests} guests
                     </small>
                     {area.availability !== "available" && (
-                      <small style={{ color: statusColor(area.availability) }}>
-                        {AVAILABILITY.find((o) => o.v === area.availability)?.l}
+                      <small style={{ color: colorOf(area.availability) }}>
+                        {availability.find((o) => o.v === area.availability)?.l}
                       </small>
                     )}
                   </div>
@@ -1304,12 +1329,12 @@ export default function AddLayout({
 
                 <div>
                   <span className="vt-dd-label">Manual availability</span>
-                  <div className="vt-segment">
-                    {AVAILABILITY.map((a) => (
-                      <button key={a.v} type="button"
+                  <div className="vt-segment vt-avail">
+                    {availability.map((a) => (
+                      <button key={a.v} type="button" style={{ "--c": colorOf(a.v) }}
                         className={`vt-pill sm${selectedArea.availability === a.v ? " on" : " ol"}`}
                         onClick={() => patch({ availability: a.v })}>
-                        {a.l}
+                        <i />{a.l}
                       </button>
                     ))}
                   </div>
@@ -1395,7 +1420,7 @@ export default function AddLayout({
                     {areaTables.map((t) => (
                       <button key={t.id} type="button" title={tableName(t)}
                         className={`vt-chip${isPlaced(t) ? "" : " nopin"}`}
-                        style={{ "--c": statusColor(t.availability || selectedArea.availability) }}
+                        style={{ "--c": colorOf(t.availability || selectedArea.availability) }}
                         onClick={() => toggleTable(t)}>
                         <i />{tableName(t).replace(/^Table /, "#")}
                       </button>

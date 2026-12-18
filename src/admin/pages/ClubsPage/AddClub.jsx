@@ -6,11 +6,6 @@ import {
 import { formatNumber, useLocaleChange } from "../../locale";
 import "./AddClub.css";
 
-const COLOR_PRESETS = [
-  "#000000", "#ffffff", "#e53e3e", "#dd6b20", "#d69e2e",
-  "#38a169", "#3182ce", "#805ad5", "#718096",
-];
-
 /* First two digits of a GSTIN are the state code */
 const GST_STATES = {
   "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab",
@@ -27,6 +22,12 @@ const GST_STATES = {
   "37": "Andhra Pradesh", "38": "Ladakh",
 };
 
+/* fields that live inside the "Advanced Branding" accordion */
+const ADVANCED_IDS = new Set([
+  "club-instagram", "club-body-font", "club-btn-radius",
+  "club-page-bg", "club-hero-bg", "club-footer-bg", "club-custom-css",
+]);
+
 function FieldError({ id, message }) {
   if (!message) return null;
   return (
@@ -37,46 +38,6 @@ function FieldError({ id, message }) {
 }
 
 const Star = () => <b aria-hidden="true"> *</b>;
-
-function ColorField({ id, label, value = "", error, isValidHex, onChange }) {
-  return (
-    <div className="admin-club-field">
-      <label htmlFor={id}>{label}<Star /></label>
-      <div className="admin-club-swatches">
-        {COLOR_PRESETS.map((color) => (
-          <button
-            aria-label={`${label} ${color}`}
-            aria-pressed={value.toLowerCase() === color}
-            className="admin-club-swatch"
-            key={color}
-            onClick={() => onChange(color)}
-            style={{ background: color }}
-            type="button"
-          />
-        ))}
-      </div>
-      <div className="admin-club-color-row">
-        <input
-          aria-label={`Pick ${label}`}
-          className="admin-club-color-picker"
-          onChange={(event) => onChange(event.target.value)}
-          type="color"
-          value={isValidHex(value) ? value : "#000000"}
-        />
-        <input
-          aria-invalid={error ? true : undefined}
-          aria-required="true"
-          id={id}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="#RRGGBB"
-          type="text"
-          value={value}
-        />
-      </div>
-      <FieldError id={id} message={error} />
-    </div>
-  );
-}
 
 function BackgroundField({ id, label, image, opacity = 1, error, onImage, onOpacity }) {
   const inputRef = useRef(null);
@@ -160,10 +121,10 @@ function SectionHead({ icon: Icon, title, text, children }) {
 }
 
 export default function AddClub({
-  DEFAULT_PRIMARY, DEFAULT_SECONDARY, MINI_SITE_SECTIONS,
+  MINI_SITE_SECTIONS,
   advancedOpen, closeEditor, editorMode, error, form, handleGalleryDrop,
   handleGalleryUpload, handleLogoUpload, handleNameChange, handleSlugChange,
-  handleSubmit, isValidHex, removeGalleryImage, setAdvancedOpen, setDragIndex,
+  handleSubmit, removeGalleryImage, setAdvancedOpen, setDragIndex,
   setForm, updateBilling, updateMiniSite,
 }) {
   useLocaleChange();
@@ -190,8 +151,6 @@ export default function AddClub({
 
   const matches = (pattern, message) => (value) =>
     pattern.test(text(value)) ? "" : message;
-  const hex = (value) =>
-    isValidHex(text(value)) ? "" : "Use a hex colour such as #1A2B3C.";
   const percent = (value) =>
     Number(value) >= 0 && Number(value) <= 100 ? "" : "Enter a value from 0 to 100.";
   const instagram = matches(
@@ -205,15 +164,8 @@ export default function AddClub({
     [1, "club-slug", "URL Slug", form.slug,
       matches(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.")],
     [1, "club-logo", "Club Logo", form.logo],
-    [1, "club-primary-hex", "Primary Color", form.primaryColor, hex],
-    [1, "club-secondary-hex", "Secondary Color", form.secondaryColor, hex],
     [1, "club-theme", "Theme", form.theme],
     [1, "club-instagram", "Instagram URL", form.instagramUrl, instagram],
-    [1, "club-accent", "Accent Color", form.accentColor, hex],
-    [1, "club-text-color", "Text Color", form.textColor, hex],
-    [1, "club-surface-color", "Surface Color", form.surfaceColor, hex],
-    [1, "club-btn-text-color", "Button Text Color", form.buttonTextColor, hex],
-    [1, "club-btn-hover-color", "Button Hover Color", form.buttonHoverColor, hex],
     [1, "club-body-font", "Body Font Family", form.bodyFont],
     [1, "club-btn-radius", "Button Border Radius", form.buttonRadius],
     [1, "club-page-bg", "Page Background Image", form.pageBackgroundImage],
@@ -263,6 +215,7 @@ export default function AddClub({
   const progress = Math.round(
     ((fields.length - problems.length) / fields.length) * 100,
   );
+  const advancedLeft = problems.filter((p) => ADVANCED_IDS.has(p.id)).length;
 
   /* opens the right panel or tab first, then focuses the field */
   const goToField = (id) => {
@@ -272,10 +225,7 @@ export default function AddClub({
     if (page) setPageKey(page.key);
     const section = fields.find(([, x]) => x === id)?.[0];
     if (section) setStep(section);
-    if (section === 1) {
-      const advanced = fields.findIndex(([, x]) => x === id) >= 6;
-      if (advanced) setAdvancedOpen(true);
-    }
+    if (ADVANCED_IDS.has(id)) setAdvancedOpen(true);
     setPending({ id });
   };
 
@@ -337,13 +287,6 @@ export default function AddClub({
     }
   };
 
-  const primary = isValidHex(form.primaryColor)
-    ? form.primaryColor
-    : DEFAULT_PRIMARY;
-  const secondary = isValidHex(form.secondaryColor)
-    ? form.secondaryColor
-    : DEFAULT_SECONDARY;
-
   const gstRate = Number(form.tableGst) || 0;
   const mdrRate = Number(form.tableMdr) || 0;
 
@@ -351,7 +294,6 @@ export default function AddClub({
     MINI_SITE_SECTIONS.find((page) => page.key === pageKey) ||
     MINI_SITE_SECTIONS[0];
 
-  const color = (value, fallback) => (isValidHex(value || "") ? value : fallback);
   const hero = form.heroBackgroundImage?.url;
 
   const submitLabel = editorMode === "create" ? "Create Club" : "Save Club";
@@ -438,8 +380,8 @@ export default function AddClub({
           <section className="admin-club-section-card" hidden={step !== 1} id="club-section-1">
             <SectionHead
               icon={Building2}
-              text="Public profile, logo and theme colors."
-              title="Club Identity & Brand Colors"
+              text="Public profile, logo and theme."
+              title="Club Identity"
             />
 
             <div className="admin-club-form-grid">
@@ -510,62 +452,6 @@ export default function AddClub({
                 {note("club-logo")}
               </div>
 
-              <div className="admin-club-field">
-                <label htmlFor="club-primary-hex">
-                  Primary Color <b>*</b>
-                </label>
-                <div className="admin-club-color-row">
-                  <input
-                    aria-label="Pick primary color"
-                    className="admin-club-color-picker"
-                    onChange={(event) =>
-                      updateField("primaryColor", event.target.value)
-                    }
-                    type="color"
-                    value={primary}
-                  />
-                  <input
-                    {...a11y("club-primary-hex")}
-                    id="club-primary-hex"
-                    onChange={(event) =>
-                      updateField("primaryColor", event.target.value)
-                    }
-                    placeholder={DEFAULT_PRIMARY}
-                    type="text"
-                    value={form.primaryColor}
-                  />
-                </div>
-                {note("club-primary-hex")}
-              </div>
-
-              <div className="admin-club-field">
-                <label htmlFor="club-secondary-hex">
-                  Secondary Color <b>*</b>
-                </label>
-                <div className="admin-club-color-row">
-                  <input
-                    aria-label="Pick secondary color"
-                    className="admin-club-color-picker"
-                    onChange={(event) =>
-                      updateField("secondaryColor", event.target.value)
-                    }
-                    type="color"
-                    value={secondary}
-                  />
-                  <input
-                    {...a11y("club-secondary-hex")}
-                    id="club-secondary-hex"
-                    onChange={(event) =>
-                      updateField("secondaryColor", event.target.value)
-                    }
-                    placeholder={DEFAULT_SECONDARY}
-                    type="text"
-                    value={form.secondaryColor}
-                  />
-                </div>
-                {note("club-secondary-hex")}
-              </div>
-
               <div className="admin-club-field admin-club-field-full">
                 <label htmlFor="club-theme">Theme<Star /></label>
                 <input
@@ -591,7 +477,7 @@ export default function AddClub({
                   <SlidersHorizontal size={16} />
                   Advanced Branding
                   <span className="admin-club-badge">
-                    {fields.slice(6, 18).filter(([, id]) => problemById[id]).length || "✓"}
+                    {advancedLeft || "✓"}
                   </span>
                 </div>
                 {advancedOpen ? (
@@ -616,48 +502,9 @@ export default function AddClub({
                         type="url"
                         value={form.instagramUrl || ""}
                       />
-                {note("club-instagram")}
+                      {note("club-instagram")}
                     </div>
-                    <ColorField
-                      id="club-accent"
-                      error={errorFor("club-accent")}
-                      isValidHex={isValidHex}
-                      label="Accent Color"
-                      onChange={(value) => updateField("accentColor", value)}
-                      value={form.accentColor}
-                    />
-                    <ColorField
-                      id="club-text-color"
-                      error={errorFor("club-text-color")}
-                      isValidHex={isValidHex}
-                      label="Text Color"
-                      onChange={(value) => updateField("textColor", value)}
-                      value={form.textColor}
-                    />
-                    <ColorField
-                      id="club-surface-color"
-                      error={errorFor("club-surface-color")}
-                      isValidHex={isValidHex}
-                      label="Surface Color"
-                      onChange={(value) => updateField("surfaceColor", value)}
-                      value={form.surfaceColor}
-                    />
-                    <ColorField
-                      id="club-btn-text-color"
-                      error={errorFor("club-btn-text-color")}
-                      isValidHex={isValidHex}
-                      label="Button Text Color"
-                      onChange={(value) => updateField("buttonTextColor", value)}
-                      value={form.buttonTextColor}
-                    />
-                    <ColorField
-                      id="club-btn-hover-color"
-                      error={errorFor("club-btn-hover-color")}
-                      isValidHex={isValidHex}
-                      label="Button Hover Color"
-                      onChange={(value) => updateField("buttonHoverColor", value)}
-                      value={form.buttonHoverColor}
-                    />
+
                     <div className="admin-club-field">
                       <label htmlFor="club-body-font">Body Font Family<Star /></label>
                       <input
@@ -669,7 +516,10 @@ export default function AddClub({
                         type="text"
                         value={form.bodyFont || ""}
                       />
-                {note("club-body-font")}
+                      {note("club-body-font")}
+                    </div>
+
+                    <div className="admin-club-field">
                       <label htmlFor="club-btn-radius">
                         Button Border Radius<Star />
                       </label>
@@ -682,13 +532,13 @@ export default function AddClub({
                         type="text"
                         value={form.buttonRadius || ""}
                       />
-                {note("club-btn-radius")}
+                      {note("club-btn-radius")}
                     </div>
 
                     <div className="admin-club-bg-grid admin-club-field-full">
                       <BackgroundField
                         id="club-page-bg"
-                      error={errorFor("club-page-bg")}
+                        error={errorFor("club-page-bg")}
                         image={form.pageBackgroundImage}
                         label="Page Background Image"
                         onImage={(value) => updateField("pageBackgroundImage", value)}
@@ -697,7 +547,7 @@ export default function AddClub({
                       />
                       <BackgroundField
                         id="club-hero-bg"
-                      error={errorFor("club-hero-bg")}
+                        error={errorFor("club-hero-bg")}
                         image={form.heroBackgroundImage}
                         label="Hero Background Image"
                         onImage={(value) => updateField("heroBackgroundImage", value)}
@@ -706,7 +556,7 @@ export default function AddClub({
                       />
                       <BackgroundField
                         id="club-footer-bg"
-                      error={errorFor("club-footer-bg")}
+                        error={errorFor("club-footer-bg")}
                         image={form.footerBackgroundImage}
                         label="Footer Background Image"
                         onImage={(value) => updateField("footerBackgroundImage", value)}
@@ -728,7 +578,7 @@ export default function AddClub({
                         spellCheck={false}
                         value={form.customCss || ""}
                       />
-                {note("club-custom-css")}
+                      {note("club-custom-css")}
                     </div>
                   </div>
                 </div>
@@ -1032,10 +882,7 @@ export default function AddClub({
         {/* LIVE PREVIEW (display only) */}
         <aside aria-label="Live preview" className="admin-club-preview">
           <strong>Live preview</strong>
-          <div
-            className="admin-club-preview-card"
-            style={{ background: primary, color: secondary }}
-          >
+          <div className="admin-club-preview-card">
             {hero && (
               <img
                 alt=""
@@ -1044,30 +891,15 @@ export default function AddClub({
                 style={{ opacity: form.heroBackgroundOpacity ?? 1 }}
               />
             )}
-            <div
-              className="admin-club-preview-logo"
-              style={{ background: secondary, color: primary }}
-            >
+            <div className="admin-club-preview-logo">
               {form.logo?.url ? (
                 <img alt="" src={form.logo.url} />
               ) : (
                 (form.name || "?").charAt(0).toUpperCase()
               )}
             </div>
-            <h4 style={{ color: color(form.textColor, secondary) }}>
-              {form.name || "Your club name"}
-            </h4>
+            <h4>{form.name || "Your club name"}</h4>
             <span>/clubs/{form.slug || "your-club-slug"}</span>
-            {/* <span
-              className="admin-club-preview-cta"
-              style={{
-                background: color(form.accentColor, secondary),
-                color: color(form.buttonTextColor, primary),
-                borderRadius: form.buttonRadius || "999px",
-              }}
-            >
-              Book a table
-            </span> */}
           </div>
 
           {problems.length > 0 && (

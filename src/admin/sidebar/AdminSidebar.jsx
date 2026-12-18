@@ -407,6 +407,12 @@ export default function AdminSidebar({
                   />
 
                 </NavGroup>
+ {/* <NavItem
+                  {...navProps}
+                  to="admin/ConformPaidBooking"
+                  icon={BadgeCheck}
+                  label={t("confirmPaidBookings", "Confirm Paid Bookings")}
+                /> */}
 
 
                 {/* Single Links */}
@@ -417,7 +423,12 @@ export default function AdminSidebar({
                   icon={Mic2}
                   label={t("artists")}
                 />
-
+               <NavItem
+                  {...navProps}
+                  to="/admin/addDevice"
+                  icon={Mic2}
+                  label={t("device")}
+                />
                 <NavItem
                   {...navProps}
                   to="/admin/venue-booking"
@@ -426,6 +437,9 @@ export default function AdminSidebar({
                 />
 
               </div>
+
+
+  
 
 
               {/* APPS */}
@@ -437,13 +451,15 @@ export default function AdminSidebar({
                 </div>
 
 
-                <NavItem
+
+                 <NavItem
                   {...navProps}
-                  to="/admin/confirm-paid-bookings"
-                  icon={BadgeCheck}
-                  label={t("confirmPaidBookings", "Confirm Paid Bookings")}
+                  to="/admin/conformPaidBooking"
+                  icon={KeyRound}
+                  label={t("conform paid booking")}
                 />
 
+               
                 <NavItem
                   {...navProps}
                   to="/admin/change-password"

@@ -1309,3 +1309,103 @@
 .vt-tpop label > span { display: block; margin-bottom: 3px; font-size: 0.7rem; color: var(--vt-muted); }
 .vt-tpop .vt-input { height: 34px; min-width: 0; padding: 0 10px; border-radius: 10px; font-size: 0.82rem; }
 .vt-tpop-err { font-size: 0.72rem; color: var(--vt-neg); }
+
+
+/* =====================================================
+   VIP STATUS + 4-way availability
+   Available | Sold | Unavailable | VIP
+   ===================================================== */
+
+/* availability buttons in Area Details / Table form: 2 x 2 grid with a colour dot */
+.vt-page .vt-segment.vt-avail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vt-page .vt-segment.vt-avail .vt-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.vt-segment.vt-avail .vt-pill i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* the selected status keeps its own colour on the border */
+.vt-page .vt-segment.vt-avail .vt-pill.on {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 28%, transparent);
+}
+
+/* status picker inside the small box that opens on a clicked table */
+.vt-tpop-lbl {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.7rem;
+  color: var(--vt-muted);
+}
+
+.vt-tpop-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vt-tpop-st {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--vt-fg);
+  font: inherit;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--vt-line);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.vt-tpop-st i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.vt-tpop-st:hover { border-color: var(--c); }
+
+.vt-tpop-st.on {
+  font-weight: 600;
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+}
+
+.vt-tpop-st:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
+
+/* VIP table on the map: purple so it stands out from the orange tables */
+.vt-page .vt-mark.dot.vip,
+.vt-page .vt-mark.dot.vip:hover,
+.vt-page .vt-mark.dot.vip:focus-visible {
+  background: rgba(168, 85, 247, 0.85) !important;
+  border-color: #d8b4fe !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 8px rgba(168, 85, 247, 0.7);
+}
+
+.vt-page .vt-mark.dot.vip.sel {
+  box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.35), 0 4px 12px rgba(0, 0, 0, 0.6);
+}

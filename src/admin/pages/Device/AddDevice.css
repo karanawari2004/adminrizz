@@ -1,0 +1,1198 @@
+/* =====================================================
+   ADD DEVICE  (Sky theme, same look as the Sales Report)
+
+   WHY THIS VERSION WINS OVER OTHER CSS IN YOUR APP
+   1. Every class starts with "dvc-", so no other page can
+      reuse the same class name by accident.
+   2. Every rule starts with ".dvc-page", which makes it
+      stronger than plain "input" / "button" / ".btn" rules.
+   3. Inputs and buttons use element + class + attribute
+      selectors (input.dvc-input[type="text"]) so they also
+      beat rules like ".admin-content input[type=text]".
+
+   Sections: frame, header, stats, success, form card,
+   platform picker, actions, added devices (toolbar, table,
+   empty state), responsive.
+
+   Breakpoints
+   >= 1600px   large desktop
+   <= 920px    tablet portrait
+   <= 700px    phone (1 column)
+   <= 480px    small phone
+   ===================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap");
+
+/* ---------- LIGHT (default) ---------- */
+.dvc-page {
+  --dv-gutter: 12px;
+
+  --dv-page: #EAF7FF;
+  --dv-frame: linear-gradient(160deg, #F5FBFF, #D5EDFA);
+  --dv-card: #ffffff;
+  --dv-glow: rgba(140, 203, 240, 0.24);
+  --dv-fg: #241822;
+  --dv-muted: #667992;
+  --dv-line: rgba(80, 140, 180, 0.13);
+  --dv-edge: rgba(255, 255, 255, 0.9);
+  --dv-pill-line: rgba(36, 54, 77, 0.55);
+  --dv-pa1: #EAF7FF;
+  --dv-pa2: #8CCBF0;
+  --dv-pa-fg: #24364d;
+  --dv-field: #F5FBFF;
+  --dv-pos: #138a55;
+  --dv-neg: #c93b55;
+  --dv-accent: #8CCBF0;
+  --dv-hl: rgba(140, 203, 240, 0.14);
+  --dv-shadow: 0 20px 40px -26px rgba(80, 140, 180, 0.45);
+  --dv-spot: rgba(140, 203, 240, 0.14);
+  --dv-f-d: "Outfit", system-ui, sans-serif;
+  --dv-f-b: "Inter", system-ui, sans-serif;
+  --dv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: var(--dv-gutter);
+  overflow-x: clip;
+  background: var(--dv-page);
+  color: var(--dv-fg);
+  font-family: var(--dv-f-b);
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* ---------- DARK ---------- */
+.dvc-page.dvc-dark {
+  --dv-page: #060406;
+  --dv-frame: linear-gradient(160deg, #4b4048, #2b2429);
+  --dv-card: #0b090b;
+  --dv-glow: rgba(205, 150, 200, 0.4);
+  --dv-fg: #f4eef3;
+  --dv-muted: #a998a5;
+  --dv-line: rgba(255, 255, 255, 0.1);
+  --dv-edge: rgba(255, 255, 255, 0.08);
+  --dv-pill-line: rgba(255, 255, 255, 0.62);
+  --dv-pa1: #d8a8d3;
+  --dv-pa2: #6e4a6b;
+  --dv-pa-fg: #ffffff;
+  --dv-field: #120e12;
+  --dv-pos: #6fe0a8;
+  --dv-neg: #ff8aa0;
+  --dv-accent: #d9a3d6;
+  --dv-hl: rgba(216, 168, 211, 0.12);
+  --dv-shadow: 0 24px 44px -26px rgba(0, 0, 0, 0.9);
+  --dv-spot: rgba(216, 168, 211, 0.16);
+  color-scheme: dark;
+}
+
+/* ---------- wrappers around the page (classes added by AddDevice.jsx) ---------- */
+.dvc-host {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.dvc-shell {
+  gap: 0 !important;
+  column-gap: 0 !important;
+}
+
+/* paint everything behind the page in the theme colour */
+html:has(.dvc-page),
+body:has(.dvc-page),
+#root:has(.dvc-page) {
+  margin: 0;
+  min-height: 100%;
+  background: #EAF7FF;
+}
+
+html:has(.dvc-page.dvc-dark),
+body:has(.dvc-page.dvc-dark),
+#root:has(.dvc-page.dvc-dark) {
+  background: #060406;
+}
+
+/* ---------- reset inside the page ---------- */
+.dvc-page *,
+.dvc-page *::before,
+.dvc-page *::after {
+  box-sizing: border-box;
+}
+
+.dvc-page h2,
+.dvc-page h3,
+.dvc-page h4,
+.dvc-page p {
+  margin: 0;
+  padding: 0;
+  font-family: var(--dv-f-d);
+  font-weight: 400;
+  color: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.dvc-page p {
+  font-family: var(--dv-f-b);
+}
+
+@keyframes dvc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes dvc-sheen {
+  to {
+    transform: translateX(130%);
+  }
+}
+
+/* =====================================================
+   APP FRAME
+   ===================================================== */
+.dvc-page .dvc-app {
+  flex: 1 0 auto;
+  width: 100%;
+  padding: 14px;
+  border-radius: 30px;
+  background: var(--dv-frame);
+  border: 1px solid var(--dv-line);
+  box-shadow: var(--dv-shadow);
+}
+
+.dvc-page .dvc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* =====================================================
+   HEADER
+   ===================================================== */
+.dvc-page .dvc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 8px 0;
+  animation: dvc-rise 0.6s var(--dv-ease);
+}
+
+.dvc-page .dvc-title {
+  min-width: 0;
+}
+
+.dvc-page .dvc-title h2 {
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  line-height: 1.15;
+  color: var(--dv-fg);
+}
+
+.dvc-page .dvc-title p {
+  margin-top: 3px;
+  font-size: 0.8rem;
+  color: var(--dv-muted);
+}
+
+.dvc-page .dvc-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--dv-pa1), var(--dv-pa2));
+  box-shadow: 0 12px 24px -14px var(--dv-pa2);
+}
+
+/* =====================================================
+   SUCCESS MESSAGE
+   ===================================================== */
+.dvc-page .dvc-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--dv-pos);
+  background: var(--dv-card);
+  border: 1px solid var(--dv-pos);
+  animation: dvc-rise 0.4s var(--dv-ease);
+}
+
+.dvc-page .dvc-success svg {
+  flex: none;
+}
+
+/* =====================================================
+   FORM CARD (glass card + cursor glow)
+   ===================================================== */
+.dvc-page .dvc-card {
+  --dv-mx: 50%;
+  --dv-my: 0%;
+  position: relative;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--dv-line);
+  box-shadow: inset 0 1px 0 var(--dv-edge), var(--dv-shadow);
+  background:
+    radial-gradient(120% 95% at 0% 0%, var(--dv-glow) 0%, transparent 58%),
+    var(--dv-card);
+  animation: dvc-rise 0.6s var(--dv-ease) 0.06s backwards;
+  transition: border-color 0.45s, background 0.5s;
+}
+
+.dvc-page .dvc-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(340px circle at var(--dv-mx) var(--dv-my), var(--dv-spot), transparent 68%);
+  transition: opacity 0.5s ease;
+}
+
+.dvc-page .dvc-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .dvc-page.dvc-dark .dvc-card:hover {
+    border-color: var(--dv-accent);
+  }
+
+  .dvc-page.dvc-dark .dvc-card:hover::after {
+    opacity: 1;
+  }
+}
+
+.dvc-page .dvc-card-title h3 {
+  font-size: 1.12rem;
+  color: var(--dv-fg);
+}
+
+.dvc-page .dvc-sub {
+  margin: 4px 0 20px;
+  font-size: 0.82rem;
+  color: var(--dv-muted);
+}
+
+/* =====================================================
+   LABELS + INPUTS
+   ===================================================== */
+.dvc-page .dvc-label {
+  display: block;
+  margin: 0 0 6px 4px;
+  font-family: var(--dv-f-b);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dv-muted);
+}
+
+.dvc-page .dvc-req {
+  color: var(--dv-neg);
+  font-weight: 600;
+}
+
+.dvc-page .dvc-field {
+  min-width: 0;
+}
+
+.dvc-page input.dvc-input[type="text"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 18px;
+  font-family: var(--dv-f-b);
+  font-size: 0.9rem;
+  line-height: normal;
+  color: var(--dv-fg);
+  background: var(--dv-field);
+  border: 1px solid var(--dv-line);
+  border-radius: 99px;
+  box-shadow: none;
+  outline: none;
+  transition: border-color 0.35s, box-shadow 0.5s var(--dv-ease), background 0.5s;
+}
+
+.dvc-page input.dvc-input[type="text"]::placeholder {
+  color: var(--dv-muted);
+  opacity: 0.8;
+}
+
+.dvc-page input.dvc-input[type="text"]:hover {
+  border-color: var(--dv-pill-line);
+}
+
+.dvc-page input.dvc-input[type="text"]:focus {
+  border-color: var(--dv-accent);
+  box-shadow: 0 0 0 4px rgba(140, 203, 240, 0.25);
+}
+
+.dvc-page.dvc-dark input.dvc-input[type="text"]:focus {
+  box-shadow: 0 0 0 4px rgba(217, 163, 214, 0.25);
+}
+
+/* stop the browser autofill from painting the field yellow / white */
+.dvc-page input.dvc-input[type="text"]:-webkit-autofill {
+  -webkit-text-fill-color: var(--dv-fg);
+  -webkit-box-shadow: 0 0 0 40px var(--dv-field) inset;
+  transition: background-color 9999s ease-out;
+}
+
+/* =====================================================
+   PLATFORM PICKER
+   ===================================================== */
+.dvc-page .dvc-platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dvc-page button.dvc-platform {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px 12px 12px;
+  text-align: left;
+  font-family: var(--dv-f-b);
+  color: var(--dv-fg);
+  cursor: pointer;
+  background: var(--dv-field);
+  border: 1px solid var(--dv-line);
+  border-radius: 99px;
+  box-shadow: none;
+  transition: border-color 0.35s, box-shadow 0.5s var(--dv-ease), background 0.4s, transform 0.3s var(--dv-ease);
+}
+
+.dvc-page button.dvc-platform:hover {
+  border-color: var(--dv-pill-line);
+}
+
+.dvc-page button.dvc-platform:active {
+  transform: scale(0.98);
+}
+
+.dvc-page button.dvc-platform.on {
+  border-color: var(--dv-accent);
+  box-shadow: 0 0 0 4px rgba(140, 203, 240, 0.25);
+  background: var(--dv-field);
+}
+
+.dvc-page.dvc-dark button.dvc-platform.on {
+  box-shadow: 0 0 0 4px rgba(217, 163, 214, 0.25);
+}
+
+.dvc-page .dvc-platform-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--dv-pa1), var(--dv-pa2));
+}
+
+.dvc-page .dvc-platform-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.dvc-page .dvc-platform-txt b {
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--dv-fg);
+}
+
+.dvc-page .dvc-platform-txt small {
+  font-size: 0.72rem;
+  color: var(--dv-muted);
+}
+
+.dvc-page .dvc-platform-tick {
+  display: grid;
+  color: var(--dv-accent);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.3s, transform 0.5s var(--dv-ease);
+}
+
+.dvc-page button.dvc-platform.on .dvc-platform-tick {
+  opacity: 1;
+  transform: none;
+}
+
+/* =====================================================
+   FORM GRID
+   ===================================================== */
+.dvc-page .dvc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.dvc-page .dvc-field.full {
+  grid-column: 1 / -1;
+}
+
+/* =====================================================
+   ACTIONS
+   ===================================================== */
+.dvc-page .dvc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dv-line);
+}
+
+.dvc-page button.dvc-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0;
+  padding: 0 24px;
+  font-family: var(--dv-f-b);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: none;
+  cursor: pointer;
+  border-radius: 99px;
+  box-shadow: none;
+  transition: transform 0.3s var(--dv-ease), filter 0.3s, border-color 0.3s, color 0.3s;
+}
+
+.dvc-page button.dvc-btn:active {
+  transform: translateY(1px);
+}
+
+.dvc-page button.dvc-btn.solid {
+  border: 0;
+  color: var(--dv-pa-fg);
+  background: linear-gradient(120deg, var(--dv-pa1), var(--dv-pa2));
+  box-shadow: 0 12px 24px -14px var(--dv-pa2);
+}
+
+.dvc-page button.dvc-btn.solid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.4) 48%, transparent 62%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+
+.dvc-page button.dvc-btn.solid:hover::after {
+  animation: dvc-sheen 0.9s var(--dv-ease);
+}
+
+.dvc-page button.dvc-btn.solid:hover {
+  filter: brightness(1.05);
+}
+
+.dvc-page button.dvc-btn.ghost {
+  color: var(--dv-fg);
+  background: transparent;
+  border: 1px solid var(--dv-pill-line);
+}
+
+.dvc-page.dvc-dark button.dvc-btn.ghost:hover {
+  color: var(--dv-accent);
+  border-color: var(--dv-accent);
+}
+
+.dvc-page button.dvc-btn:focus-visible,
+.dvc-page button.dvc-platform:focus-visible {
+  outline: 2px solid var(--dv-accent);
+  outline-offset: 2px;
+}
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+@media (min-width: 1600px) {
+  .dvc-page {
+    --dv-gutter: 16px;
+    font-size: 15px;
+  }
+
+  .dvc-page .dvc-app {
+    padding: 18px;
+  }
+
+  .dvc-page .dvc-main {
+    max-width: 1040px;
+    gap: 18px;
+  }
+
+  .dvc-page .dvc-card {
+    padding: 28px;
+  }
+}
+
+@media (max-width: 920px) {
+  .dvc-page .dvc-app {
+    padding: 10px;
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .dvc-page {
+    --dv-gutter: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  .dvc-page .dvc-app {
+    padding: 8px;
+    border-radius: 20px;
+  }
+
+  .dvc-page .dvc-main {
+    gap: 12px;
+  }
+
+  .dvc-page .dvc-head {
+    padding: 4px 4px 0;
+  }
+
+  .dvc-page .dvc-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .dvc-page .dvc-platforms,
+  .dvc-page .dvc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 16px stops iOS from zooming when a field is focused */
+  .dvc-page input.dvc-input[type="text"] {
+    font-size: 16px;
+  }
+
+  .dvc-page .dvc-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .dvc-page button.dvc-btn {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dvc-page {
+    font-size: 13.5px;
+  }
+
+  .dvc-page .dvc-title h2 {
+    font-size: 1.45rem;
+  }
+
+  .dvc-page .dvc-title p {
+    font-size: 0.76rem;
+  }
+
+  .dvc-page .dvc-card {
+    padding: 14px;
+  }
+
+  .dvc-page .dvc-icon {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+
+/* =====================================================
+   STATS
+   ===================================================== */
+.dvc-page .dvc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  animation: dvc-rise 0.6s var(--dv-ease) 0.03s backwards;
+}
+
+.dvc-page .dvc-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 16px 12px 12px;
+  border-radius: 99px;
+  background: var(--dv-card);
+  border: 1px solid var(--dv-line);
+  box-shadow: inset 0 1px 0 var(--dv-edge);
+}
+
+.dvc-page .dvc-stat-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--dv-pa1), var(--dv-pa2));
+}
+
+.dvc-page .dvc-stat > div {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.dvc-page .dvc-stat strong {
+  display: block;
+  font-family: var(--dv-f-d);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--dv-fg);
+}
+
+.dvc-page .dvc-stat small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: var(--dv-muted);
+}
+
+/* =====================================================
+   FIELD ERROR
+   ===================================================== */
+.dvc-page .dvc-field.err input.dvc-input[type="text"] {
+  border-color: var(--dv-neg);
+  box-shadow: 0 0 0 4px rgba(201, 59, 85, 0.16);
+}
+
+.dvc-page.dvc-dark .dvc-field.err input.dvc-input[type="text"] {
+  box-shadow: 0 0 0 4px rgba(255, 138, 160, 0.16);
+}
+
+.dvc-page .dvc-err {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0 6px;
+  font-size: 0.76rem;
+  color: var(--dv-neg);
+}
+
+/* =====================================================
+   ADDED DEVICES
+   ===================================================== */
+.dvc-page .dvc-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+}
+
+.dvc-page .dvc-count {
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 0.76rem;
+  color: var(--dv-muted);
+  border: 1px solid var(--dv-line);
+}
+
+.dvc-page .dvc-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dvc-page .dvc-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dvc-page button.dvc-pill {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 14px;
+  font-family: var(--dv-f-b);
+  font-size: 0.82rem;
+  line-height: 1.2;
+  color: var(--dv-fg);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--dv-line);
+  border-radius: 99px;
+  box-shadow: none;
+  transition: border-color 0.3s, background 0.4s, color 0.3s, transform 0.3s var(--dv-ease);
+}
+
+.dvc-page button.dvc-pill:hover {
+  border-color: var(--dv-pill-line);
+}
+
+.dvc-page button.dvc-pill:active {
+  transform: scale(0.97);
+}
+
+.dvc-page button.dvc-pill.on {
+  color: var(--dv-pa-fg);
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--dv-pa1), var(--dv-pa2));
+}
+
+.dvc-page .dvc-pill-n {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: center;
+  background: rgba(127, 127, 127, 0.18);
+}
+
+.dvc-page button.dvc-pill:focus-visible,
+.dvc-page button.dvc-del:focus-visible,
+.dvc-page button.dvc-mini:focus-visible {
+  outline: 2px solid var(--dv-accent);
+  outline-offset: 2px;
+}
+
+.dvc-page .dvc-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  max-width: 340px;
+  height: 42px;
+  margin: 0;
+  padding: 0 16px;
+  color: var(--dv-muted);
+  background: var(--dv-field);
+  border: 1px solid var(--dv-line);
+  border-radius: 99px;
+  transition: border-color 0.3s, box-shadow 0.4s var(--dv-ease);
+}
+
+.dvc-page .dvc-search input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--dv-f-b);
+  font-size: 0.88rem;
+  color: var(--dv-fg);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+}
+
+.dvc-page .dvc-search input::placeholder {
+  color: var(--dv-muted);
+}
+
+.dvc-page .dvc-search:focus-within {
+  border-color: var(--dv-accent);
+  box-shadow: 0 0 0 4px rgba(140, 203, 240, 0.22);
+}
+
+.dvc-page.dvc-dark .dvc-search:focus-within {
+  box-shadow: 0 0 0 4px rgba(217, 163, 214, 0.22);
+}
+
+/* ---------- table ---------- */
+.dvc-page .dvc-tbl {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border-radius: 16px;
+  border: 1px solid var(--dv-line);
+  background: var(--dv-card);
+}
+
+.dvc-page .dvc-tbl table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.84rem;
+  color: var(--dv-fg);
+}
+
+.dvc-page .dvc-tbl th {
+  padding: 13px 16px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dv-muted);
+  border-bottom: 1px solid var(--dv-line);
+  background: var(--dv-field);
+}
+
+.dvc-page .dvc-tbl td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--dv-line);
+  transition: background 0.3s;
+}
+
+.dvc-page .dvc-tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dvc-page.dvc-dark .dvc-tbl tbody tr:hover td {
+  background: var(--dv-hl);
+}
+
+.dvc-page .dvc-name {
+  font-weight: 500;
+}
+
+.dvc-page .dvc-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--dv-fg);
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--dv-field);
+  border: 1px solid var(--dv-line);
+}
+
+.dvc-page .dvc-dash {
+  color: var(--dv-muted);
+}
+
+.dvc-page .dvc-tag {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 99px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.dvc-page .dvc-tag.android {
+  background: #17935a;
+}
+
+.dvc-page .dvc-tag.ios {
+  background: #1769ff;
+}
+
+/* a new row flashes once so it is easy to spot */
+@keyframes dvc-flash {
+  from {
+    background: var(--dv-hl);
+  }
+}
+
+.dvc-page .dvc-tbl tr.fresh td {
+  animation: dvc-flash 2.4s ease-out;
+}
+
+/* ---------- row actions ---------- */
+.dvc-page button.dvc-del,
+.dvc-page button.dvc-mini {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  font-family: var(--dv-f-b);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: var(--dv-fg);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--dv-pill-line);
+  border-radius: 99px;
+  box-shadow: none;
+  transition: color 0.3s, border-color 0.3s, background 0.3s;
+}
+
+.dvc-page button.dvc-del:hover {
+  color: var(--dv-neg);
+  border-color: var(--dv-neg);
+}
+
+.dvc-page button.dvc-mini.danger {
+  color: #ffffff;
+  border-color: transparent;
+  background: var(--dv-neg);
+}
+
+.dvc-page.dvc-dark button.dvc-mini.danger {
+  color: #1a0b10;
+}
+
+.dvc-page .dvc-confirm {
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* ---------- empty state ---------- */
+.dvc-page .dvc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  text-align: center;
+  border-radius: 16px;
+  border: 1px dashed var(--dv-pill-line);
+}
+
+.dvc-page .dvc-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  color: var(--dv-pa-fg);
+  background: linear-gradient(135deg, var(--dv-pa1), var(--dv-pa2));
+}
+
+.dvc-page .dvc-empty h4 {
+  font-size: 1.05rem;
+  color: var(--dv-fg);
+}
+
+.dvc-page .dvc-empty p {
+  max-width: 38ch;
+  font-size: 0.82rem;
+  color: var(--dv-muted);
+}
+
+/* =====================================================
+   RESPONSIVE: stats, toolbar and table-to-cards
+   ===================================================== */
+@media (max-width: 700px) {
+  .dvc-page .dvc-stats {
+    gap: 8px;
+  }
+
+  .dvc-page .dvc-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .dvc-page .dvc-stat-ico {
+    width: 34px;
+    height: 34px;
+  }
+
+  .dvc-page .dvc-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dvc-page .dvc-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dvc-page .dvc-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dvc-page button.dvc-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+
+  .dvc-page .dvc-search {
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+
+  .dvc-page .dvc-search input {
+    font-size: 16px; /* stops iOS zoom on focus */
+  }
+
+  /* every row becomes a stacked card (labels come from data-label) */
+  .dvc-page .dvc-tbl {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .dvc-page .dvc-tbl table,
+  .dvc-page .dvc-tbl tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dvc-page .dvc-tbl thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .dvc-page .dvc-tbl tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 4px 14px;
+    border: 1px solid var(--dv-line);
+    border-radius: 16px;
+    background: var(--dv-card);
+  }
+
+  .dvc-page .dvc-tbl tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .dvc-page .dvc-tbl td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dvc-page .dvc-tbl tr td:not(:last-child) {
+    border-bottom: 1px dashed var(--dv-line);
+  }
+
+  .dvc-page .dvc-tbl tr td:last-child {
+    border-bottom: 0;
+  }
+
+  .dvc-page .dvc-tbl td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    text-align: left;
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dv-muted);
+  }
+
+  .dvc-page.dvc-dark .dvc-tbl tbody tr:hover td {
+    background: transparent;
+  }
+
+  .dvc-page .dvc-tbl tr.fresh {
+    border-color: var(--dv-accent);
+  }
+
+  .dvc-page button.dvc-del,
+  .dvc-page button.dvc-mini {
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dvc-page .dvc-stat strong {
+    font-size: 1.15rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .dvc-page button.dvc-platform {
+    min-height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dvc-page *,
+  .dvc-page *::before,
+  .dvc-page *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}

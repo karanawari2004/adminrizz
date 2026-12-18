@@ -16,11 +16,6 @@ import "./ClubsPage.css";
 import AddClub from "./AddClub";
 import ClubCatalog, { SAMPLE_CATALOG } from "./ClubCatalog";
 
-/* Default brand colors (Almost Black Plum theme) */
-const DEFAULT_PRIMARY = "#2a1430";
-const DEFAULT_SECONDARY = "#ffffff";
-const DEFAULT_ACCENT = "#7a4a78";
-
 const MINI_SITE_SECTIONS = [
   { key: "eventsIntro", label: "Events Page Intro" },
   { key: "ourServices", label: "Our Services" },
@@ -45,19 +40,12 @@ function toSlug(value) {
     .replace(/^-+|-+$/g, "");
 }
 
-function isValidHex(value) {
-  return /^#[0-9a-fA-F]{6}$/.test(String(value).trim());
-}
-
 const INITIAL_CLUBS = [
   {
     id: "bandra-gymkhana",
     name: "Bandra Gymkhana",
     slug: "bandra-gymkhana",
     status: "Active",
-    primaryColor: "#2a1430",
-    secondaryColor: "#ffffff",
-    accentColor: DEFAULT_PRIMARY,
     buttonStyle: "Rounded",
     tagline: "Iconic members & nightlife destination",
     logo: null,
@@ -77,9 +65,6 @@ const INITIAL_CLUBS = [
     name: club.name,
     slug: club.slug,
     status: "Active",
-    primaryColor: index % 2 === 0 ? "#7a4a78" : "#2a1430",
-    secondaryColor: index % 2 === 0 ? "#f6eff6" : "#ffffff",
-    accentColor: DEFAULT_PRIMARY,
     buttonStyle: "Rounded",
     tagline: "",
     logo: null,
@@ -102,9 +87,6 @@ function createEmptyForm() {
     slug: "",
     status: "Active",
     logo: null,
-    primaryColor: DEFAULT_PRIMARY,
-    secondaryColor: DEFAULT_SECONDARY,
-    accentColor: DEFAULT_ACCENT,
     buttonStyle: "Rounded",
     tagline: "",
     tableMdr: "1.75",
@@ -136,9 +118,7 @@ export default function ClubsPage() {
 
   const query = search.trim().toLowerCase();
   const visibleClubs = clubs.filter((club) =>
-    `${club.name} ${club.slug} ${club.status} ${club.primaryColor} ${club.secondaryColor}`
-      .toLowerCase()
-      .includes(query),
+    `${club.name} ${club.slug} ${club.status}`.toLowerCase().includes(query),
   );
 
   const activeCount = clubs.filter((c) => c.status === "Active").length;
@@ -162,9 +142,6 @@ export default function ClubsPage() {
       slug: club.slug,
       status: club.status,
       logo: club.logo,
-      primaryColor: club.primaryColor,
-      secondaryColor: club.secondaryColor,
-      accentColor: club.accentColor || DEFAULT_PRIMARY,
       buttonStyle: club.buttonStyle || "Rounded",
       tagline: club.tagline || "",
       tableMdr: club.tableMdr ?? "1.75",
@@ -308,12 +285,6 @@ export default function ClubsPage() {
       setError("URL Slug is required.");
       return;
     }
-    if (!isValidHex(form.primaryColor) || !isValidHex(form.secondaryColor)) {
-      setError(
-        "Primary Color and Secondary Color must be valid 6-digit hex codes (e.g. #2a1430).",
-      );
-      return;
-    }
     if (form.tableMdr === "" || form.tableGst === "") {
       setError("Table MDR % and Table GST % are required.");
       return;
@@ -340,26 +311,18 @@ export default function ClubsPage() {
     }
 
     const payload = {
+      ...form,
       id: editingId || `${slug}-${Date.now()}`,
       name,
       slug,
-      status: form.status,
-      logo: form.logo,
-      primaryColor: form.primaryColor,
-      secondaryColor: form.secondaryColor,
-      accentColor: form.accentColor,
-      buttonStyle: form.buttonStyle,
-      tagline: form.tagline.trim(),
-      tableMdr: form.tableMdr,
-      tableGst: form.tableGst,
-      gallery: form.gallery,
+      tagline: (form.tagline || "").trim(),
       billing: {
+        ...form.billing,
         displayName: form.billing.displayName.trim() || name,
         legalName: form.billing.legalName.trim(),
         gstin: form.billing.gstin.trim().toUpperCase(),
         pan: form.billing.pan.trim().toUpperCase(),
       },
-      miniSite: form.miniSite,
     };
 
     if (editorMode === "create") {
@@ -468,7 +431,6 @@ export default function ClubsPage() {
                   </th>
                   <th>URL Slug</th>
                   <th>Status</th>
-                  <th>Colors</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -514,21 +476,6 @@ export default function ClubsPage() {
                     </td>
 
                     <td>
-                      <div className="admin-club-colors-cell">
-                        <div
-                          className="admin-color-swatch"
-                          style={{ backgroundColor: club.primaryColor }}
-                          title={`Primary color: ${club.primaryColor}`}
-                        />
-                        <div
-                          className="admin-color-swatch"
-                          style={{ backgroundColor: club.secondaryColor }}
-                          title={`Secondary color: ${club.secondaryColor}`}
-                        />
-                      </div>
-                    </td>
-
-                    <td>
                       <div className="admin-club-actions">
                         <button
                           aria-label={`Edit ${club.name}`}
@@ -567,7 +514,7 @@ export default function ClubsPage() {
 
                 {visibleClubs.length === 0 && (
                   <tr>
-                    <td className="admin-empty-row" colSpan={5}>
+                    <td className="admin-empty-row" colSpan={4}>
                       No clubs match your search.
                     </td>
                   </tr>
@@ -581,9 +528,6 @@ export default function ClubsPage() {
            CREATE / EDIT CLUB WORKSPACE
         ===================================================== */
         <AddClub
-          DEFAULT_PRIMARY={DEFAULT_PRIMARY}
-          DEFAULT_SECONDARY={DEFAULT_SECONDARY}
-          DEFAULT_ACCENT={DEFAULT_ACCENT}
           MINI_SITE_SECTIONS={MINI_SITE_SECTIONS}
           advancedOpen={advancedOpen}
           closeEditor={closeEditor}
@@ -596,7 +540,6 @@ export default function ClubsPage() {
           handleNameChange={handleNameChange}
           handleSlugChange={handleSlugChange}
           handleSubmit={handleSubmit}
-          isValidHex={isValidHex}
           removeGalleryImage={removeGalleryImage}
           setAdvancedOpen={setAdvancedOpen}
           setDragIndex={setDragIndex}
